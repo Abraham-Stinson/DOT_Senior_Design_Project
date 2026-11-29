@@ -155,7 +155,13 @@ namespace PirateGame.Gameplay.Terrain
             terrainTexture.Apply(false, false);
         }
 
-        internal int ApplyDestruction(
+        internal TerrainSync Sync { get; set; }
+        internal int MinimumComponentPixels => minimumComponentPixels;
+
+        public int ApplyDestruction(int centerX, int centerY, int radius) =>
+            Sync ? Sync.Submit(TerrainId, centerX, centerY, radius) : ExecuteCut(centerX, centerY, radius);
+
+        internal int ExecuteCut(
             int centerX,
             int centerY,
             int radius)

@@ -1998,6 +1998,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 93ff9eb2e25e21b4fbe9d30ba8092b13, type: 3}
   m_Name: 
   m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.Terrain.BuildingFallTester
+  prototype: {fileID: 1818368705, guid: 342df7627b5b4e149a4439757c1429fa, type: 3}
+  buildingId: 1
   sourceTerrain: {fileID: 550157456}
   otherTerrains: []
   gravity: 9.81

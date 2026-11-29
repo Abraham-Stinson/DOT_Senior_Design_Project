@@ -1,0 +1,237 @@
+using System.Collections.Generic;
+using FishNet.Broadcast;
+using FishNet.Managing;
+using FishNet.Transporting;
+using UnityEngine;
+
+namespace PirateGame.Gameplay.Terrain
+{
+    public enum BuildingPhase : byte { Grounded, Falling, Destroyed }
+
+    public struct BuildingSnapshot : IBroadcast
+    {
+        public string Match;
+        public int Building, Serial, TerrainSequence;
+        public Vector3 Position;
+        public Quaternion Rotation;
+        public BuildingPhase Phase;
+        public DestructionReason Reason;
+        public int SourceTerrain, SourceRevision;
+    }
+
+    // A scene-local replica keeps the most recent complete pose until its terrain exists.
+    internal sealed class BuildingReplica
+    {
+        internal BuildingSnapshot Latest { get; private set; }
+        internal bool Offer(BuildingSnapshot value, string match, int id)
+        {
+            if (value.Match != match || value.Building != id || value.Serial <= Latest.Serial ||
+                value.TerrainSequence < Latest.TerrainSequence || Latest.Phase == BuildingPhase.Destroyed)
+                return false;
+            Latest = value;
+            return true;
+        }
+        internal bool CanPresent(int terrainSequence) => Latest.Serial > 0 && Latest.TerrainSequence <= terrainSequence;
+    }
+
+    [DisallowMultipleComponent, RequireComponent(typeof(SpriteRenderer))]
+    public sealed class BuildingActor : MonoBehaviour
+    {
+        public int BuildingId { get; private set; }
+        public BuildingPhase Phase { get; private set; }
+
+        public BuildingDestruction? Destruction { get; private set; }
+        public event System.Action<BuildingDestruction> Destroyed;
+        static readonly Dictionary<(int scene, int id), BuildingActor> active = new();
+        // A retired actor stays scene-owned until unload; its ID cannot be reassigned to a live actor.
+        static readonly HashSet<(int scene, int id)> retired = new();
+        (int scene, int id) key;
+        bool registered, listening;
+        DestructibleTerrain sourceField;
+
+        internal static bool IsRegistered(int scene, int id) => active.ContainsKey((scene,id));
+
+        bool Register(int id)
+        {
+            key = (gameObject.scene.handle,id);
+            if (id < 1 || retired.Contains(key) || !active.TryAdd(key,this))
+            {
+                Debug.LogError($"[Building] Invalid or duplicate building ID {id}");
+                gameObject.SetActive(false);
+                return false;
+            }
+            BuildingId = id;
+            registered = true;
+            return true;
+        }
+
+        BuildingSupport simulation;
+        BattleLaunchService battle;
+        NetworkManager manager;
+        TerrainSync terrain;
+        string match;
+        int guestId, serial, sentTerrain;
+        BuildingPhase sentPhase;
+        Vector3 sentPosition;
+        float nextSample;
+        bool online, server;
+        readonly BuildingReplica replica = new();
+
+        internal void Initialize(int id, DestructibleTerrain source, DestructibleTerrain[] others,
+            float gravity, float killY, BattleLaunchService session)
+        {
+            sourceField = source;
+            battle = session;
+            online = session && session.Context?.Mode == BattleMode.OnlinePvP;
+            if (online)
+            {
+                manager = session.network.Session.Manager;
+                terrain = source.Sync;
+                match = session.Context.MatchId;
+                guestId = session.Context.RedPlayerId;
+                server = manager.IsServerStarted;
+                if (!server)
+                {
+                    InitializeReplica(id, match);
+                    if (!registered) return;
+                    listening = true;
+                    manager.ClientManager.RegisterBroadcast<BuildingSnapshot>(Receive);
+                    return;
+                }
+            }
+            if (!Register(id)) return;
+            if (!online) match = $"scene-{key.scene}";
+            simulation = gameObject.AddComponent<BuildingSupport>();
+            simulation.Initialize(source, others, gravity, killY);
+        }
+
+        internal void InitializeReplica(int id, string matchId)
+        {
+            if (!Register(id)) return;
+            match = matchId;
+            GetComponent<SpriteRenderer>().enabled = false;
+        }
+
+        internal void Receive(BuildingSnapshot snapshot, Channel channel)
+        {
+            if (!registered || server || simulation) return;
+            if (replica.Offer(snapshot, match, BuildingId)) TraceTransition(snapshot);
+        }
+
+        void LateUpdate()
+        {
+            if (!registered || Destruction.HasValue) return;
+            if (online && (!battle.IsActive || !terrain || !terrain.Verified)) return;
+            if (online && !server)
+            {
+                PresentReplica(terrain.AppliedSequence);
+            }
+            else
+            {
+                if (!simulation || !simulation.Initialized) return;
+                Phase = simulation.Phase;
+                if (online) Publish();
+            }
+        }
+
+        internal void PresentReplica(int sequence)
+        {
+            if (!registered || !replica.CanPresent(sequence)) return;
+            var pose = replica.Latest;
+            if (pose.Phase == BuildingPhase.Destroyed)
+            {
+                Complete(pose);
+                return;
+            }
+            Phase = pose.Phase;
+            var pos = pose.Position;
+            if (Phase == BuildingPhase.Falling)
+                pos.y = Mathf.Lerp(transform.position.y, pos.y, 1f - Mathf.Exp(-24f * Time.deltaTime));
+            transform.SetPositionAndRotation(pos, pose.Rotation);
+            GetComponent<SpriteRenderer>().enabled = true;
+        }
+
+        public bool TryDestroy(DestructionReason reason)
+        {
+            if (!registered || Destruction.HasValue || !simulation || !simulation.Initialized ||
+                reason == DestructionReason.None || !System.Enum.IsDefined(typeof(DestructionReason),reason) ||
+                (battle && !battle.IsAuthority) || (online && (!server || !terrain.Verified))) return false;
+            var final = new BuildingSnapshot {
+                Match = match, Building = BuildingId, Serial = ++serial,
+                TerrainSequence = online ? terrain.AppliedSequence : 0,
+                SourceTerrain = sourceField.TerrainId, SourceRevision = sourceField.Topology.Revision,
+                Phase = BuildingPhase.Destroyed, Reason = reason, Position = transform.position, Rotation = transform.rotation
+            };
+            if (online)
+            {
+                if (!manager.ServerManager.Clients.TryGetValue(guestId, out var peer) ||
+                    !peer.IsAuthenticated || !peer.IsActive || !peer.Scenes.Contains(gameObject.scene))
+                { battle.RequestLeave(); return false; }
+                manager.ServerManager.Broadcast(peer, final, true, Channel.Reliable);
+            }
+            Complete(final);
+            return true;
+        }
+
+        void Complete(BuildingSnapshot final)
+        {
+            if (!registered || Destruction.HasValue || final.Match != match || final.Building != BuildingId) return;
+            Phase = BuildingPhase.Destroyed;
+            var notification = new BuildingDestruction(final);
+            Destruction = notification;
+            retired.Add(key);
+            transform.SetPositionAndRotation(final.Position,final.Rotation);
+            if (simulation) simulation.StopForDestruction();
+            foreach (var collider in GetComponentsInChildren<Collider2D>(true)) collider.enabled = false;
+            Release();
+            gameObject.SetActive(false);
+            Debug.Log($"[Building E3] match={match} id={BuildingId} reason={final.Reason} position={final.Position:F6} terrain={final.TerrainSequence} source={final.SourceTerrain} revision={final.SourceRevision}");
+            var listeners = Destroyed;
+            Destroyed = null;
+            listeners?.Invoke(notification);
+        }
+
+        void Publish()
+        {
+            var pos = transform.position;
+            int revision = terrain.AppliedSequence;
+            if (serial > 0 && Phase == sentPhase && revision == sentTerrain &&
+                (pos.Equals(sentPosition) || Time.unscaledTime < nextSample)) return;
+            if (!manager.ServerManager.Clients.TryGetValue(guestId, out var guest) ||
+                !guest.IsAuthenticated || !guest.IsActive || !guest.Scenes.Contains(gameObject.scene)) return;
+            var snapshot = new BuildingSnapshot {
+                Match = match, Building = BuildingId, Serial = ++serial, TerrainSequence = revision,
+                Position = pos, Rotation = transform.rotation, Phase = Phase
+            };
+            TraceTransition(snapshot);
+            manager.ServerManager.Broadcast(guest, snapshot, true, Channel.Reliable);
+            nextSample = Time.unscaledTime + .05f;
+            sentPhase = Phase;
+            sentPosition = pos;
+            sentTerrain = revision;
+        }
+
+        BuildingPhase? loggedPhase;
+        [System.Diagnostics.Conditional("DEVELOPMENT_BUILD"), System.Diagnostics.Conditional("UNITY_EDITOR")]
+        void TraceTransition(BuildingSnapshot value)
+        {
+            if (loggedPhase == value.Phase) return;
+            loggedPhase = value.Phase;
+            Debug.Log($"[Building E2] match={value.Match} id={value.Building} serial={value.Serial} terrain={value.TerrainSequence} {value.Phase} position={value.Position:F6} rotation={value.Rotation:F6}");
+        }
+
+        void OnDestroy()
+        {
+            Release();
+            if (Destruction.HasValue) retired.Remove(key);
+        }
+
+        void Release()
+        {
+            if (registered) active.Remove(key);
+            registered = false;
+            if (listening && manager) manager.ClientManager.UnregisterBroadcast<BuildingSnapshot>(Receive);
+            listening = false;
+        }
+    }
+}

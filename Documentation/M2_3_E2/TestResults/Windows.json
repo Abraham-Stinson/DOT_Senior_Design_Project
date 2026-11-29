@@ -1,0 +1,12 @@
+{
+  "unity": "6000.3.26f1",
+  "build": "[ClosureBuild] Assets/Settings/Build Profiles/Windows_Gameplay.asset | Assets/Scenes/MainMenu.unity, Assets/Gameplay/Scenes/Level_01.unity | StandaloneWindows64 | ForceOptimizeScriptCompilation, Il2CPP, CompressTextures, StripDebugSymbols, ShaderLivelinkSupport, Development | Succeeded | errors=0 warnings=0",
+  "verifiedFiles": 319,
+  "sha256Gameplay": "5eb41882f9713797a697796f1ccd5072951d7c20ddb761afe6f6927080a64ddc",
+  "smoke": {
+    "steam": true,
+    "window": true,
+    "exitCode": 0,
+    "clean": true
+  }
+}

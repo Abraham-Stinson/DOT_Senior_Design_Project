@@ -1,0 +1,17 @@
+<?xml version='1.0' encoding='utf-8'?>
+<test-run id="2" testcasecount="1" result="Passed" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-11-29 19:33:10Z" end-time="2026-11-29 19:33:12Z" duration="1,3531103">
+  <test-suite type="TestSuite" id="1048" name="Untitled Pirate Game" fullname="Untitled Pirate Game" runstate="Runnable" testcasecount="29" result="Passed" start-time="2026-11-29 19:33:10Z" end-time="2026-11-29 19:33:12Z" duration="1.353110" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <test-suite type="Assembly" id="1041" name="PirateGame.UI.PlayMode.Tests.dll" fullname="PirateGame.UI.PlayMode.Tests.dll" runstate="Runnable" testcasecount="27" result="Passed" start-time="2026-11-29 19:33:10Z" end-time="2026-11-29 19:33:12Z" duration="1.342835" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <test-suite type="TestSuite" id="1042" name="PirateGame" fullname="PirateGame" runstate="Runnable" testcasecount="27" result="Passed" start-time="2026-11-29 19:33:10Z" end-time="2026-11-29 19:33:12Z" duration="1.341039" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <test-suite type="TestSuite" id="1043" name="UI" fullname="PirateGame.UI" runstate="Runnable" testcasecount="27" result="Passed" start-time="2026-11-29 19:33:10Z" end-time="2026-11-29 19:33:12Z" duration="1.339706" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <test-suite type="TestSuite" id="1044" name="Tests" fullname="PirateGame.UI.Tests" runstate="Runnable" testcasecount="27" result="Passed" start-time="2026-11-29 19:33:10Z" end-time="2026-11-29 19:33:12Z" duration="1.338384" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <test-suite type="TestFixture" id="1023" name="NavigationTests" fullname="PirateGame.UI.Tests.NavigationTests" classname="PirateGame.UI.Tests.NavigationTests" runstate="Runnable" testcasecount="12" result="Passed" start-time="2026-11-29 19:33:10Z" end-time="2026-11-29 19:33:12Z" duration="1.334339" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <test-case id="1024" name="E3TwoBuildingInputAcceptance" fullname="PirateGame.UI.Tests.NavigationTests.E3TwoBuildingInputAcceptance" methodname="E3TwoBuildingInputAcceptance" classname="PirateGame.UI.Tests.NavigationTests" runstate="Runnable" seed="1566104024" result="Passed" start-time="2026-11-29 19:33:10Z" end-time="2026-11-29 19:33:12Z" duration="1.314168" asserts="0">
+                </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

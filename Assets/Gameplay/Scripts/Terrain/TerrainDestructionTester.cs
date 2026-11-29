@@ -17,6 +17,7 @@ namespace PirateGame.Gameplay.Terrain
         [SerializeField, Range(0.1f, 2f)]
         private float explosionRadius = 0.65f;
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
         private DestructibleTerrain terrain;
 
         private void Awake()
@@ -26,14 +27,15 @@ namespace PirateGame.Gameplay.Terrain
 
         private void Update()
         {
-            // Only allow direct Editor testing.
-            if (!Application.isEditor)
-                return;
-
-            if (SceneManager.sceneCount != 1 ||
-                gameObject.scene != SceneManager.GetActiveScene() ||
-                gameObject.scene.name != "Level_01")
-                return;
+            bool direct = Application.isEditor && SceneManager.sceneCount == 1;
+#if ENABLE_INPUT_SYSTEM
+            bool modifier = Keyboard.current != null && Keyboard.current.leftShiftKey.isPressed;
+#elif ENABLE_LEGACY_INPUT_MANAGER
+            bool modifier = Input.GetKey(KeyCode.LeftShift);
+#else
+            bool modifier = false;
+#endif
+            if (gameObject.scene.name != "Level_01" || (!direct && !modifier)) return;
 
             if (battleCamera == null ||
                 terrain.Mask == null)
@@ -90,15 +92,14 @@ namespace PirateGame.Gameplay.Terrain
                     explosionRadius *
                     TerrainMask.PixelsPerUnit));
 
+            if (!direct && !terrain.Mask.IsInside(pixelX, pixelY)) return;
+
             int removed = terrain.ApplyDestruction(
                 pixelX,
                 pixelY,
                 pixelRadius);
-
-            Debug.Log(
-                $"[Terrain Test] Center: ({pixelX}, {pixelY}) " +
-                $"Radius: {pixelRadius}px | " +
-                $"Removed: {removed}px");
+            if (direct) Debug.Log($"[Terrain Test] Center: ({pixelX}, {pixelY}) Radius: {pixelRadius}px | Removed: {removed}px");
         }
+#endif
     }
 }

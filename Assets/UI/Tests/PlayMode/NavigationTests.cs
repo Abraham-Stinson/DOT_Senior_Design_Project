@@ -142,11 +142,18 @@ namespace PirateGame.UI.Tests
             Assert.That(field.BluePosition.x,Is.EqualTo(blue.x).Within(.01f));
             Assert.AreEqual(-1,BattleCards.Card(ui.launch.Context.BlueLoadout,1));
             Assert.AreEqual(1,BattleCards.Card(ui.launch.Context.RedLoadout,1));
+            var terrain = Object.FindFirstObjectByType<PirateGame.Gameplay.Terrain.DestructibleTerrain>();
+            int id = terrain.TerrainId;
+            uint original = terrain.Mask.Checksum();
+            Assert.Positive(terrain.ApplyDestruction(200,100,20));
+            Assert.AreNotEqual(original,terrain.Mask.Checksum());
             yield return LeaveField();
             Click("skirmish");Action(Command.AI);Click("continue");
             Action(Command.Difficulty);Click("fight");
             yield return Field(BattleMode.BattleVsAI);
             Assert.AreEqual(1,ui.launch.Context.AiDifficulty);
+            var fresh = System.Array.Find(Object.FindObjectsByType<PirateGame.Gameplay.Terrain.DestructibleTerrain>(FindObjectsSortMode.None), f => f.TerrainId == id);
+            Assert.AreEqual(original, fresh.Mask.Checksum());
             yield return LeaveField();
         }
 
@@ -167,8 +174,49 @@ namespace PirateGame.UI.Tests
             Assert.AreEqual(1,Object.FindObjectsByType<SteamRuntime>(FindObjectsSortMode.None).Length);
             Assert.AreEqual(1,Object.FindObjectsByType<EventSystem>(FindObjectsSortMode.None).Length);
             Assert.AreEqual(mode==BattleMode.LocalPvP ? 2 : 1,System.Array.FindAll(Object.FindObjectsByType<ZeppelinLocalInput>(FindObjectsSortMode.None),i=>i.enabled).Length);
+            AssertBuildingPair();
             Assert.IsFalse(ui.View.gameObject.activeInHierarchy);
         }
+        static void AssertBuildingPair()
+        {
+            var actors = Object.FindObjectsByType<PirateGame.Gameplay.Terrain.BuildingActor>(FindObjectsSortMode.None);
+            Assert.AreEqual(2,actors.Length);
+            Array.Sort(actors,(a,b)=>a.BuildingId.CompareTo(b.BuildingId));
+            for (int i=0; i<actors.Length; i++)
+            {
+                var actor=actors[i];
+                Assert.AreEqual(i+1,actor.BuildingId);
+                Assert.IsTrue(PirateGame.Gameplay.Terrain.BuildingActor.IsRegistered(actor.gameObject.scene.handle,i+1));
+                var support=actor.GetComponent<PirateGame.Gameplay.Terrain.BuildingSupport>();
+                Assert.IsTrue(support.Initialized);
+                Assert.AreEqual(PirateGame.Gameplay.Terrain.BuildingPhase.Grounded,support.Phase);
+                Assert.IsTrue(actor.GetComponent<SpriteRenderer>().enabled);
+                Assert.AreEqual(i==0 ? -.65f : .65f,actor.transform.position.x,.001f);
+            }
+            Assert.Less(actors[0].GetComponent<SpriteRenderer>().bounds.max.x,actors[1].GetComponent<SpriteRenderer>().bounds.min.x);
+        }
+
+        [UnityTest] public IEnumerator DefaultCampaignBuildingsHaveIndependentHotkeys()
+        {
+            Click("start"); Click("campaign"); Click("fight"); Click("fight"); Click("advance"); Click("advance");
+            yield return Field(BattleMode.Campaign);
+            var actors=Object.FindObjectsByType<PirateGame.Gameplay.Terrain.BuildingActor>(FindObjectsSortMode.None);
+            var first=Array.Find(actors,a=>a.BuildingId==1);
+            var second=Array.Find(actors,a=>a.BuildingId==2);
+            int count=0;
+            first.Destroyed+=_=>count++;
+            second.Destroyed+=_=>count++;
+            foreach (var key in new[]{Key.F9,Key.F9,Key.F8,Key.F8})
+            {
+                InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.LeftShift,key));
+                yield return null; yield return null; yield return Release();
+                Assert.IsFalse(first.gameObject.activeSelf);
+                Assert.AreEqual(key==Key.F9,second.gameObject.activeSelf);
+                Assert.AreEqual(key==Key.F9 ? 1 : 2,count);
+            }
+            yield return LeaveField();
+        }
+
         IEnumerator LeaveField()
         {
             ui.launch.Leave();
@@ -176,6 +224,7 @@ namespace PirateGame.UI.Tests
             while(ui.launch.Busy && Time.realtimeSinceStartup < limit) yield return null;
             PageIs(Page.MainMenu);
             Assert.IsFalse(SceneManager.GetSceneByName("Level_01").isLoaded);
+            Assert.IsNull(Object.FindFirstObjectByType<PirateGame.Gameplay.Terrain.BuildingActor>());
             Assert.IsNull(ui.launch.Context);
             Assert.IsTrue(ui.launch.menuCamera.isActiveAndEnabled);
             Assert.IsTrue(ui.View.gameObject.activeInHierarchy);
@@ -204,12 +253,56 @@ namespace PirateGame.UI.Tests
             Assert.IsTrue(Object.FindFirstObjectByType<BattleSessionBootstrap>().IsOnline);
             Assert.IsEmpty(Object.FindObjectsByType<ZeppelinLocalInput>(FindObjectsSortMode.None));
             Assert.IsEmpty(Object.FindObjectsByType<ZeppelinNetworkInput>(FindObjectsSortMode.None));
+            yield return null;
+            AssertBuildingPair();
+            var building = Object.FindFirstObjectByType<PirateGame.Gameplay.Terrain.BuildingActor>();
+            Assert.IsNotNull(building);
+            int destructionCount = 0;
+            building.Destroyed += _ => destructionCount++;
+            Assert.IsFalse(building.TryDestroy(PirateGame.Gameplay.Terrain.DestructionReason.DevelopmentTest));
+            // Exercise the installed FishNet serializer and reliable host-local path without creating a second seat.
+            var sample = new PirateGame.Gameplay.Terrain.BuildingSnapshot {
+                Match = fixture.MatchId, Building = building.BuildingId, Serial = 4, TerrainSequence = 3,
+                SourceTerrain = 1, SourceRevision = 4, Position = Vector3.down, Rotation = Quaternion.Euler(0,0,15),
+                Phase = PirateGame.Gameplay.Terrain.BuildingPhase.Destroyed,
+                Reason = PirateGame.Gameplay.Terrain.DestructionReason.DifferentSurfaceLayer
+            };
+            bool received = false;
+            void Observe(PirateGame.Gameplay.Terrain.BuildingSnapshot msg, FishNet.Transporting.Channel channel)
+            {
+                received = msg.Building == sample.Building && msg.Serial == sample.Serial &&
+                    msg.TerrainSequence == sample.TerrainSequence && msg.SourceTerrain == sample.SourceTerrain &&
+                    msg.Phase == sample.Phase && Quaternion.Angle(msg.Rotation,sample.Rotation) < .1f &&
+                    msg.Reason == sample.Reason && msg.SourceRevision == sample.SourceRevision &&
+                    msg.Match == sample.Match && msg.Position == sample.Position && channel == FishNet.Transporting.Channel.Reliable;
+                building.Receive(msg,channel);
+            }
+            manager.ClientManager.RegisterBroadcast<PirateGame.Gameplay.Terrain.BuildingSnapshot>(Observe);
+            try
+            {
+                manager.ServerManager.Broadcast(host,sample,true,FishNet.Transporting.Channel.Reliable);
+                until = Time.realtimeSinceStartup + 5;
+                while (!received && Time.realtimeSinceStartup < until) yield return null;
+                Assert.IsTrue(received);
+                manager.ClientManager.Broadcast(sample,FishNet.Transporting.Channel.Reliable);
+            }
+            finally { manager.ClientManager.UnregisterBroadcast<PirateGame.Gameplay.Terrain.BuildingSnapshot>(Observe); }
+            Assert.AreEqual(1,building.GetComponents<PirateGame.Gameplay.Terrain.BuildingSupport>().Length);
             Assert.IsFalse(ui.launch.IsActive);
+            var ground = Object.FindFirstObjectByType<PirateGame.Gameplay.Terrain.DestructibleTerrain>();
+            var checksum = ground.Mask.Checksum();
+            Assert.Zero(ground.ApplyDestruction(200,100,12));
+            manager.ClientManager.Broadcast(new PirateGame.Gameplay.Terrain.TerrainCut {
+                Match = fixture.MatchId, Terrain = ground.TerrainId, Request = 1, X = 200, Y = 100, Radius = 12
+            });
+            yield return new WaitForSecondsRealtime(.2f);
+            Assert.AreEqual(checksum,ground.Mask.Checksum());
             ui.launch.Leave();
             until = Time.realtimeSinceStartup + 30;
             while (ui.launch.Busy && Time.realtimeSinceStartup < until) yield return null;
             PageIs(Page.Multiplayer);
             Assert.IsNull(ui.launch.Context);
+            Assert.AreEqual(0,destructionCount);
             Assert.IsFalse(SceneManager.GetSceneByName(BattleLaunchContext.DefaultMap).isLoaded);
         }
 

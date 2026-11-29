@@ -20,7 +20,7 @@ namespace PirateGame.Gameplay.Terrain
 
         public int RemovedDebrisPixels { get; private set; }
 
-        public void Rebuild(
+        internal void Rebuild(
             TerrainMask mask,
             int minimumComponentPixels = 1)
         {

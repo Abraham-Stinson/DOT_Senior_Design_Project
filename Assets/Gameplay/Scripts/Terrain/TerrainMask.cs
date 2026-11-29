@@ -108,7 +108,15 @@ namespace PirateGame.Gameplay.Terrain
             cells[index] = 0;
         }
 
-        public int EraseCircle(
+        public uint Checksum()
+        {
+            uint hash = 2166136261u;
+            foreach (byte cell in cells)
+                hash = unchecked((hash ^ cell) * 16777619u);
+            return hash;
+        }
+
+        internal int EraseCircle(
             int centerX,
             int centerY,
             int radius,

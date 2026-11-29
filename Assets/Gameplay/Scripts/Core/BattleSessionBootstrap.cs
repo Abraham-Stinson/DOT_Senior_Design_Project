@@ -35,6 +35,14 @@ namespace PirateGame.Gameplay
         {
             var launch = FindFirstObjectByType<BattleLaunchService>();
             if (launch && launch.Context != null) gameMode = launch.Context.Mode;
+            if (IsOnline && launch && launch.Context != null)
+                gameObject.AddComponent<Terrain.TerrainSync>().Bind(launch);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (launch && launch.Context != null)
+                foreach (var root in gameObject.scene.GetRootGameObjects())
+                    foreach (var marker in root.GetComponentsInChildren<Terrain.BuildingFallTester>(true))
+                        marker.gameObject.SetActive(true);
+#endif
             ConfigurePlayers();
         }
 
