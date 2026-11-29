@@ -1,11 +1,32 @@
 using System;
+using FishNet.Broadcast;
+using FishNet.Connection;
 using FishNet.Managing.Scened;
+using FishNet.Transporting;
 using Steamworks;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 namespace PirateGame.Networking
 {
+    public struct LobbyReadyRequestBroadcast : IBroadcast
+    {
+        public ulong LobbyId;
+        public int LoadoutHash;
+        public bool Ready;
+    }
+
+    public struct LobbyReadyStateBroadcast : IBroadcast
+    {
+        public ulong LobbyId;
+        public int HostClientId;
+        public int GuestClientId;
+        public bool HostReady;
+        public bool GuestReady;
+        public int HostLoadoutHash;
+        public int GuestLoadoutHash;
+    }
+
     [DisallowMultipleComponent]
     public sealed class OnlineSessionCoordinator : MonoBehaviour, IActiveOnlineSessionBridge
     {
@@ -20,6 +41,8 @@ namespace PirateGame.Networking
         private bool launchInviteHandled;
         private bool promotedToDontDestroy;
         private bool sceneEventsSubscribed;
+        private bool readyEventsSubscribed;
+        private LobbyReadySnapshot authorityReadyState;
 
         public SteamRuntime Steam => steam;
         public FishNetSession Session => session;
@@ -27,18 +50,50 @@ namespace PirateGame.Networking
         public string LastError { get; private set; } = "";
         public bool IsInMatchScene { get; private set; }
         public bool IsStartingMatch { get; private set; }
+        public bool IsSceneOperationInProgress { get; private set; }
+        public LobbyReadySnapshot LobbyReadyState { get; private set; }
+        public event Action LobbyReadyChanged;
+
+        public bool IsLocalPlayerReady =>
+            Lobby != null
+            && Lobby.LobbyId != 0
+            && LobbyReadyState.LobbyId == Lobby.LobbyId
+            && session != null
+            && (session.IsServer ? LobbyReadyState.HostReady : LobbyReadyState.GuestReady);
+
+        public bool IsRemotePlayerReady =>
+            Lobby != null
+            && Lobby.LobbyId != 0
+            && LobbyReadyState.LobbyId == Lobby.LobbyId
+            && session != null
+            && (session.IsServer ? LobbyReadyState.GuestReady : LobbyReadyState.HostReady);
+
+        public bool CanSubmitReady =>
+            !tearingDown
+            && !IsStartingMatch
+            && !IsSceneOperationInProgress
+            && Lobby != null
+            && Lobby.InLobby
+            && Lobby.LobbyId != 0
+            && session != null
+            && session.IsAuthenticated
+            && LobbyReadyState.LobbyId == Lobby.LobbyId;
 
         public bool CanStartMatch =>
             !tearingDown
             && !IsStartingMatch
+            && !IsSceneOperationInProgress
             && Lobby != null
             && session != null
+            && LobbyReadyState.LobbyId == Lobby.LobbyId
             && SessionRules.CanStartOnlineMatch(
                 Lobby.IsOwner,
                 Lobby.InLobby,
                 session.IsAuthenticated,
                 Lobby.Members.Count,
-                session.ConnectedClients);
+                session.ConnectedClients,
+                LobbyReadyState.HostReady,
+                LobbyReadyState.GuestReady);
 
         INetworkSession IActiveOnlineSessionBridge.Session => session;
         object IActiveOnlineSessionBridge.NetworkManagerObject => session != null ? session.Manager : null;
@@ -59,12 +114,14 @@ namespace PirateGame.Networking
             steam.Changed += OnSteamChanged;
             steam.BeforeShutdown += ShutdownSession;
             SubscribeSceneEvents();
+            SubscribeReadyEvents();
             OnSteamChanged();
         }
 
         private void OnSteamChanged()
         {
             SubscribeSceneEvents();
+            SubscribeReadyEvents();
             if (!steam.IsReady || Lobby != null) return;
             Lobby = new SteamLobbyService(steam, steam.Settings);
             Lobby.JoinRequested += JoinLobby;
@@ -88,7 +145,11 @@ namespace PirateGame.Networking
         {
             if (Lobby == null || !steam.IsReady || tearingDown) return;
             Lobby.Tick();
-            if (!Lobby.InLobby) return;
+            if (!Lobby.InLobby)
+            {
+                ResetReadyStateIfNeeded();
+                return;
+            }
             if (Lobby.LobbyId != observedLobby)
             {
                 observedLobby = Lobby.LobbyId;
@@ -117,6 +178,45 @@ namespace PirateGame.Networking
             {
                 if (!Lobby.PublishHostReady(true)) EndWithError(Lobby.LastError);
             }
+
+            if (session != null && session.IsAuthenticated && session.IsServer)
+            {
+                RefreshAuthorityRoster();
+            }
+            else if (session == null || !session.IsAuthenticated)
+            {
+                ResetReadyStateIfNeeded();
+            }
+        }
+
+        public void SubmitLobbyReady(int loadoutHash, bool ready)
+        {
+            if (tearingDown
+                || IsStartingMatch
+                || IsSceneOperationInProgress
+                || Lobby == null
+                || !Lobby.InLobby
+                || Lobby.LobbyId == 0
+                || session == null
+                || !session.IsAuthenticated
+                || session.Manager == null
+                || !session.Manager.Initialized)
+            {
+                return;
+            }
+
+            SubscribeReadyEvents();
+            session.Manager.ClientManager.Broadcast(new LobbyReadyRequestBroadcast
+            {
+                LobbyId = Lobby.LobbyId,
+                LoadoutHash = loadoutHash,
+                Ready = ready
+            });
+        }
+
+        public void NotifyLobbyLoadoutChanged(int loadoutHash)
+        {
+            SubmitLobbyReady(loadoutHash, false);
         }
 
         public void CreateLobby()
@@ -148,7 +248,7 @@ namespace PirateGame.Networking
 
             if (!CanStartMatch)
             {
-                LastError = "Maçı başlatmak için host olmanız ve 2/2 oyuncunun bağlı olması gerekir.";
+                LastError = "Maçı başlatmak için host olmanız, 2/2 oyuncunun bağlı olması ve iki oyuncunun da hazır olması gerekir.";
                 return false;
             }
 
@@ -188,6 +288,7 @@ namespace PirateGame.Networking
             ActiveOnlineSessionRegistry.Unregister(this);
             IsInMatchScene = false;
             IsStartingMatch = false;
+            IsSceneOperationInProgress = false;
             ShutdownSession();
             if (steam != null)
             {
@@ -203,6 +304,7 @@ namespace PirateGame.Networking
             try
             {
                 IsStartingMatch = false;
+                IsSceneOperationInProgress = false;
                 if (!IsInMatchScene)
                 {
                     ActiveOnlineSessionRegistry.Unregister(this);
@@ -215,8 +317,222 @@ namespace PirateGame.Networking
                 session.Stop();
                 Lobby?.LeaveLobby();
                 observedLobby = originalOwner = 0;
+                ResetReadyStateIfNeeded();
             }
             finally { tearingDown = false; }
+        }
+
+        private void ResetReadyStateIfNeeded()
+        {
+            authorityReadyState = default;
+            if (LobbyReadyState.LobbyId != 0)
+            {
+                LobbyReadyState = default;
+                LobbyReadyChanged?.Invoke();
+            }
+        }
+
+        private void SubscribeReadyEvents()
+        {
+            if (readyEventsSubscribed
+                || session == null
+                || session.Manager == null
+                || !session.Manager.Initialized
+                || session.Manager.ServerManager == null
+                || session.Manager.ClientManager == null)
+            {
+                return;
+            }
+
+            session.Manager.ServerManager.RegisterBroadcast<LobbyReadyRequestBroadcast>(HandleLobbyReadyRequest, true);
+            session.Manager.ClientManager.RegisterBroadcast<LobbyReadyStateBroadcast>(HandleLobbyReadyState);
+            session.Manager.ServerManager.OnRemoteConnectionState += HandleRemoteConnectionState;
+            readyEventsSubscribed = true;
+        }
+
+        private void UnsubscribeReadyEvents()
+        {
+            if (!readyEventsSubscribed
+                || session == null
+                || session.Manager == null
+                || session.Manager.ServerManager == null
+                || session.Manager.ClientManager == null)
+            {
+                readyEventsSubscribed = false;
+                return;
+            }
+
+            session.Manager.ServerManager.UnregisterBroadcast<LobbyReadyRequestBroadcast>(HandleLobbyReadyRequest);
+            session.Manager.ClientManager.UnregisterBroadcast<LobbyReadyStateBroadcast>(HandleLobbyReadyState);
+            session.Manager.ServerManager.OnRemoteConnectionState -= HandleRemoteConnectionState;
+            readyEventsSubscribed = false;
+        }
+
+        private static bool IsConnectionAuthenticated(NetworkConnection conn)
+        {
+            return conn != null && conn.IsActive && conn.IsAuthenticated;
+        }
+
+        private void ResolveAuthorityConnections(out NetworkConnection hostConn, out NetworkConnection guestConn)
+        {
+            hostConn = null;
+            guestConn = null;
+            if (session == null
+                || !session.IsServer
+                || session.Manager == null
+                || !session.Manager.Initialized
+                || session.Manager.ServerManager == null
+                || session.Manager.ClientManager == null)
+            {
+                return;
+            }
+
+            NetworkConnection localClientConn = session.Manager.ClientManager.Connection;
+            if (localClientConn != null
+                && session.Manager.ServerManager.Clients.TryGetValue(localClientConn.ClientId, out NetworkConnection serverLocal)
+                && IsConnectionAuthenticated(serverLocal))
+            {
+                hostConn = serverLocal;
+            }
+
+            int hostId = hostConn != null ? hostConn.ClientId : -1;
+            foreach (NetworkConnection candidate in session.Manager.ServerManager.Clients.Values)
+            {
+                if (IsConnectionAuthenticated(candidate) && candidate.ClientId != hostId)
+                {
+                    guestConn = candidate;
+                    break;
+                }
+            }
+        }
+
+        private void RefreshAuthorityRoster(bool forcePublish = false)
+        {
+            if (tearingDown
+                || session == null
+                || !session.IsServer
+                || !session.IsAuthenticated
+                || Lobby == null
+                || !Lobby.InLobby
+                || Lobby.LobbyId == 0)
+            {
+                return;
+            }
+
+            ResolveAuthorityConnections(out NetworkConnection hostConn, out NetworkConnection guestConn);
+            int hostId = hostConn != null ? hostConn.ClientId : -1;
+            int guestId = guestConn != null ? guestConn.ClientId : -1;
+
+            LobbyReadySnapshot next = SessionRules.ApplyLobbyRosterChange(
+                authorityReadyState,
+                Lobby.LobbyId,
+                hostId,
+                guestId);
+
+            if (forcePublish || !next.Equals(authorityReadyState))
+            {
+                authorityReadyState = next;
+                PublishAuthorityReadyState(hostConn, guestConn);
+            }
+        }
+
+        private void PublishAuthorityReadyState(NetworkConnection hostConn, NetworkConnection guestConn)
+        {
+            if (session == null || session.Manager == null || !session.Manager.Initialized || session.Manager.ServerManager == null)
+            {
+                return;
+            }
+
+            var msg = new LobbyReadyStateBroadcast
+            {
+                LobbyId = authorityReadyState.LobbyId,
+                HostClientId = authorityReadyState.HostClientId,
+                GuestClientId = authorityReadyState.GuestClientId,
+                HostReady = authorityReadyState.HostReady,
+                GuestReady = authorityReadyState.GuestReady,
+                HostLoadoutHash = authorityReadyState.HostLoadoutHash,
+                GuestLoadoutHash = authorityReadyState.GuestLoadoutHash
+            };
+
+            if (IsConnectionAuthenticated(hostConn))
+            {
+                session.Manager.ServerManager.Broadcast(hostConn, msg);
+            }
+
+            if (IsConnectionAuthenticated(guestConn))
+            {
+                session.Manager.ServerManager.Broadcast(guestConn, msg);
+            }
+
+            if (!LobbyReadyState.Equals(authorityReadyState))
+            {
+                LobbyReadyState = authorityReadyState;
+                LobbyReadyChanged?.Invoke();
+            }
+        }
+
+        private void HandleRemoteConnectionState(NetworkConnection conn, RemoteConnectionStateArgs args)
+        {
+            if (args.ConnectionState != RemoteConnectionState.Stopped || IsInMatchScene || IsStartingMatch)
+            {
+                return;
+            }
+
+            RefreshAuthorityRoster();
+        }
+
+        private void HandleLobbyReadyRequest(NetworkConnection sender, LobbyReadyRequestBroadcast req, Channel channel)
+        {
+            if (!IsConnectionAuthenticated(sender)
+                || session == null
+                || !session.IsServer
+                || Lobby == null
+                || !Lobby.InLobby
+                || Lobby.LobbyId == 0)
+            {
+                return;
+            }
+
+            RefreshAuthorityRoster();
+
+            LobbyReadySnapshot next = SessionRules.ApplyLobbyReadyRequest(
+                authorityReadyState,
+                Lobby.LobbyId,
+                sender.ClientId,
+                req.LobbyId,
+                req.LoadoutHash,
+                req.Ready,
+                IsStartingMatch || IsInMatchScene);
+
+            if (!next.Equals(authorityReadyState))
+            {
+                authorityReadyState = next;
+                ResolveAuthorityConnections(out NetworkConnection hostConn, out NetworkConnection guestConn);
+                PublishAuthorityReadyState(hostConn, guestConn);
+            }
+        }
+
+        private void HandleLobbyReadyState(LobbyReadyStateBroadcast msg, Channel channel)
+        {
+            if (Lobby == null || !Lobby.InLobby || msg.LobbyId == 0 || msg.LobbyId != Lobby.LobbyId)
+            {
+                return;
+            }
+
+            var next = new LobbyReadySnapshot(
+                msg.LobbyId,
+                msg.HostClientId,
+                msg.GuestClientId,
+                msg.HostReady,
+                msg.GuestReady,
+                msg.HostLoadoutHash,
+                msg.GuestLoadoutHash);
+
+            if (!next.Equals(LobbyReadyState))
+            {
+                LobbyReadyState = next;
+                LobbyReadyChanged?.Invoke();
+            }
         }
 
         private void EndWithError(string error)
@@ -260,6 +576,8 @@ namespace PirateGame.Networking
 
             session.Manager.SceneManager.OnLoadStart += HandleSceneLoadStart;
             session.Manager.SceneManager.OnLoadEnd += HandleSceneLoadEnd;
+            session.Manager.SceneManager.OnUnloadStart += HandleSceneUnloadStart;
+            session.Manager.SceneManager.OnUnloadEnd += HandleSceneUnloadEnd;
             sceneEventsSubscribed = true;
         }
 
@@ -273,11 +591,14 @@ namespace PirateGame.Networking
 
             session.Manager.SceneManager.OnLoadStart -= HandleSceneLoadStart;
             session.Manager.SceneManager.OnLoadEnd -= HandleSceneLoadEnd;
+            session.Manager.SceneManager.OnUnloadStart -= HandleSceneUnloadStart;
+            session.Manager.SceneManager.OnUnloadEnd -= HandleSceneUnloadEnd;
             sceneEventsSubscribed = false;
         }
 
         private void HandleSceneLoadStart(SceneLoadStartEventArgs args)
         {
+            IsSceneOperationInProgress = true;
             SceneLookupData[] lookups = args.QueueData?.SceneLoadData?.SceneLookupDatas;
             if (lookups == null || lookups.Length == 0)
             {
@@ -300,6 +621,7 @@ namespace PirateGame.Networking
 
         private void HandleSceneLoadEnd(SceneLoadEndEventArgs args)
         {
+            IsSceneOperationInProgress = false;
             IsStartingMatch = false;
             string activeName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
             if (string.Equals(activeName, "NetworkTest", StringComparison.OrdinalIgnoreCase)
@@ -308,6 +630,16 @@ namespace PirateGame.Networking
                 IsInMatchScene = false;
                 ActiveOnlineSessionRegistry.Unregister(this);
             }
+        }
+
+        private void HandleSceneUnloadStart(SceneUnloadStartEventArgs args)
+        {
+            IsSceneOperationInProgress = true;
+        }
+
+        private void HandleSceneUnloadEnd(SceneUnloadEndEventArgs args)
+        {
+            IsSceneOperationInProgress = false;
         }
 
         private static bool IsMatchSceneName(string rawName)
@@ -326,6 +658,7 @@ namespace PirateGame.Networking
         private void OnDestroy()
         {
             ActiveOnlineSessionRegistry.Unregister(this);
+            UnsubscribeReadyEvents();
             UnsubscribeSceneEvents();
             ShutdownSession();
             if (steam == null) return;

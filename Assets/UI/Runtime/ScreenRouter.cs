@@ -34,6 +34,7 @@ namespace PirateGame.UI
         private int difficulty, dialogue, shopSlot, tab, switchedFrame;
         private Page settingsBack, pauseBack;
         private ulong observedLobby;
+        private ulong syncedReadyLobby;
         private float refreshAt;
         private Vector2 markerStart, speechStart, captionStart;
         private IDisposable anyButton;
@@ -43,6 +44,10 @@ namespace PirateGame.UI
         void Awake()
         {
             online = new LobbyPresenter(network);
+            if (network != null)
+            {
+                network.LobbyReadyChanged += HandleLobbyReadyChanged;
+            }
             loadouts = new LoadoutPresenter(catalog);
             battlePreview = new BattlePreviewPresenter(catalog, loadouts);
             foreach (var screen in screens)
@@ -54,8 +59,42 @@ namespace PirateGame.UI
         }
         void OnDestroy()
         {
+            if (network != null)
+            {
+                network.LobbyReadyChanged -= HandleLobbyReadyChanged;
+            }
             foreach (var screen in screens)
                 if (screen && screen.battleHud) screen.battleHud.Requested -= HandleHudIntent;
+        }
+        void HandleLobbyReadyChanged()
+        {
+            if (network == null)
+            {
+                return;
+            }
+
+            ulong readyLobbyId = network.LobbyReadyState.LobbyId;
+            if (readyLobbyId == 0)
+            {
+                syncedReadyLobby = 0;
+            }
+            else if (syncedReadyLobby != readyLobbyId)
+            {
+                syncedReadyLobby = readyLobbyId;
+                SyncLocalOnlinePresetToLaunchConfig();
+                online.SubmitReady(ComputeOnlineLoadoutHash(), false);
+            }
+
+            bool readyChanged = ReadyPreview != online.LocalReady;
+            ReadyPreview = online.LocalReady;
+            if (Current == Page.Lobby)
+            {
+                Refresh();
+                if (readyChanged)
+                {
+                    Focus(ReadyPreview ? "edit" : "ready");
+                }
+            }
         }
         void HandleHudIntent(HudIntent intent, int slot)
         {
@@ -222,14 +261,22 @@ namespace PirateGame.UI
                 case Command.Peek: peeking = !peeking; SetPanelsVisible(); Focus("peek"); break;
                 case Command.Slot:
                     loadouts.Slot(arg/10,arg%10);
-                    if (Current == Page.Lobby) SyncLocalOnlinePresetToLaunchConfig();
+                    if (Current == Page.Lobby)
+                    {
+                        SyncLocalOnlinePresetToLaunchConfig();
+                        online.NotifyLoadoutChanged(ComputeOnlineLoadoutHash());
+                    }
                     Refresh();
                     break;
                 case Command.Choice:
                     int player = arg / 10;
                     if (loadouts.Choice(player, arg % 10, player == 1 ? 0 : progress.LastVictory, out int slot))
                     {
-                        if (Current == Page.Lobby) SyncLocalOnlinePresetToLaunchConfig();
+                        if (Current == Page.Lobby)
+                        {
+                            SyncLocalOnlinePresetToLaunchConfig();
+                            online.NotifyLoadoutChanged(ComputeOnlineLoadoutHash());
+                        }
                         Refresh();
                         Focus("p" + player + "slot" + slot);
                     }
@@ -241,8 +288,16 @@ namespace PirateGame.UI
                 case Command.Invite: online.Invite(); Refresh(); break;
                 case Command.RetrySteam: online.Retry(); Refresh(); break;
                 case Command.HostMap: if (online.Host) Go(Page.Map); break;
-                case Command.Ready: if (online.LobbyId != 0) { ReadyPreview=true; SyncLocalOnlinePresetToLaunchConfig(); Refresh(); Focus("edit"); } break;
-                case Command.Edit: ReadyPreview=false; Refresh(); Focus("ready"); break;
+                case Command.Ready:
+                    if (online.LobbyId != 0)
+                    {
+                        SyncLocalOnlinePresetToLaunchConfig();
+                        online.SubmitReady(ComputeOnlineLoadoutHash(), true);
+                    }
+                    break;
+                case Command.Edit:
+                    online.SubmitReady(ComputeOnlineLoadoutHash(), false);
+                    break;
                 case Command.Advance:
                     if (++dialogue >= catalog.dialogue.Length) Go(Page.Hud);
                     else { Refresh(); Focus("advance"); }
@@ -254,11 +309,21 @@ namespace PirateGame.UI
                 case Command.Pause: pauseBack=Current; Go(Page.Pause); break;
                 case Command.Resume: Go(pauseBack); break;
                 case Command.LeaveMatch: case Command.ContinueResult: ReturnToMode(); break;
+                case Command.StartMatch:
+                    if (Current == Page.Lobby)
+                    {
+                        SyncLocalOnlinePresetToLaunchConfig();
+                        if (!online.TryStartOnlineMatch())
+                        {
+                            Refresh();
+                        }
+                    }
+                    break;
                 case Command.OnlinePreview:
                     if (Current == Page.Lobby && online.LobbyId != 0 && DevelopmentPreview) BeginPreview();
                     break;
                 case Command.MainMenu:
-                    if (online.LobbyId != 0) { observedLobby = 0; online.Leave(); }
+                    if (online.LobbyId != 0) { observedLobby = 0; syncedReadyLobby = 0; online.Leave(); }
                     MatchLaunchConfig.Reset();
                     ReadyPreview = false;
                     Go(Page.MainMenu); break;
@@ -288,10 +353,22 @@ namespace PirateGame.UI
         void ExitLobby()
         {
             observedLobby = 0;
+            syncedReadyLobby = 0;
             ReadyPreview = false;
             MatchLaunchConfig.Reset();
             online.Leave();
             Go(Page.Multiplayer);
+        }
+        int ComputeOnlineLoadoutHash()
+        {
+            if (loadouts == null)
+            {
+                return 1;
+            }
+
+            ushort[] mapped = MatchLoadoutHandoffResolver.MapPreviewLoadoutToGameplayIds(
+                loadouts.CopyEquippedPreviewIndices(0));
+            return SessionRules.ComputeLoadoutHash(mapped);
         }
         void SyncLocalOnlinePresetToLaunchConfig()
         {

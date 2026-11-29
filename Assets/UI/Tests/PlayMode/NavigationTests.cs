@@ -298,7 +298,17 @@ namespace PirateGame.UI.Tests
             string oldClipboard=GUIUtility.systemCopyBuffer;
             try { Click("copy");Assert.AreEqual(ui.network.Lobby.LobbyId.ToString(),GUIUtility.systemCopyBuffer); }
             finally { GUIUtility.systemCopyBuffer=oldClipboard; }
-            Click("ready");Assert.IsTrue(ui.ReadyPreview);ui.Back();Assert.IsFalse(ui.ReadyPreview);
+            until = Time.realtimeSinceStartup + 30f;
+            while (!ui.network.CanSubmitReady && Time.realtimeSinceStartup < until) yield return null;
+            Assert.IsTrue(ui.network.CanSubmitReady);
+            Click("ready");
+            until = Time.realtimeSinceStartup + 10f;
+            while (!ui.ReadyPreview && Time.realtimeSinceStartup < until) yield return null;
+            Assert.IsTrue(ui.ReadyPreview);
+            ui.Back();
+            until = Time.realtimeSinceStartup + 10f;
+            while (ui.ReadyPreview && Time.realtimeSinceStartup < until) yield return null;
+            Assert.IsFalse(ui.ReadyPreview);
             Click("hostMap");PageIs(Page.Map);Assert.IsTrue(ui.View.Item("hostPreview").activeInHierarchy);
             Click("continue"); Click("onlinePreview"); PageIs(Page.Hud);
             ui.Back(); PageIs(Page.Pause); LabelIs("leaveCaption","RETURN TO LOBBY");

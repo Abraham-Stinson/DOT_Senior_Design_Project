@@ -14,6 +14,11 @@ namespace PirateGame.UI
         public ulong LobbyId => network.Lobby?.LobbyId ?? 0;
         public bool Host => network.Lobby?.IsOwner == true;
         public bool CanStartMatch => network != null && network.CanStartMatch;
+        public bool LocalReady => network != null && network.IsLocalPlayerReady;
+        public bool RemoteReady => network != null && network.IsRemotePlayerReady;
+        public bool CanSubmitReady => network != null && network.CanSubmitReady;
+        public void SubmitReady(int loadoutHash, bool ready) => network?.SubmitLobbyReady(loadoutHash, ready);
+        public void NotifyLoadoutChanged(int loadoutHash) => network?.NotifyLobbyLoadoutChanged(loadoutHash);
         public void Create() { notice = ""; network.CreateLobby(); }
         public void Join(string raw)
         {
@@ -80,16 +85,17 @@ namespace PirateGame.UI
                     : network.Session.IsAuthenticated;
                 peerState = connected ? "FishNet connected • " : "Connecting • ";
             }
-            view.Label("opponentReady", peerState + "Ready unknown");
+            view.Label("opponentReady", friend.Length == 0 ? "" : peerState + (RemoteReady ? "Ready" : "Preparing"));
             view.Label("p0title", Host ? "YOU / HOST" : "YOU / GUEST");
             view.Label("p0subtitle", steam.UserName);
-            view.Label("protocol", network.CanStartMatch ? "Ready to start match" : "Waiting for 2/2 connected players");
+            view.Label("protocol", network.CanStartMatch ? "Ready to start match" : string.IsNullOrEmpty(friend) ? "Waiting for 2/2 connected players" : "Waiting for both players to ready up");
             string connection = network.Session.IsAuthenticated ? "Authenticated" : network.Session.State.ToString();
             view.Label("lobbyNotice", status.Length > 0 ? status : $"FishNet: {connection}  •  {lobby?.Members.Count ?? 0}/2");
             view.Enable("invite", online && LobbyId != 0 && (lobby?.Members.Count ?? 0) < 2);
             view.Enable("copy", LobbyId != 0);
             view.Enable("hostMap", Host);
             view.Enable("startMatch", network.CanStartMatch);
+            view.Enable("ready", CanSubmitReady);
         }
 
         // The M0 technical panel and Unity Console retain the original native diagnostics.
