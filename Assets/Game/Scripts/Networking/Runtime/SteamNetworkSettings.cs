@@ -8,7 +8,7 @@ namespace PirateGame.Networking
         [Tooltip("480 is Spacewar, for development tests only. Replace before release.")]
         [SerializeField] private uint appId = 480;
         [SerializeField] private string gameKey = "untitled-pirate-game-m0a";
-        [Min(1)] [SerializeField] private int protocolVersion = 1;
+        [Min(1)] [SerializeField] private int protocolVersion = 2;
         [Min(5)] [SerializeField] private float connectionTimeoutSeconds = 25f;
         [SerializeField] private bool restartThroughSteamInRelease = true;
 

@@ -21,6 +21,7 @@ namespace Game.Editor
         public const string DraftLoadoutControllerPrefabPath = "Assets/Game/Prefabs/DraftLoadoutController.prefab";
         public const string EconomyControllerPrefabPath = "Assets/Game/Prefabs/EconomyController.prefab";
         public const string TerritoryControllerPrefabPath = "Assets/Game/Prefabs/TerritoryController.prefab";
+        public const string TerrainSyncPrefabPath = "Assets/Game/Prefabs/ArenaTerrainSync.prefab";
         public const string BuildControllerPrefabPath = "Assets/Game/Prefabs/StructureBuildController.prefab";
         public const string GreyboxStructurePrefabPath = "Assets/Game/Prefabs/GreyboxStructure.prefab";
         public const string GoldDepositPrefabPath = "Assets/Game/Prefabs/GoldDeposit.prefab";
@@ -93,6 +94,7 @@ namespace Game.Editor
                 NetworkObject draftNob = EnsureNetworkPrefab<DraftLoadoutController>(DraftLoadoutControllerPrefabPath, "DraftLoadoutController");
                 NetworkObject economyNob = EnsureNetworkPrefab<EconomyController>(EconomyControllerPrefabPath, "EconomyController");
                 NetworkObject territoryNob = EnsureNetworkPrefab<TerritoryController>(TerritoryControllerPrefabPath, "TerritoryController");
+                NetworkObject terrainSyncNob = EnsureNetworkPrefab<ArenaTerrainSync>(TerrainSyncPrefabPath, "ArenaTerrainSync");
                 NetworkObject projectileNob = EnsureBallisticProjectilePrefab(greyboxSprite);
                 BallisticProjectile defaultProjectile = projectileNob != null ? projectileNob.GetComponent<BallisticProjectile>() : null;
                 NetworkObject structureNob = EnsureGreyboxStructurePrefab(greyboxSprite, defaultProjectile);
@@ -110,6 +112,7 @@ namespace Game.Editor
                     AddIfPresent(defaultPrefabs, draftNob);
                     AddIfPresent(defaultPrefabs, economyNob);
                     AddIfPresent(defaultPrefabs, territoryNob);
+                    AddIfPresent(defaultPrefabs, terrainSyncNob);
                     AddIfPresent(defaultPrefabs, buildNob);
                     AddIfPresent(defaultPrefabs, structureNob);
                     AddIfPresent(defaultPrefabs, goldDepositNob);

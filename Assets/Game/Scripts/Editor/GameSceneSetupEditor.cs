@@ -224,10 +224,7 @@ namespace Game.Editor
                 eventSystemGo.AddComponent<InputSystemUIInputModule>();
 
                 var envRoot = new GameObject("ArenaEnvironment");
-                CreateGroundBlock("Ground_Base", envRoot.transform, greyboxSprite, new Vector3(0f, -4f, 0f), new Vector3(36f, 4f, 1f), new Color(0.21f, 0.24f, 0.29f));
-                CreateGroundBlock("Ground_TeamA_Platform", envRoot.transform, greyboxSprite, new Vector3(-11f, -1.25f, 0f), new Vector3(10f, 1.5f, 1f), new Color(0.25f, 0.31f, 0.39f));
-                CreateGroundBlock("Ground_TeamB_Platform", envRoot.transform, greyboxSprite, new Vector3(11f, -1.25f, 0f), new Vector3(10f, 1.5f, 1f), new Color(0.25f, 0.31f, 0.39f));
-                CreateGroundBlock("Ground_Center_Hill", envRoot.transform, greyboxSprite, new Vector3(0f, -1.75f, 0f), new Vector3(6f, 1.0f, 1f), new Color(0.28f, 0.33f, 0.4f));
+                CreateArenaDestructibleTerrain(envRoot.transform);
 
                 var pointsRoot = new GameObject("ArenaPoints");
                 var layoutConfig = pointsRoot.AddComponent<ArenaLayoutConfig>();
@@ -314,6 +311,7 @@ namespace Game.Editor
                 var draftPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(M1SetupEditor.DraftLoadoutControllerPrefabPath)?.GetComponent<DraftLoadoutController>();
                 var economyPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(M1SetupEditor.EconomyControllerPrefabPath)?.GetComponent<EconomyController>();
                 var territoryPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(M1SetupEditor.TerritoryControllerPrefabPath)?.GetComponent<TerritoryController>();
+                var terrainSyncPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(M1SetupEditor.TerrainSyncPrefabPath)?.GetComponent<ArenaTerrainSync>();
                 var buildPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(M1SetupEditor.BuildControllerPrefabPath)?.GetComponent<StructureBuildController>();
                 var structurePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(M1SetupEditor.GreyboxStructurePrefabPath)?.GetComponent<StructureBase>();
                 var goldDepositPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(M1SetupEditor.GoldDepositPrefabPath)?.GetComponent<GoldDepositNode>();
@@ -330,6 +328,7 @@ namespace Game.Editor
                 SetRef(bootstrap, "_draftControllerPrefab", draftPrefab);
                 SetRef(bootstrap, "_economyControllerPrefab", economyPrefab);
                 SetRef(bootstrap, "_territoryControllerPrefab", territoryPrefab);
+                SetRef(bootstrap, "_terrainSyncPrefab", terrainSyncPrefab);
                 SetRef(bootstrap, "_buildControllerPrefab", buildPrefab);
                 SetRef(bootstrap, "_greyboxStructurePrefab", structurePrefab);
                 SetRef(bootstrap, "_goldDepositPrefab", goldDepositPrefab);
@@ -397,18 +396,28 @@ namespace Game.Editor
             EditorBuildSettings.scenes = desired.ToArray();
         }
 
-        private static void CreateGroundBlock(string name, Transform parent, Sprite sprite, Vector3 pos, Vector3 scale, Color color)
+        private static void CreateArenaDestructibleTerrain(Transform parent)
         {
-            var go = new GameObject(name);
+            var go = new GameObject("ArenaDestructibleTerrain");
             go.transform.SetParent(parent, false);
-            go.transform.position = pos;
-            go.transform.localScale = scale;
+            go.transform.position = new Vector3(TerrainMask.DefaultArenaOrigin.x, TerrainMask.DefaultArenaOrigin.y, 0f);
+
+            int terrainLayer = LayerMask.NameToLayer("Terrain");
+            if (terrainLayer >= 0)
+            {
+                go.layer = terrainLayer;
+            }
 
             var sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = sprite;
-            sr.color = color;
+            sr.sortingOrder = -2;
 
-            go.AddComponent<BoxCollider2D>();
+            var rb = go.AddComponent<Rigidbody2D>();
+            rb.bodyType = RigidbodyType2D.Static;
+
+            go.AddComponent<CustomCollider2D>();
+            go.AddComponent<TerrainColliderBuilder>();
+            DestructibleTerrain terrain = go.AddComponent<DestructibleTerrain>();
+            terrain.ConfigureForSetup(TerrainMapPreset.CannonBrawlArena, terrainId: 1, minimumComponentPixels: 16);
         }
 
         private static Transform CreateMarker(string name, Transform parent, Sprite sprite, Vector3 pos, Vector3 scale, Color color)

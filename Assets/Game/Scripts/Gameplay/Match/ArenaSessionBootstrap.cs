@@ -78,6 +78,7 @@ namespace Game.Gameplay
         [SerializeField] private DraftLoadoutController _draftControllerPrefab;
         [SerializeField] private EconomyController _economyControllerPrefab;
         [SerializeField] private TerritoryController _territoryControllerPrefab;
+        [SerializeField] private ArenaTerrainSync _terrainSyncPrefab;
         [SerializeField] private StructureBuildController _buildControllerPrefab;
         [SerializeField] private StructureBase _greyboxStructurePrefab;
         [SerializeField] private GoldDepositNode _goldDepositPrefab;
@@ -108,6 +109,7 @@ namespace Game.Gameplay
         public DraftLoadoutController DraftController { get; private set; }
         public EconomyController EconomyController { get; private set; }
         public TerritoryController TerritoryController { get; private set; }
+        public ArenaTerrainSync TerrainSync { get; private set; }
         public StructureBuildController BuildController { get; private set; }
         public NetworkManager BoundNetworkManager => _networkManager;
         public bool IsUsingPersistentOnlineSession => _onlineBridge != null;
@@ -878,6 +880,11 @@ namespace Game.Gameplay
             }
         }
 
+        public void SetTerrainSyncPrefabForTest(ArenaTerrainSync terrainSyncPrefab)
+        {
+            _terrainSyncPrefab = terrainSyncPrefab;
+        }
+
         public void RegisterReplicatedTerritoryController(TerritoryController territory)
         {
             if (territory == null)
@@ -888,6 +895,30 @@ namespace Game.Gameplay
             EnsureMatchContextInitialized();
             TerritoryController = territory;
             Context.Territory = territory;
+        }
+
+        public void RegisterReplicatedTerrainSync(ArenaTerrainSync terrainSync)
+        {
+            if (terrainSync == null)
+            {
+                return;
+            }
+
+            EnsureMatchContextInitialized();
+            TerrainSync = terrainSync;
+            (Context.Terrain as ArenaGroundTerrainService)?.BindTerrainSync(terrainSync);
+        }
+
+        public void UnregisterReplicatedTerrainSync(ArenaTerrainSync terrainSync)
+        {
+            if (terrainSync != null && ReferenceEquals(TerrainSync, terrainSync))
+            {
+                TerrainSync = null;
+                if (Context?.Terrain is ArenaGroundTerrainService groundService)
+                {
+                    groundService.BindTerrainSync(null);
+                }
+            }
         }
 
         public void UnregisterReplicatedTerritoryController(TerritoryController territory)
@@ -1301,6 +1332,14 @@ namespace Game.Gameplay
                     ResolveTerritoryOrigin(TeamId.TeamB),
                     _initialTerritoryRadius);
                 TerritoryController = territoryInstance;
+            }
+
+            if (_terrainSyncPrefab != null)
+            {
+                ArenaTerrainSync terrainSyncInstance = Instantiate(_terrainSyncPrefab);
+                terrainSyncInstance.name = "ArenaTerrainSync";
+                _networkManager.ServerManager.Spawn(terrainSyncInstance.NetworkObject, null, targetScene);
+                RegisterReplicatedTerrainSync(terrainSyncInstance);
             }
 
             if (_buildControllerPrefab != null)

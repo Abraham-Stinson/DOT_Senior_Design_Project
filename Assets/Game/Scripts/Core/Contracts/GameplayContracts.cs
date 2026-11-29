@@ -44,6 +44,11 @@ namespace Game.Core
         bool HasGroundSupport(Bounds footprint, float minSupportRatio);
     }
 
+    public interface IDestructibleTerrainService : ITerrainService
+    {
+        int CarveCircleServer(Vector2 worldCenter, float worldRadius);
+    }
+
     public interface ITerritoryService
     {
         bool IsInsideTeamTerritory(TeamId team, Vector2 worldPoint);

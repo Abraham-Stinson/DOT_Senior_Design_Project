@@ -33,6 +33,17 @@ namespace PirateGame.Networking.Tests
         }
 
         [Test]
+        public void GameplayLobbyAcceptsProtocolTwoAndRejectsProtocolOne()
+        {
+            var settings = UnityEditor.AssetDatabase.LoadAssetAtPath<SteamNetworkSettings>(
+                "Assets/Game/Networking/Configuration/SteamNetworkSettings.asset");
+            Assert.That(settings, Is.Not.Null);
+            Assert.That(settings.ProtocolVersion, Is.EqualTo(2));
+            Assert.That(SessionRules.IsCompatible(settings.GameKey, "2", SessionRules.TransportProtocol, settings.GameKey, settings.ProtocolVersion), Is.True);
+            Assert.That(SessionRules.IsCompatible(settings.GameKey, "1", SessionRules.TransportProtocol, settings.GameKey, settings.ProtocolVersion), Is.False);
+        }
+
+        [Test]
         public void ColdStartInviteRequiresExplicitValidArgument()
         {
             Assert.That(SessionRules.TryReadLobbyArgument(new[] { "game.exe", "+connect_lobby", "123" }, out ulong id), Is.True);
