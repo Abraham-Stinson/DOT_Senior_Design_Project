@@ -15,6 +15,7 @@ namespace Game.Gameplay
         [SerializeField] private SpriteRenderer _bodyRenderer;
         [SerializeField] private SpriteRenderer _territoryRingRenderer;
         [SerializeField] private StructureWeaponController _weaponController;
+        [SerializeField] private StructureSupportController _supportController;
         [SerializeField] private Vector2 _dockAnchorOffset = new(0f, 1.4f);
 
         private readonly SyncVar<ushort> _cardId = new();
@@ -72,6 +73,8 @@ namespace Game.Gameplay
         public float TerritoryRadius => _territoryRadius.Value;
         public float IncomeBonus => _incomeBonus.Value;
         public StructureWeaponController WeaponController => _weaponController;
+        public StructureSupportController SupportController => _supportController;
+        public BuildingPhase SupportPhase => _supportController != null ? _supportController.Phase : BuildingPhase.Grounded;
         public bool HasWeapon => _weaponController != null && _weaponController.HasWeapon;
         public bool IsWeaponReadyForControl => IsConstructed && HasWeapon && !_weaponController.IsOnCooldown;
         public Vector2 DockAnchorWorld => (Vector2)transform.position + _dockAnchorOffset;
@@ -90,6 +93,11 @@ namespace Game.Gameplay
             if (_weaponController == null)
             {
                 _weaponController = GetComponent<StructureWeaponController>();
+            }
+
+            if (_supportController == null)
+            {
+                _supportController = GetComponent<StructureSupportController>();
             }
 
             if (_bodyRenderer != null)
@@ -175,7 +183,8 @@ namespace Game.Gameplay
             float territoryRadius,
             float incomeBonus,
             MatchContext context,
-            float buildDurationSeconds = 0f)
+            float buildDurationSeconds = 0f,
+            bool requiresGroundSupport = false)
         {
             if (!IsServerInitialized)
             {
@@ -189,7 +198,8 @@ namespace Game.Gameplay
             _category.Value = category;
             _maxHealth.Value = Mathf.Max(1f, maxHealth);
             _currentHealth.Value = _maxHealth.Value;
-            _footprintSize.Value = new Vector2(Mathf.Max(0.25f, footprintSize.x), Mathf.Max(0.25f, footprintSize.y));
+            Vector2 resolvedFootprint = new Vector2(Mathf.Max(0.25f, footprintSize.x), Mathf.Max(0.25f, footprintSize.y));
+            _footprintSize.Value = resolvedFootprint;
             _territoryRadius.Value = Mathf.Max(0f, territoryRadius);
             _incomeBonus.Value = Mathf.Max(0f, incomeBonus);
             _buildDuration.Value = Mathf.Max(0f, buildDurationSeconds);
@@ -205,6 +215,8 @@ namespace Game.Gameplay
                 _context.RegisterStructure(this);
                 _context.RegisterDockable(this, this, NetworkObject);
             }
+
+            _supportController?.InitializeSupportServer(this, _context, requiresGroundSupport, resolvedFootprint);
 
             if (StructureConstructionRules.IsComplete(0f, _buildDuration.Value))
             {
@@ -292,6 +304,11 @@ namespace Game.Gameplay
                 _weaponController = GetComponent<StructureWeaponController>();
             }
 
+            if (_supportController == null)
+            {
+                _supportController = GetComponent<StructureSupportController>();
+            }
+
             _weaponController?.InitializeWeaponServer(this, _context, config, projectilePrefab);
         }
 
@@ -300,6 +317,7 @@ namespace Game.Gameplay
             return IsServerInitialized
                 && IsAlive
                 && IsConstructed
+                && SupportPhase == BuildingPhase.Grounded
                 && team != TeamId.Neutral
                 && team == _teamId.Value
                 && _weaponController != null
@@ -353,6 +371,7 @@ namespace Game.Gameplay
 
             if (_currentHealth.Value <= 0f)
             {
+                ForceUndockDockedAirshipServer();
                 _isAliveState.Value = false;
                 _isConstructed.Value = false;
                 _isWeaponControlled.Value = false;
@@ -380,6 +399,7 @@ namespace Game.Gameplay
                 return false;
             }
 
+            ForceUndockDockedAirshipServer();
             _isAliveState.Value = false;
             _isConstructed.Value = false;
             _isWeaponControlled.Value = false;
@@ -389,9 +409,46 @@ namespace Game.Gameplay
             return true;
         }
 
+        public bool CollapseAndDespawnServer(DestructionReason reason)
+        {
+            if (!IsServerInitialized || !IsAlive || _category.Value == StructureCategory.Core)
+            {
+                return false;
+            }
+
+            ForceUndockDockedAirshipServer();
+            _currentHealth.Value = 0f;
+            _isAliveState.Value = false;
+            _isConstructed.Value = false;
+            _isWeaponControlled.Value = false;
+            DestroyedServer?.Invoke(this);
+            CleanupServerRegistrations();
+            Despawn();
+            return true;
+        }
+
+        public void ForceUndockDockedAirshipServer()
+        {
+            if (!IsServerInitialized || _dockedSeatId == byte.MaxValue)
+            {
+                return;
+            }
+
+            byte dockedSeat = _dockedSeatId;
+            if (_context != null && _context.TryGetAirship(dockedSeat, out AirshipController airship) && airship != null && airship.Docking != null)
+            {
+                airship.Docking.ForceUndockServer();
+            }
+
+            if (_dockedSeatId == dockedSeat)
+            {
+                OnAirshipUndockedServer(dockedSeat);
+            }
+        }
+
         public bool CanDock(byte seatId, TeamId team)
         {
-            if (!IsServerInitialized || !IsAlive || team == TeamId.Neutral || team != _teamId.Value)
+            if (!IsServerInitialized || !IsAlive || SupportPhase != BuildingPhase.Grounded || team == TeamId.Neutral || team != _teamId.Value)
             {
                 return false;
             }

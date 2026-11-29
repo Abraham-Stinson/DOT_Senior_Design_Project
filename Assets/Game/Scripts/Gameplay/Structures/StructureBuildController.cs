@@ -639,7 +639,8 @@ namespace Game.Gameplay
                 card.TerritoryExpansionRadius,
                 card.IncomePerSecondBonus,
                 _context,
-                card.BuildDurationSeconds);
+                card.BuildDurationSeconds,
+                card.RequiresGroundSupport);
 
             if (matchedDeposit != null)
             {

@@ -285,6 +285,17 @@ namespace Game.Gameplay
                 }
             }
 
+            if (_context != null && _context.Terrain is IDestructibleTerrainService destructibleTerrain)
+            {
+                float craterRadius = splash > 0.01f
+                    ? Mathf.Clamp(splash * 0.55f, 0.35f, 2.25f)
+                    : (directTarget == null ? 0.35f : 0f);
+                if (craterRadius > 0.01f)
+                {
+                    destructibleTerrain.CarveCircleServer(hitPoint, craterRadius);
+                }
+            }
+
             BroadcastImpactObserversRpc(hitPoint, splash, _sourceTeam.Value);
             Despawn();
         }

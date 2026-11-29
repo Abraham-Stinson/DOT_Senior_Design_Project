@@ -397,6 +397,7 @@ namespace Game.Editor
             {
                 var nob = GetOrAddComponent<NetworkObject>(root);
                 var weapon = GetOrAddComponent<StructureWeaponController>(root);
+                var support = GetOrAddComponent<StructureSupportController>(root);
                 var structure = GetOrAddComponent<StructureBase>(root);
 
                 var bodyGo = new GameObject("BodyVisual");
@@ -414,6 +415,7 @@ namespace Game.Editor
                 so.FindProperty("_bodyRenderer").objectReferenceValue = bodySr;
                 so.FindProperty("_territoryRingRenderer").objectReferenceValue = null;
                 so.FindProperty("_weaponController").objectReferenceValue = weapon;
+                so.FindProperty("_supportController").objectReferenceValue = support;
                 so.ApplyModifiedPropertiesWithoutUndo();
 
                 PreserveExistingAssetPathHash(nob, GreyboxStructurePrefabPath);
