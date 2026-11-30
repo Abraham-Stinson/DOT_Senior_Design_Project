@@ -119,6 +119,63 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
+--- !u!1001 &23147056
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1995789413}
+    m_Modifications:
+    - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 5
+      objectReference: {fileID: 0}
+    - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -1.965625
+      objectReference: {fileID: 0}
+    - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4109190897750140864, guid: d0164c891b418a14788dc256e158b60c, type: 3}
+      propertyPath: m_Name
+      value: GoldDeposits_03
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: d0164c891b418a14788dc256e158b60c, type: 3}
 --- !u!4 &40166976 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 1386927066673920312, guid: ceb896ae3b017bd4d81a02307c072348, type: 3}
@@ -129,7 +186,7 @@ MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 484557006030683683, guid: ceb896ae3b017bd4d81a02307c072348, type: 3}
   m_PrefabInstance: {fileID: 1075015906910230040}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
+  m_GameObject: {fileID: 1075015906910230041}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 172ee403298481943b6c8c3b4a2250ad, type: 3}
@@ -140,7 +197,7 @@ MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 5415458845285467013, guid: ceb896ae3b017bd4d81a02307c072348, type: 3}
   m_PrefabInstance: {fileID: 1075015906910230040}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
+  m_GameObject: {fileID: 1075015906910230041}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6f7e118645c8e4d4e877dac169be3243, type: 3}
@@ -179,6 +236,75 @@ Transform:
   - {fileID: 1567002739}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &67821100
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 67821101}
+  - component: {fileID: 67821103}
+  - component: {fileID: 67821102}
+  m_Layer: 0
+  m_Name: TerritorySystem
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &67821101
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 67821100}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2140111599}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &67821102
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 67821100}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bcdf9293206a8ba44a49eb46c8fa8c4f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.Territory.TerritoryGridView
+  minimum: {x: -9.6, y: -3.2}
+  maximum: {x: 9.6, y: 4.8}
+  showTerritory: 1
+  showGrid: 0
+  markerSize: 0.22
+  territorySortingOrder: 10
+  gridSortingOrder: 11
+  blueColor: {r: 0.15, g: 0.55, b: 1, a: 1}
+  redColor: {r: 1, g: 0.25, b: 0.3, a: 1}
+  refreshInterval: 0.15
+--- !u!114 &67821103
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 67821100}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cf4a8a89d85923d499430a43d64a88de, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.Territory.TerritorySystem
+  gridSpacing: 1
+  gridOrigin: {x: 0, y: 0}
 --- !u!4 &100094176 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 6772181424842887803, guid: bd8edf857c56c80469fc36405957c68f, type: 3}
@@ -393,6 +519,131 @@ MonoBehaviour:
   grassThickness: 6
   terrainId: 2
   minimumComponentPixels: 16
+--- !u!1 &188604445
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 188604446}
+  - component: {fileID: 188604447}
+  - component: {fileID: 188604448}
+  m_Layer: 0
+  m_Name: BlueBuildingPlacement
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &188604446
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 188604445}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2140111599}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &188604447
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 188604445}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc6e4e091815b4645b5581e0b1237be9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.Buildings.BalloonPlacementController
+  owner: 1
+  ship: {fileID: 100094176}
+  zeppelin: {fileID: 40166976}
+  territorySystem: {fileID: 67821103}
+  goldEconomy: {fileID: 353978393}
+  buildingsRoot: {fileID: 511192149}
+  balloonPrefab: {fileID: 7957357700005701110, guid: 558ffdaba56b1154c9719ac72c6d1494, type: 3}
+  balloonCost: 20
+  balloonRadius: 2.25
+  purchaseDistance: 2.3
+  carryOffset: {x: 0, y: -0.55}
+  minimumBalloonDistance: 0.6
+  terrainClearance: 0.28
+  minimum: {x: -9.6, y: -3.1}
+  maximum: {x: 9.6, y: 4.8}
+  isCarrying: 0
+  canPlace: 0
+--- !u!114 &188604448
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 188604445}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ebf8bb29cafe514ab766ea5e63e0d7e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.Buildings.BuildingPlacementController
+  owner: 1
+  ship: {fileID: 100094176}
+  zeppelin: {fileID: 40166976}
+  territorySystem: {fileID: 67821103}
+  goldEconomy: {fileID: 353978393}
+  buildingsRoot: {fileID: 511192149}
+  slots:
+  - buildingName: Territory Balloon
+    prefab: {fileID: 7957357700005701110, guid: 558ffdaba56b1154c9719ac72c6d1494, type: 3}
+    cost: 20
+    placementMode: 0
+    halfSize: {x: 0.28, y: 0.28}
+    territoryRadius: 2.25
+  - buildingName: Mining Camp
+    prefab: {fileID: 1517663027772515428, guid: 744ad35218e63424788479a808caabfd, type: 3}
+    cost: 15
+    placementMode: 2
+    halfSize: {x: 0.4, y: 0.3}
+    territoryRadius: 0
+  - buildingName: Cannon Tower
+    prefab: {fileID: 2878191106000213506, guid: f489d927c5d3d0c4ea77a739b43ea175, type: 3}
+    cost: 45
+    placementMode: 1
+    halfSize: {x: 0.3, y: 0.45}
+    territoryRadius: 0
+  - buildingName: Shield Tower
+    prefab: {fileID: 0}
+    cost: 50
+    placementMode: 1
+    halfSize: {x: 0.3, y: 0.45}
+    territoryRadius: 0
+  - buildingName: Empty
+    prefab: {fileID: 0}
+    cost: 0
+    placementMode: 0
+    halfSize: {x: 0.3, y: 0.3}
+    territoryRadius: 0
+  purchaseDistance: 2.3
+  carryScale: 0.45
+  carryDistance: 0.45
+  horizontalCapture: 0.55
+  maximumReach: 2
+  animationSpeed: 12
+  markerSize: 0.28
+  refreshInterval: 0.12
+  minimum: {x: -9.6, y: -3.1}
+  maximum: {x: 9.6, y: 4.8}
+  selectedSlot: 0
+  isCarrying: 0
+  nodeCaptured: 0
+  capturedPosition: {x: 0, y: 0}
 --- !u!1 &277054893
 GameObject:
   m_ObjectHideFlags: 0
@@ -641,12 +892,62 @@ MonoBehaviour:
   m_ShadowLayerMask: 1
   m_RenderingLayers: 1
   m_ShadowRenderingLayers: 1
+--- !u!1 &353978391
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 353978392}
+  - component: {fileID: 353978393}
+  m_Layer: 0
+  m_Name: GoldEconomy
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &353978392
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 353978391}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2140111599}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &353978393
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 353978391}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 50dc30d4de6e3184f907bc7d193acfcc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.Economy.GoldEconomy
+  blueStartingGold: 100
+  redStartingGold: 100
+  enablePassiveIncome: 1
+  goldPerSecond: 1
+  blueGold: 0
+  redGold: 0
 --- !u!114 &384312527 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 484557006030683683, guid: ceb896ae3b017bd4d81a02307c072348, type: 3}
   m_PrefabInstance: {fileID: 908788149}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
+  m_GameObject: {fileID: 908788150}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 172ee403298481943b6c8c3b4a2250ad, type: 3}
@@ -662,7 +963,7 @@ MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 5415458845285467013, guid: ceb896ae3b017bd4d81a02307c072348, type: 3}
   m_PrefabInstance: {fileID: 908788149}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
+  m_GameObject: {fileID: 908788150}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6f7e118645c8e4d4e877dac169be3243, type: 3}
@@ -721,6 +1022,11 @@ MonoBehaviour:
   blastX: 400
   blastY: 230
   blastRadius: 115
+--- !u!4 &475392548 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8040973580325107694, guid: 558ffdaba56b1154c9719ac72c6d1494, type: 3}
+  m_PrefabInstance: {fileID: 3443676862752728845}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &511192148
 GameObject:
   m_ObjectHideFlags: 0
@@ -751,6 +1057,8 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1818368706}
+  - {fileID: 475392548}
+  - {fileID: 8040973579418035512}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &536457961
@@ -1026,6 +1334,131 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &889241582
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 889241583}
+  - component: {fileID: 889241584}
+  - component: {fileID: 889241585}
+  m_Layer: 0
+  m_Name: RedBuildingPlacement
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &889241583
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 889241582}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2140111599}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &889241584
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 889241582}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc6e4e091815b4645b5581e0b1237be9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.Buildings.BalloonPlacementController
+  owner: 2
+  ship: {fileID: 1948848763}
+  zeppelin: {fileID: 384312529}
+  territorySystem: {fileID: 67821103}
+  goldEconomy: {fileID: 353978393}
+  buildingsRoot: {fileID: 511192149}
+  balloonPrefab: {fileID: 7957357700005701110, guid: 558ffdaba56b1154c9719ac72c6d1494, type: 3}
+  balloonCost: 20
+  balloonRadius: 2.25
+  purchaseDistance: 2.3
+  carryOffset: {x: 0, y: -0.55}
+  minimumBalloonDistance: 0.6
+  terrainClearance: 0.28
+  minimum: {x: -9.6, y: -3.1}
+  maximum: {x: 9.6, y: 4.8}
+  isCarrying: 0
+  canPlace: 0
+--- !u!114 &889241585
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 889241582}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ebf8bb29cafe514ab766ea5e63e0d7e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.Buildings.BuildingPlacementController
+  owner: 2
+  ship: {fileID: 1948848763}
+  zeppelin: {fileID: 384312529}
+  territorySystem: {fileID: 67821103}
+  goldEconomy: {fileID: 353978393}
+  buildingsRoot: {fileID: 511192149}
+  slots:
+  - buildingName: Territory Balloon
+    prefab: {fileID: 7957357700005701110, guid: 558ffdaba56b1154c9719ac72c6d1494, type: 3}
+    cost: 20
+    placementMode: 0
+    halfSize: {x: 0.28, y: 0.28}
+    territoryRadius: 2.25
+  - buildingName: Mining Camp
+    prefab: {fileID: 1517663027772515428, guid: 744ad35218e63424788479a808caabfd, type: 3}
+    cost: 15
+    placementMode: 2
+    halfSize: {x: 0.4, y: 0.3}
+    territoryRadius: 0
+  - buildingName: Cannon Tower
+    prefab: {fileID: 2878191106000213506, guid: f489d927c5d3d0c4ea77a739b43ea175, type: 3}
+    cost: 45
+    placementMode: 1
+    halfSize: {x: 0.3, y: 0.45}
+    territoryRadius: 0
+  - buildingName: Shield Tower
+    prefab: {fileID: 0}
+    cost: 50
+    placementMode: 1
+    halfSize: {x: 0.3, y: 0.45}
+    territoryRadius: 0
+  - buildingName: Empty
+    prefab: {fileID: 0}
+    cost: 0
+    placementMode: 0
+    halfSize: {x: 0.3, y: 0.3}
+    territoryRadius: 0
+  purchaseDistance: 2.3
+  carryScale: 0.45
+  carryDistance: 0.45
+  horizontalCapture: 0.55
+  maximumReach: 2
+  animationSpeed: 12
+  markerSize: 0.28
+  refreshInterval: 0.12
+  minimum: {x: -9.6, y: -3.1}
+  maximum: {x: 9.6, y: 4.8}
+  selectedSlot: 0
+  isCarrying: 0
+  nodeCaptured: 0
+  capturedPosition: {x: 0, y: 0}
 --- !u!1001 &908788149
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1097,8 +1530,35 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 1098905765810893340, guid: ceb896ae3b017bd4d81a02307c072348, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 908788151}
   m_SourcePrefab: {fileID: 100100000, guid: ceb896ae3b017bd4d81a02307c072348, type: 3}
+--- !u!1 &908788150 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1098905765810893340, guid: ceb896ae3b017bd4d81a02307c072348, type: 3}
+  m_PrefabInstance: {fileID: 908788149}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &908788151
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 908788150}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 69c5855b3c293ad4baf30d3d3a3161fd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.Buildings.ZeppelinTowerController
+  owner: 2
+  buildingPlacement: {fileID: 889241585}
+  goldEconomy: {fileID: 353978393}
+  projectilesRoot: {fileID: 696603829}
+  dockDistance: 1.2
+  isDocked: 0
+  dockedTower: {fileID: 0}
 --- !u!1 &979444020
 GameObject:
   m_ObjectHideFlags: 0
@@ -1617,6 +2077,11 @@ Canvas:
   m_SortingLayerID: 0
   m_SortingOrder: 0
   m_TargetDisplay: 0
+--- !u!4 &1349147069 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
+  m_PrefabInstance: {fileID: 1548602079}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1392837019
 GameObject:
   m_ObjectHideFlags: 0
@@ -1650,6 +2115,63 @@ Transform:
   - {fileID: 136813564}
   m_Father: {fileID: 1995789413}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &1548602079
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1995789413}
+    m_Modifications:
+    - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.496875
+      objectReference: {fileID: 0}
+    - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4109190897750140864, guid: d0164c891b418a14788dc256e158b60c, type: 3}
+      propertyPath: m_Name
+      value: GoldDeposits_02
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: d0164c891b418a14788dc256e158b60c, type: 3}
 --- !u!1 &1567002738
 GameObject:
   m_ObjectHideFlags: 0
@@ -1828,6 +2350,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1567002739}
     m_Modifications:
+    - target: {fileID: 975627584516909626, guid: bd8edf857c56c80469fc36405957c68f, type: 3}
+      propertyPath: owner
+      value: 2
+      objectReference: {fileID: 0}
     - target: {fileID: 977513127568516012, guid: bd8edf857c56c80469fc36405957c68f, type: 3}
       propertyPath: m_Color.b
       value: 0.2627451
@@ -1889,6 +2415,11 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: bd8edf857c56c80469fc36405957c68f, type: 3}
+--- !u!4 &1782260701 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
+  m_PrefabInstance: {fileID: 23147056}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1807673394
 GameObject:
   m_ObjectHideFlags: 0
@@ -2004,9 +2535,6 @@ MonoBehaviour:
   otherTerrains: []
   gravity: 9.81
   worldKillY: -6.5
-  isFalling: 0
-  sourceComponent: 0
-  fallSpeed: 0
 --- !u!212 &1818368708
 SpriteRenderer:
   serializedVersion: 2
@@ -2273,6 +2801,9 @@ Transform:
   - {fileID: 1056394007}
   - {fileID: 1816908429}
   - {fileID: 1392837020}
+  - {fileID: 2505181753247630164}
+  - {fileID: 1349147069}
+  - {fileID: 1782260701}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2030358253
@@ -2489,6 +3020,10 @@ Transform:
   - {fileID: 1908178372}
   - {fileID: 446543965}
   - {fileID: 2078148017}
+  - {fileID: 67821101}
+  - {fileID: 353978392}
+  - {fileID: 188604446}
+  - {fileID: 889241583}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2143953405
@@ -2637,8 +3172,218 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 1098905765810893340, guid: ceb896ae3b017bd4d81a02307c072348, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1075015906910230042}
   m_SourcePrefab: {fileID: 100100000, guid: ceb896ae3b017bd4d81a02307c072348, type: 3}
+--- !u!1 &1075015906910230041 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1098905765810893340, guid: ceb896ae3b017bd4d81a02307c072348, type: 3}
+  m_PrefabInstance: {fileID: 1075015906910230040}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1075015906910230042
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1075015906910230041}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 69c5855b3c293ad4baf30d3d3a3161fd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.Buildings.ZeppelinTowerController
+  owner: 1
+  buildingPlacement: {fileID: 188604448}
+  goldEconomy: {fileID: 353978393}
+  projectilesRoot: {fileID: 696603829}
+  dockDistance: 1.2
+  isDocked: 0
+  dockedTower: {fileID: 0}
+--- !u!212 &2373881861026633411
+SpriteRenderer:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8065564901038130953}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 0
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 0
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 12
+  m_MaskInteraction: 0
+  m_Sprite: {fileID: -2413806693520163455, guid: a86470a33a6bf42c4b3595704624658b, type: 3}
+  m_Color: {r: 0.8352941, g: 0.2627451, b: 0.2627451, a: 1}
+  m_FlipX: 0
+  m_FlipY: 0
+  m_DrawMode: 0
+  m_Size: {x: 1, y: 1}
+  m_AdaptiveModeThreshold: 0.5
+  m_SpriteTileMode: 0
+  m_WasSpriteAssigned: 1
+  m_SpriteSortPoint: 0
+--- !u!1001 &2505181753247630163
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1995789413}
+    m_Modifications:
+    - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -5
+      objectReference: {fileID: 0}
+    - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -1.965625
+      objectReference: {fileID: 0}
+    - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4109190897750140864, guid: d0164c891b418a14788dc256e158b60c, type: 3}
+      propertyPath: m_Name
+      value: GoldDeposits_01
+      objectReference: {fileID: 0}
+    m_RemovedComponents:
+    - {fileID: 8992864084111002132, guid: d0164c891b418a14788dc256e158b60c, type: 3}
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: d0164c891b418a14788dc256e158b60c, type: 3}
+--- !u!4 &2505181753247630164 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
+  m_PrefabInstance: {fileID: 2505181753247630163}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &3443676862752728845
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 511192149}
+    m_Modifications:
+    - target: {fileID: 7957357700005701110, guid: 558ffdaba56b1154c9719ac72c6d1494, type: 3}
+      propertyPath: m_Name
+      value: TerritoryBalloon
+      objectReference: {fileID: 0}
+    - target: {fileID: 7957357700005701110, guid: 558ffdaba56b1154c9719ac72c6d1494, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8040973580325107694, guid: 558ffdaba56b1154c9719ac72c6d1494, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -2
+      objectReference: {fileID: 0}
+    - target: {fileID: 8040973580325107694, guid: 558ffdaba56b1154c9719ac72c6d1494, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 1.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 8040973580325107694, guid: 558ffdaba56b1154c9719ac72c6d1494, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8040973580325107694, guid: 558ffdaba56b1154c9719ac72c6d1494, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8040973580325107694, guid: 558ffdaba56b1154c9719ac72c6d1494, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8040973580325107694, guid: 558ffdaba56b1154c9719ac72c6d1494, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8040973580325107694, guid: 558ffdaba56b1154c9719ac72c6d1494, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8040973580325107694, guid: 558ffdaba56b1154c9719ac72c6d1494, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8040973580325107694, guid: 558ffdaba56b1154c9719ac72c6d1494, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8040973580325107694, guid: 558ffdaba56b1154c9719ac72c6d1494, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 558ffdaba56b1154c9719ac72c6d1494, type: 3}
 --- !u!1001 &3904958190480307408
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2647,6 +3392,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 536457962}
     m_Modifications:
+    - target: {fileID: 975627584516909626, guid: bd8edf857c56c80469fc36405957c68f, type: 3}
+      propertyPath: owner
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 6772181424842887803, guid: bd8edf857c56c80469fc36405957c68f, type: 3}
       propertyPath: m_LocalPosition.x
       value: -8.2
@@ -2696,6 +3445,85 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: bd8edf857c56c80469fc36405957c68f, type: 3}
+--- !u!114 &5823308086274553462
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7957357700845172512}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e63e54f727218744842599bee720526, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.Territory.TerritorySource
+  owner: 2
+  radius: 2.75
+--- !u!4 &6192757765030992652
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8065564901038130953}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 0.35, y: 0.45, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8040973579418035512}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &7957357700845172512
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8040973579418035512}
+  - component: {fileID: 5823308086274553462}
+  m_Layer: 0
+  m_Name: TerritoryBalloon (1)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!4 &8040973579418035512
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7957357700845172512}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 2, y: 1.5, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 6192757765030992652}
+  m_Father: {fileID: 511192149}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &8065564901038130953
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6192757765030992652}
+  - component: {fileID: 2373881861026633411}
+  m_Layer: 0
+  m_Name: Visual
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
