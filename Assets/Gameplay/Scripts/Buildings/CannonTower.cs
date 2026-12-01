@@ -72,7 +72,7 @@ namespace PirateGame.Gameplay.Buildings
         [Header("Impact Preview")]
 
         [SerializeField]
-        private bool showImpactPreview = true;
+        private bool showImpactPreview = false;
 
         [SerializeField]
         private Color impactPreviewColor =
@@ -471,6 +471,7 @@ namespace PirateGame.Gameplay.Buildings
             }
 
             EnsurePreviewSprites();
+            Physics2D.SyncTransforms();
 
             Vector2 position = muzzle.position;
             Vector2 velocity = launchVelocity;
@@ -504,6 +505,7 @@ namespace PirateGame.Gameplay.Buildings
 
                 bool collided = ballistics.Step(
                     gameObject.scene,
+                    Owner,
                     ref position,
                     ref velocity,
                     gravity,
@@ -532,7 +534,7 @@ namespace PirateGame.Gameplay.Buildings
 
             HideUnusedArrows(arrowIndex);
 
-            if (foundImpact && showImpactPreview)
+            if (foundImpact && showImpactPreview && predictedImpact.Terrain != null)
             {
                 DrawImpactMarker(
                     predictedImpact.Point);

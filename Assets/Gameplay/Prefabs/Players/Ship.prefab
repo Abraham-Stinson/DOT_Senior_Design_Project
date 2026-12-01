@@ -146,6 +146,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6772181424842887803}
+  - component: {fileID: -3275931770174541302}
+  - component: {fileID: -8309567542059795553}
   m_Layer: 0
   m_Name: Ship
   m_TagString: Untagged
@@ -170,3 +172,39 @@ Transform:
   - {fileID: 2538160960162475768}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &-3275931770174541302
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7414786568862516950}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1f365075500c15c40b07e77dd4a8ba95, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.Combat.CombatHealth
+  baseMaxHealth: 30
+  maxHealth: 0
+  currentHealth: 0
+  isDead: 0
+--- !u!114 &-8309567542059795553
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7414786568862516950}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d422e5a42436f9d49a0eadf0869d2263, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.Combat.CombatTarget
+  isShip: 1
+  hitboxSize: {x: 2.4, y: 0.6}
+  hitboxOffset: {x: 0, y: 0}
+  showHealthBar: 1
+  barOffset: {x: 0, y: 0.65}
+  barWidth: 1.8
+  barHeight: 0.12
+  sortingOrder: 19

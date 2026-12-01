@@ -11,6 +11,8 @@ GameObject:
   - component: {fileID: 3560193347130882392}
   - component: {fileID: 6955385520157268727}
   - component: {fileID: 8575589439680348585}
+  - component: {fileID: -3592450688936298884}
+  - component: {fileID: -4364792895047382583}
   m_Layer: 0
   m_Name: MiningCamp
   m_TagString: Untagged
@@ -66,6 +68,42 @@ MonoBehaviour:
   owner: 0
   isProducing: 0
   productionTimer: 0
+--- !u!114 &-3592450688936298884
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1517663027772515428}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1f365075500c15c40b07e77dd4a8ba95, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.Combat.CombatHealth
+  baseMaxHealth: 10
+  maxHealth: 0
+  currentHealth: 0
+  isDead: 0
+--- !u!114 &-4364792895047382583
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1517663027772515428}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d422e5a42436f9d49a0eadf0869d2263, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.Combat.CombatTarget
+  isShip: 0
+  hitboxSize: {x: 0.8, y: 0.6}
+  hitboxOffset: {x: 0, y: 0}
+  showHealthBar: 1
+  barOffset: {x: 0, y: 0.5}
+  barWidth: 0.8
+  barHeight: 0.09
+  sortingOrder: 19
 --- !u!1 &2313211795757793801
 GameObject:
   m_ObjectHideFlags: 0

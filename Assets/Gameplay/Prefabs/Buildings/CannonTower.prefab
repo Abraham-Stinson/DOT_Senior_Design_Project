@@ -12,6 +12,8 @@ GameObject:
   - component: {fileID: 7898459204944021947}
   - component: {fileID: 780706962741538801}
   - component: {fileID: 3812062254561482428}
+  - component: {fileID: -5831245648414263736}
+  - component: {fileID: -6568165448694077585}
   m_Layer: 0
   m_Name: CannonTower
   m_TagString: Untagged
@@ -102,6 +104,42 @@ MonoBehaviour:
   m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.Buildings.BuildingUpgrade
   upgradeData: {fileID: 11400000, guid: c43092f3b7195fd4784c841ff16a68f6, type: 2}
   currentLevel: 1
+--- !u!114 &-5831245648414263736
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2878191106000213506}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1f365075500c15c40b07e77dd4a8ba95, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.Combat.CombatHealth
+  baseMaxHealth: 15
+  maxHealth: 0
+  currentHealth: 0
+  isDead: 0
+--- !u!114 &-6568165448694077585
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2878191106000213506}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d422e5a42436f9d49a0eadf0869d2263, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.Combat.CombatTarget
+  isShip: 0
+  hitboxSize: {x: 0.6, y: 1}
+  hitboxOffset: {x: 0, y: 0.05}
+  showHealthBar: 1
+  barOffset: {x: 0, y: 1.25}
+  barWidth: 0.8
+  barHeight: 0.09
+  sortingOrder: 19
 --- !u!1 &3009116862623044805
 GameObject:
   m_ObjectHideFlags: 0

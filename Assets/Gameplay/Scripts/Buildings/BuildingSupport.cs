@@ -1,5 +1,6 @@
 
 using UnityEngine;
+using PirateGame.Gameplay.Buildings;
 
 
 namespace PirateGame.Gameplay.Terrain
@@ -33,11 +34,6 @@ namespace PirateGame.Gameplay.Terrain
 
         [SerializeField]
         private float fallSpeed;
-
-        private readonly TerrainSurfaceLayer.SurfaceColumn[]
-            sourceColumns =
-                new TerrainSurfaceLayer.SurfaceColumn[
-                    TerrainMask.Width];
 
         private BuildingActor actor;
         private int anchorX;
@@ -74,14 +70,22 @@ namespace PirateGame.Gameplay.Terrain
                 return;
             }
 
-            Bounds bounds =
-                GetComponent<SpriteRenderer>().bounds;
-
-            left = bounds.min.x;
-            right = bounds.max.x;
-
-            footOffset =
-                transform.position.y - bounds.min.y;
+            // Runtime buildings use the same world-space footprint
+            // as placement. Legacy development actors retain sprite bounds.
+            var footprint = GetComponent<BuildingFootprint>();
+            if (footprint != null)
+            {
+                left = transform.position.x - footprint.HalfSize.x;
+                right = transform.position.x + footprint.HalfSize.x;
+                footOffset = footprint.HalfSize.y;
+            }
+            else
+            {
+                Bounds bounds = GetComponent<SpriteRenderer>().bounds;
+                left = bounds.min.x;
+                right = bounds.max.x;
+                footOffset = transform.position.y - bounds.min.y;
+            }
 
             if (!CaptureInitialSource())
             {
@@ -102,136 +106,23 @@ namespace PirateGame.Gameplay.Terrain
         private bool CaptureInitialSource()
         {
             if (!TerrainLandingUtility.TryFindFloor(
-                sourceTerrain,
-                left,
-                right,
-                FootY,
-                FootY - GroundTolerance,
+                sourceTerrain, left, right,
+                FootY, FootY - GroundTolerance,
                 out var hit))
             {
                 return false;
             }
 
-            float center =
-                (hit.FirstX + hit.LastX) * 0.5f;
-
-            float nearest = float.MaxValue;
-
+            // Select the actual contact nearest the centre of the foot.
+            // From then on, only its connected terrain continuation is valid.
             sourceComponent = 0;
-
-            for (int x = hit.FirstX; x <= hit.LastX; x++)
-            {
-                int component =
-                    sourceTerrain.Topology.GetComponentId(
-                        x, hit.Row);
-
-                if (component == 0)
-                    continue;
-
-                float distance =
-                    Mathf.Abs(x - center);
-
-                if (distance >= nearest)
-                    continue;
-
-                nearest = distance;
-
-                anchorX = x;
-                anchorY = hit.Row;
-                sourceComponent = component;
-            }
-
-            if (sourceComponent == 0)
+            if (!UpdateAnchor(hit, false))
                 return false;
 
-            for (int x = hit.FirstX; x <= hit.LastX; x++)
-            {
-                if (sourceTerrain.Topology.GetComponentId(
-                    x, hit.Row) != sourceComponent)
-                {
-                    continue;
-                }
-
-                TerrainSurfaceLayer.TryCapture(
-                    sourceTerrain.Mask,
-                    x,
-                    hit.Row,
-                    1,
-                    out sourceColumns[x]);
-            }
-
             SetFootY(hit.WorldY);
-
+            phase = BuildingPhase.Grounded;
+            fallSpeed = 0f;
             return true;
-        }
-
-        private void RefreshGroundedLayers()
-        {
-            if (phase != BuildingPhase.Grounded)
-                return;
-
-            int narrowedColumns = 0;
-
-            for (int x = 0;
-                 x < sourceColumns.Length;
-                 x++)
-            {
-                var previous = sourceColumns[x];
-
-                if (!previous.IsValid)
-                    continue;
-
-                int probeCount =
-                    previous.TopY -
-                    previous.BottomY + 1;
-
-                bool captured =
-                    TerrainSurfaceLayer.TryCapture(
-                        sourceTerrain.Mask,
-                        x,
-                        previous.TopY,
-                        probeCount,
-                        out var current);
-
-                if (!captured)
-                {
-                    sourceColumns[x] = default;
-                    continue;
-                }
-
-                // Never expand the permitted layer.
-                int bottom = Mathf.Max(
-                    previous.BottomY,
-                    current.BottomY);
-
-                int top = Mathf.Min(
-                    previous.TopY,
-                    current.TopY);
-
-                if (bottom > top)
-                {
-                    sourceColumns[x] = default;
-                    continue;
-                }
-
-                if (bottom > previous.BottomY)
-                {
-                    narrowedColumns++;
-                }
-
-                sourceColumns[x] =
-                    new TerrainSurfaceLayer.SurfaceColumn(
-                        x,
-                        bottom,
-                        top);
-            }
-
-            if (narrowedColumns > 0)
-            {
-                Debug.Log(
-                    $"[Building] Source layer narrowed. " +
-                    $"Columns: {narrowedColumns}");
-            }
         }
 
         private bool UpdateAnchor(
@@ -241,47 +132,23 @@ namespace PirateGame.Gameplay.Terrain
             if (hit.Terrain != sourceTerrain)
                 return false;
 
-            float center =
-                (hit.FirstX + hit.LastX) * 0.5f;
-
-            float nearest = float.MaxValue;
-
+            float center = (hit.FirstX + hit.LastX) * 0.5f;
+            float nearest = float.PositiveInfinity;
             int bestX = -1;
             int bestComponent = 0;
 
             for (int x = hit.FirstX; x <= hit.LastX; x++)
             {
-                if (!sourceTerrain.Mask.IsSolid(
-                    x, hit.Row))
-                {
-                    continue;
-                }
-
-                if (!TerrainSurfaceLayer.IsSameLayer(
-                    sourceTerrain.Mask,
-                    sourceColumns[x],
-                    x,
-                    hit.Row))
-                {
-                    continue;
-                }
-
-                int component =
-                    sourceTerrain.Topology.GetComponentId(
-                        x, hit.Row);
-
-                if (component == 0)
+                if (!sourceTerrain.Mask.IsSolid(x, hit.Row))
                     continue;
 
-                if (requireCurrentComponent &&
-                    component != sourceComponent)
-                {
+                int component = sourceTerrain.Topology.GetComponentId(
+                    x, hit.Row);
+                if (component == 0 ||
+                    (requireCurrentComponent && component != sourceComponent))
                     continue;
-                }
 
-                float distance =
-                    Mathf.Abs(x - center);
-
+                float distance = Mathf.Abs(x - center);
                 if (distance >= nearest)
                     continue;
 
@@ -295,51 +162,38 @@ namespace PirateGame.Gameplay.Terrain
 
             anchorX = bestX;
             anchorY = hit.Row;
-
             sourceComponent = bestComponent;
-
             return true;
         }
 
         private void AfterTerrainChange()
         {
-            if (!isActiveAndEnabled || phase == BuildingPhase.Destroyed)
+            if (!isActiveAndEnabled || !Initialized ||
+                phase == BuildingPhase.Destroyed)
                 return;
 
-            if (phase == BuildingPhase.Grounded)
+            // Component labels are rebuilt by every terrain cut. Resolve
+            // the previous anchor BEFORE accepting any new support so that
+            // a building cannot silently switch to a disconnected fragment.
+            sourceComponent = sourceTerrain.Topology.ResolveContinuation(
+                sourceComponent, ref anchorX, ref anchorY);
+
+            if (phase != BuildingPhase.Grounded)
+                return;
+
+            if (sourceComponent != 0 &&
+                TerrainLandingUtility.TryFindFloor(
+                    sourceTerrain, left, right,
+                    FootY, FootY - GroundTolerance,
+                    out var supportHit) &&
+                UpdateAnchor(supportHit, true))
             {
-                bool supported =
-                    TerrainLandingUtility.TryFindFloor(
-                        sourceTerrain,
-                        left,
-                        right,
-                        FootY,
-                        FootY - GroundTolerance,
-                        out var supportHit);
-
-                if (supported &&
-                    UpdateAnchor(supportHit, false))
-                {
-                    // The building is still grounded.
-                    // Detect newly formed cavities.
-                    RefreshGroundedLayers();
-
-                    return;
-                }
-
-                // Ground support was lost.
-                // Preserve the last valid layer.
-                phase = BuildingPhase.Falling;
-                fallSpeed = 0f;
-
-                Debug.Log("[Building] Falling.");
+                return;
             }
 
-            sourceComponent =
-                sourceTerrain.Topology.ResolveContinuation(
-                    sourceComponent,
-                    ref anchorX,
-                    ref anchorY);
+            phase = BuildingPhase.Falling;
+            fallSpeed = 0f;
+            Debug.Log("[Building] Falling.");
         }
 
         private void FixedUpdate() => Step(Time.fixedDeltaTime);
@@ -429,67 +283,47 @@ namespace PirateGame.Gameplay.Terrain
         {
             if (hit.Terrain != sourceTerrain)
             {
-                Debug.Log(
-                    "[Building] Landing rejected: " +
-                    "Different terrain.");
-
+                Debug.Log("[Building] Landing rejected: Different terrain.");
                 return DestructionReason.DifferentTerrain;
             }
 
             if (sourceComponent == 0)
             {
-                Debug.Log(
-                    "[Building] Landing rejected: " +
-                    "Source component lost.");
-
+                Debug.Log("[Building] Landing rejected: Source component lost.");
                 return DestructionReason.SourceTerrainLost;
             }
 
-            bool matchingLayer = false;
-
+            bool matchingContact = false;
             for (int x = hit.FirstX; x <= hit.LastX; x++)
             {
-                if (!sourceTerrain.Mask.IsSolid(
-                    x, hit.Row))
-                {
+                if (!sourceTerrain.Mask.IsSolid(x, hit.Row))
                     continue;
-                }
 
-                int component =
-                    sourceTerrain.Topology.GetComponentId(
-                        x, hit.Row);
+                int component = sourceTerrain.Topology.GetComponentId(
+                    x, hit.Row);
 
+                // Preserve the existing rule for a disconnected piece,
+                // including a simultaneous contact with a foreign piece.
                 if (component != sourceComponent)
                 {
-                    Debug.Log(
-                        "[Building] Landing rejected: " +
-                        "Different component.");
-
+                    Debug.Log($"[Building] Landing rejected: Different component. " +
+                        $"Source={sourceComponent}, Contact={component}, " +
+                        $"Row={hit.Row}, X={x}");
                     return DestructionReason.DifferentTerrainComponent;
                 }
 
-                if (TerrainSurfaceLayer.IsSameLayer(
-                    sourceTerrain.Mask,
-                    sourceColumns[x],
-                    x,
-                    hit.Row))
-                {
-                    matchingLayer = true;
-                }
+                matchingContact = true;
             }
 
-            if (!matchingLayer)
-            {
-                Debug.Log(
-                    "[Building] Landing rejected: " +
-                    "Different surface layer.");
-            }
-
-            return matchingLayer ? DestructionReason.None : DestructionReason.DifferentSurfaceLayer;
+            // Deliberate gameplay rule: the same connected solid terrain
+            // is valid regardless of slope, crater, or vertical layer.
+            // Even a single solid contact pixel can support the building.
+            return matchingContact
+                ? DestructionReason.None
+                : DestructionReason.SourceTerrainLost;
         }
 
-        private void Land(
-            TerrainLandingUtility.FloorHit hit)
+        private void Land(TerrainLandingUtility.FloorHit hit)
         {
             if (!UpdateAnchor(hit, true))
             {
@@ -500,9 +334,10 @@ namespace PirateGame.Gameplay.Terrain
             phase = BuildingPhase.Grounded;
             fallSpeed = 0f;
 
-            RefreshGroundedLayers();
-
-            Debug.Log("[Building] Landed safely.");
+            Debug.Log($"[Building] Landed safely. " +
+                $"Terrain={sourceTerrain.TerrainId}, " +
+                $"Component={sourceComponent}, Row={hit.Row}, " +
+                $"Rule=ConnectedTerrain");
         }
 
         private void SetFootY(float y)

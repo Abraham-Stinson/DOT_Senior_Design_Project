@@ -20,7 +20,10 @@ namespace PirateGame.Gameplay.Buildings
         [Header("Placeholder Explosion")]
 
         [SerializeField, Min(0.01f)]
-        private float explosionDuration = 0.2f;
+        private float explosionDuration = 0.15f;
+
+        [SerializeField, Min(0.01f)]
+        private float directHitEffectDiameter = 0.25f;
 
         [SerializeField]
         private Color explosionColor =
@@ -118,8 +121,11 @@ namespace PirateGame.Gameplay.Buildings
 
             float dt = Time.fixedDeltaTime;
 
+            Physics2D.SyncTransforms();
+
             bool collided = ballistics.Step(
                 gameObject.scene,
+                owner,
                 ref position,
                 ref velocity,
                 gravity,
@@ -165,6 +171,17 @@ namespace PirateGame.Gameplay.Buildings
                 impact.Point.y,
                 0f);
 
+            // An impact can be either a health target OR terrain.
+            // A direct hit never calls ApplyDestruction.
+            if (impact.Health != null)
+            {
+                string targetName = impact.Health.gameObject.name;
+                impact.Health.ApplyDamage(damage);
+                Debug.Log($"[Cannon Direct Hit] {owner} -> {targetName} | Lv.{sourceLevel} | Damage: {damage} | Removed: 0px");
+                ShowExplosion(directHitEffectDiameter);
+                return;
+            }
+
             int removedPixels = 0;
 
             DestructibleTerrain terrain =
@@ -209,15 +226,15 @@ namespace PirateGame.Gameplay.Buildings
                 $"Radius: {explosionRadius:F2} | " +
                 $"Removed: {removedPixels}px");
 
-            ShowExplosion();
+            ShowExplosion(explosionRadius * 2f);
         }
 
-        private void ShowExplosion()
+        private void ShowExplosion(float effectDiameter)
         {
             if (visual != null)
             {
                 float diameter =
-                    Mathf.Max(0.01f, explosionRadius * 2f);
+                    Mathf.Max(0.01f, effectDiameter);
 
                 transform.localScale = new Vector3(
                     diameter,

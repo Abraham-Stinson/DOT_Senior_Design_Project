@@ -77,6 +77,31 @@ namespace PirateGame.Gameplay.Terrain
         bool online, server;
         readonly BuildingReplica replica = new();
 
+        // IDs for manually placed local prototype buildings are separate
+        // from the low IDs used by the development actors.
+        static int nextLocalId = 10000;
+
+        public bool InitializeLocalPlacement(DestructibleTerrain source,
+            DestructibleTerrain[] others, float gravity = 9.81f, float killY = -6.5f)
+        {
+            if (!Application.isEditor ||
+                UnityEngine.SceneManagement.SceneManager.sceneCount != 1 ||
+                gameObject.scene != UnityEngine.SceneManagement.SceneManager.GetActiveScene() ||
+                gameObject.scene.name != "Level_01" ||
+                registered || Destruction.HasValue || simulation ||
+                source == null || source.Mask == null || source.Topology == null ||
+                source.gameObject.scene != gameObject.scene)
+                return false;
+
+            int scene = gameObject.scene.handle;
+            while (active.ContainsKey((scene, nextLocalId)) ||
+                   retired.Contains((scene, nextLocalId)))
+                nextLocalId++;
+
+            Initialize(nextLocalId++, source, others, gravity, killY, null);
+            return registered && simulation != null && simulation.Initialized;
+        }
+
         internal void Initialize(int id, DestructibleTerrain source, DestructibleTerrain[] others,
             float gravity, float killY, BattleLaunchService session)
         {

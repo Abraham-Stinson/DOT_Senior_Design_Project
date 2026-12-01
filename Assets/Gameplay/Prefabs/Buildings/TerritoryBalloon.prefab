@@ -10,6 +10,8 @@ GameObject:
   m_Component:
   - component: {fileID: 8040973580325107694}
   - component: {fileID: 5823308085436523680}
+  - component: {fileID: 2544999687865554496}
+  - component: {fileID: 4421102610440316273}
   m_Layer: 0
   m_Name: TerritoryBalloon
   m_TagString: Untagged
@@ -47,6 +49,42 @@ MonoBehaviour:
   m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.Territory.TerritorySource
   owner: 1
   radius: 2.75
+--- !u!114 &2544999687865554496
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7957357700005701110}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1f365075500c15c40b07e77dd4a8ba95, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.Combat.CombatHealth
+  baseMaxHealth: 5
+  maxHealth: 0
+  currentHealth: 0
+  isDead: 0
+--- !u!114 &4421102610440316273
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7957357700005701110}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d422e5a42436f9d49a0eadf0869d2263, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.Combat.CombatTarget
+  isShip: 0
+  hitboxSize: {x: 0.35, y: 0.45}
+  hitboxOffset: {x: 0, y: 0}
+  showHealthBar: 1
+  barOffset: {x: 0, y: 0.4}
+  barWidth: 0.5
+  barHeight: 0.07
+  sortingOrder: 19
 --- !u!1 &8065564899594196447
 GameObject:
   m_ObjectHideFlags: 0

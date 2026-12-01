@@ -671,6 +671,10 @@ namespace PirateGame.Gameplay.Buildings
                      ship.GetComponentsInChildren
                          <SpriteRenderer>())
             {
+                if (visual.transform.parent != null &&
+                    visual.transform.parent.name == "CombatHealthBar")
+                    continue;
+
                 Bounds b = visual.bounds;
 
                 if (Mathf.Abs(point.x - b.center.x)
@@ -877,6 +881,41 @@ namespace PirateGame.Gameplay.Buildings
                 capturedPosition.x,
                 capturedPosition.y, 0f);
 
+            // Resolve the actual supporting terrain before committing a
+            // ground/deposit placement. Floating balloons need no support.
+            DestructibleTerrain supportTerrain = null;
+            if (carriedSlot.placementMode != PlacementMode.Floating)
+            {
+                float footY = position.y - carriedSlot.halfSize.y;
+                float bestY = float.NegativeInfinity;
+
+                foreach (var terrain in terrains)
+                {
+                    if (!ValidTerrain(terrain) || terrain.Topology == null)
+                        continue;
+
+                    if (!TerrainLandingUtility.TryFindFloor(
+                        terrain,
+                        position.x - carriedSlot.halfSize.x,
+                        position.x + carriedSlot.halfSize.x,
+                        footY + 0.002f, footY - 0.002f,
+                        out var hit) ||
+                        Mathf.Abs(hit.WorldY - footY) > 0.002f)
+                        continue;
+
+                    if (supportTerrain == null || hit.WorldY > bestY)
+                    {
+                        supportTerrain = terrain;
+                        bestY = hit.WorldY;
+                    }
+                }
+
+                if (supportTerrain == null)
+                    return false;
+
+                position.y = bestY + carriedSlot.halfSize.y;
+            }
+
             // Configure before activating gameplay.
             GameObject building = Instantiate(
                 carriedSlot.prefab,
@@ -920,10 +959,25 @@ namespace PirateGame.Gameplay.Buildings
                 visual.color = OwnerColor;
             }
 
-            building.SetActive(true);
+            // Keep gameplay inactive until support initialization succeeds.
+            building.SetActive(false);
+            building.transform.SetParent(buildingsRoot, true);
 
-            building.transform.SetParent(
-                buildingsRoot, true);
+            if (supportTerrain != null)
+            {
+                var actor = building.GetComponent<BuildingActor>();
+                if (actor == null)
+                    actor = building.AddComponent<BuildingActor>();
+
+                if (!actor.InitializeLocalPlacement(supportTerrain, terrains))
+                {
+                    Debug.LogError("[Building] Support initialization failed; purchase remains carried.", this);
+                    Destroy(building);
+                    return false;
+                }
+            }
+
+            building.SetActive(true);
 
             Debug.Log(
                 $"[Building] {owner} placed " +
