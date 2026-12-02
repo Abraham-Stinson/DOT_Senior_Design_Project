@@ -71,7 +71,7 @@ namespace PirateGame.Gameplay.Buildings
                 cost = 20,
                 placementMode = PlacementMode.Floating,
                 halfSize = new Vector2(0.28f, 0.28f),
-                territoryRadius = 2.25f
+                territoryRadius = 3.5f
             },
             new BuildingSlot
             {
@@ -99,6 +99,12 @@ namespace PirateGame.Gameplay.Buildings
                 buildingName = "Empty"
             }
         };
+
+        [Header("Territory Expansion")]
+        [SerializeField, Min(0.1f)] private float normalBuildingTerritoryRadius = 2.75f;
+        public bool IsCarrying => isCarrying;
+        private int suppressActionFrame = -1;
+        public void SuppressActionThisFrame() => suppressActionFrame = Time.frameCount;
 
         [Header("Purchase")]
         [SerializeField] private float purchaseDistance = 2.3f;
@@ -229,7 +235,7 @@ namespace PirateGame.Gameplay.Buildings
                 }
             }
 
-            if (!ActionPressed())
+            if (suppressActionFrame == Time.frameCount || !ActionPressed())
                 return;
 
             if (isCarrying)
@@ -658,6 +664,10 @@ namespace PirateGame.Gameplay.Buildings
                         continue;
                     }
 
+                    // Ground structures already have footprint collision checks.
+                    if (source.GetComponent<BuildingActor>() != null)
+                        continue;
+
                     if (Vector2.Distance(
                         source.Center, point) < 0.6f)
                     {
@@ -929,14 +939,17 @@ namespace PirateGame.Gameplay.Buildings
             TerritorySource source =
                 building.GetComponent<TerritorySource>();
 
+            // Only committed structures contribute territory. Configure while inactive.
+            float sourceRadius = carriedSlot.placementMode == PlacementMode.Floating
+                ? carriedSlot.territoryRadius
+                : (carriedSlot.territoryRadius > 0f
+                    ? carriedSlot.territoryRadius : normalBuildingTerritoryRadius);
+            if (source == null && sourceRadius > 0f)
+                source = building.AddComponent<TerritorySource>();
             if (source != null)
             {
-                source.Configure(
-                    owner,
-                    carriedSlot.territoryRadius);
-
-                source.enabled =
-                    carriedSlot.territoryRadius > 0f;
+                source.Configure(owner, sourceRadius);
+                source.enabled = sourceRadius > 0f;
             }
 
             BuildingFootprint footprint =

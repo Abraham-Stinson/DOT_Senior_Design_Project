@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 3812062254561482428}
   - component: {fileID: -5831245648414263736}
   - component: {fileID: -6568165448694077585}
+  - component: {fileID: -6978115600022651008}
   m_Layer: 0
   m_Name: CannonTower
   m_TagString: Untagged
@@ -140,6 +141,27 @@ MonoBehaviour:
   barWidth: 0.8
   barHeight: 0.09
   sortingOrder: 19
+--- !u!114 &-6978115600022651008
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2878191106000213506}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1724ec04411b21740a57c6f236a457c6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.Buildings.TowerInteractionView
+  nearbyDiameter: 1.25
+  dockedDiameter: 1.65
+  highlightOffset: {x: 0, y: 0.18}
+  highlightSortingOrder: 11
+  cooldownY: -0.65
+  promptY: -0.88
+  promptWithCooldownY: -1.13
+  promptFontSize: 2.3
+  textSortingOrder: 23
 --- !u!1 &3009116862623044805
 GameObject:
   m_ObjectHideFlags: 0

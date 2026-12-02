@@ -17,6 +17,20 @@ namespace PirateGame.Gameplay.Buildings
         [SerializeField, Min(0.001f)]
         private float collisionRadius = 0.09f;
 
+        [SerializeField] private BuildingUpgradeData cannonLevelData;
+        private readonly int[] shotDamage = new int[4];
+        private readonly float[] shotRadius = new float[4];
+        [SerializeField] private int currentLevel;
+        public int CurrentLevel => currentLevel;
+
+        // The existing collisionRadius is the Level 2 radius.
+        public static float RadiusForLevel(float baseRadius, int level) =>
+            Mathf.Max(.001f, baseRadius * (Mathf.Clamp(level, 1, 3) == 1 ? 7f/9f : level == 2 ? 1f : 11f/9f));
+
+        [Header("Shield Penetration")]
+        [SerializeField, Min(0.02f)] private float shieldHitPause = 0.12f;
+        private float shieldPauseRemaining;
+
         [Header("Placeholder Explosion")]
 
         [SerializeField, Min(0.01f)]
@@ -97,11 +111,18 @@ namespace PirateGame.Gameplay.Buildings
 
             owner = newOwner;
 
-            sourceLevel = newSourceLevel;
-            damage = Mathf.Max(0, newDamage);
-
-            explosionRadius =
-                Mathf.Max(0f, newExplosionRadius);
+            sourceLevel = Mathf.Clamp(newSourceLevel, 1, 3);
+            currentLevel = sourceLevel;
+            for (int level = 1; level <= sourceLevel; level++)
+            {
+                var stats = cannonLevelData != null ? cannonLevelData.GetStats(level) : null;
+                shotDamage[level] = stats != null ? stats.damage : level == 1 ? 5 : level == 2 ? 7 : 10;
+                shotRadius[level] = stats != null ? stats.explosionRadius : level == 1 ? .30f : level == 2 ? .45f : .60f;
+            }
+            // Always retain the actual firing tower's original stats.
+            shotDamage[sourceLevel] = Mathf.Max(0, newDamage);
+            shotRadius[sourceLevel] = Mathf.Max(0f, newExplosionRadius);
+            ApplyProjectileLevel();
 
             position = rb.position;
             velocity = launchVelocity;
@@ -121,9 +142,20 @@ namespace PirateGame.Gameplay.Buildings
 
             float dt = Time.fixedDeltaTime;
 
+            if (shieldPauseRemaining > 0f)
+            {
+                shieldPauseRemaining = Mathf.Max(0f, shieldPauseRemaining - dt);
+                // Private ballistic velocity is retained; no gravity or lifetime
+                // is consumed while the shell is visibly halted.
+                rb.linearVelocity = Vector2.zero;
+                rb.position = position;
+                return;
+            }
+
             Physics2D.SyncTransforms();
 
-            bool collided = ballistics.Step(
+            int before = currentLevel;
+            bool collided = ballistics.StepShielded(
                 gameObject.scene,
                 owner,
                 ref position,
@@ -131,11 +163,29 @@ namespace PirateGame.Gameplay.Buildings
                 gravity,
                 collisionRadius,
                 dt,
+                ref currentLevel,
+                null,
                 out CannonBallistics.Impact impact);
+
+            if (currentLevel != before)
+            {
+                Debug.Log($"[Cannon Shield] {owner} L{before} -> L{currentLevel}");
+                if (currentLevel > 0) ApplyProjectileLevel();
+            }
 
             if (collided)
             {
                 Explode(impact);
+                return;
+            }
+
+            if (impact.Layer != null && currentLevel > 0 && currentLevel < before)
+            {
+                rb.position = position;
+                rb.linearVelocity = Vector2.zero;
+                shieldPauseRemaining = Mathf.Max(dt, shieldHitPause);
+                remainingLifetime -= dt;
+                if (remainingLifetime <= 0f) { launched = false; Destroy(gameObject); }
                 return;
             }
 
@@ -150,6 +200,14 @@ namespace PirateGame.Gameplay.Buildings
 
                 Destroy(gameObject);
             }
+        }
+
+        private void ApplyProjectileLevel()
+        {
+            damage = shotDamage[currentLevel];
+            explosionRadius = shotRadius[currentLevel];
+            float diameter = RadiusForLevel(collisionRadius, currentLevel) * 2f;
+            transform.localScale = new Vector3(diameter, diameter, 1f);
         }
 
         private void Explode(
@@ -171,13 +229,20 @@ namespace PirateGame.Gameplay.Buildings
                 impact.Point.y,
                 0f);
 
+            if (impact.Layer != null)
+            {
+                // A fully absorbed projectile must never damage terrain or a body.
+                ShowExplosion(directHitEffectDiameter);
+                return;
+            }
+
             // An impact can be either a health target OR terrain.
             // A direct hit never calls ApplyDestruction.
             if (impact.Health != null)
             {
                 string targetName = impact.Health.gameObject.name;
                 impact.Health.ApplyDamage(damage);
-                Debug.Log($"[Cannon Direct Hit] {owner} -> {targetName} | Lv.{sourceLevel} | Damage: {damage} | Removed: 0px");
+                Debug.Log($"[Cannon Direct Hit] {owner} -> {targetName} | Lv.{currentLevel} | Damage: {damage} | Removed: 0px");
                 ShowExplosion(directHitEffectDiameter);
                 return;
             }
@@ -221,7 +286,7 @@ namespace PirateGame.Gameplay.Buildings
 
             Debug.Log(
                 $"[Cannon Impact] {owner} | " +
-                $"Lv.{sourceLevel} | " +
+                $"Lv.{currentLevel} | " +
                 $"Damage: {damage} | " +
                 $"Radius: {explosionRadius:F2} | " +
                 $"Removed: {removedPixels}px");

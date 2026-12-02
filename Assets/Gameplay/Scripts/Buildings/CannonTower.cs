@@ -108,6 +108,8 @@ namespace PirateGame.Gameplay.Buildings
         private readonly List<SpriteRenderer>
             trajectoryArrows = new();
 
+        private readonly HashSet<ShieldLayer> previewBrokenLayers = new();
+
         private readonly CannonBallistics ballistics =
             new CannonBallistics();
 
@@ -203,6 +205,8 @@ namespace PirateGame.Gameplay.Buildings
             ApplyAim();
 
             activeTowers.Add(this);
+            if (GetComponent<TowerInteractionView>() == null)
+                gameObject.AddComponent<TowerInteractionView>();
         }
 
         private void OnDisable()
@@ -497,13 +501,16 @@ namespace PirateGame.Gameplay.Buildings
             CannonBallistics.Impact predictedImpact =
                 default;
 
+            int predictedLevel = CurrentLevel;
+            previewBrokenLayers.Clear();
+
             for (int step = 0;
                  step < totalSteps;
                  step++)
             {
                 Vector2 previous = position;
 
-                bool collided = ballistics.Step(
+                bool collided = ballistics.StepShielded(
                     gameObject.scene,
                     Owner,
                     ref position,
@@ -511,6 +518,8 @@ namespace PirateGame.Gameplay.Buildings
                     gravity,
                     projectilePrefab.CollisionRadius,
                     dt,
+                    ref predictedLevel,
+                    previewBrokenLayers,
                     out var impact);
 
                 DrawTrajectorySegment(

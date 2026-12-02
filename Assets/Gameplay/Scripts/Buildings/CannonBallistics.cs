@@ -13,6 +13,7 @@ namespace PirateGame.Gameplay.Buildings
         {
             public DestructibleTerrain Terrain;
             public CombatHealth Health;
+            public ShieldLayer Layer;
             public Vector2 Point;
             public Vector2 ProjectileCenter;
         }
@@ -54,8 +55,38 @@ namespace PirateGame.Gameplay.Buildings
             return false;
         }
 
+        // A null preview set means real simulation. A non-null set records
+        // virtual breaks across the whole predicted trajectory, without mutation.
+        public bool StepShielded(Scene scene, TerritoryOwner owner,
+            ref Vector2 position, ref Vector2 velocity, Vector2 gravity,
+            float baseRadius, float deltaTime, ref int level,
+            HashSet<ShieldLayer> previewBroken, out Impact impact)
+        {
+            velocity += gravity * deltaTime;
+            Vector2 end = position + velocity * deltaTime;
+            if (level <= 0) { impact = default; return true; }
+            float radius = CannonProjectile.RadiusForLevel(baseRadius, level);
+            if (!TryFindImpact(scene, owner, position, end, radius,
+                out impact, true, previewBroken))
+            {
+                position = end;
+                return false;
+            }
+            position = impact.ProjectileCenter;
+            if (impact.Layer == null) return true;
+            if (previewBroken != null) previewBroken.Add(impact.Layer);
+            else if (!impact.Layer.TryBreak()) return true;
+            if (previewBroken == null)
+                Debug.Log($"[Cannon Shield Layer] {owner} L{level} -> L{level - 1}");
+            level--;
+            // Each contact ends this physics step. Real shots pause before the
+            // next step; prediction skips that stationary time without mutation.
+            return level == 0;
+        }
+
         private bool TryFindImpact(Scene scene, TerritoryOwner owner,
-            Vector2 from, Vector2 to, float radius, out Impact impact)
+            Vector2 from, Vector2 to, float radius, out Impact impact,
+            bool includeShields = false, HashSet<ShieldLayer> previewBroken = null)
         {
             impact = default;
             radius = Mathf.Max(0.001f, radius);
@@ -67,7 +98,7 @@ namespace PirateGame.Gameplay.Buildings
             bool found = false;
             foreach (var collider in overlapResults)
             {
-                if (!TryClassify(collider, scene, owner, out var candidate))
+                if (!TryClassify(collider, scene, owner, out var candidate, includeShields, previewBroken))
                     continue;
 
                 Vector2 point = collider.ClosestPoint(from);
@@ -96,7 +127,7 @@ namespace PirateGame.Gameplay.Buildings
             nearest = float.PositiveInfinity;
             foreach (var hit in castResults)
             {
-                if (!TryClassify(hit.collider, scene, owner, out var candidate))
+                if (!TryClassify(hit.collider, scene, owner, out var candidate, includeShields, previewBroken))
                     continue;
 
                 if (!Prefer(candidate, impact, hit.distance, nearest, found))
@@ -119,13 +150,16 @@ namespace PirateGame.Gameplay.Buildings
             const float epsilon = 0.00001f;
             if (distance < nearest - epsilon) return true;
             // If both surfaces are touched at effectively the same distance,
-            // treat a direct target hit as the impact, not a terrain cut.
+            // Prefer shield, then direct target, then terrain.
             return Mathf.Abs(distance - nearest) <= epsilon &&
-                candidate.Health != null && current.Health == null;
+                Priority(candidate) > Priority(current);
         }
 
+        private static int Priority(Impact impact) => impact.Layer != null ? 2 : impact.Health != null ? 1 : 0;
+
         private static bool TryClassify(Collider2D collider, Scene scene,
-            TerritoryOwner owner, out Impact impact)
+            TerritoryOwner owner, out Impact impact, bool includeShields,
+            HashSet<ShieldLayer> previewBroken)
         {
             impact = default;
             if (collider == null || collider.gameObject.scene != scene)
@@ -133,6 +167,16 @@ namespace PirateGame.Gameplay.Buildings
 
             if (collider.isTrigger)
             {
+                var layer = collider.GetComponent<ShieldLayer>();
+                if (layer != null)
+                {
+                    if (!includeShields || !layer.IsIntact ||
+                        (previewBroken != null && previewBroken.Contains(layer)) ||
+                        !((owner == TerritoryOwner.Blue && layer.Owner == TerritoryOwner.Red) ||
+                          (owner == TerritoryOwner.Red && layer.Owner == TerritoryOwner.Blue))) return false;
+                    impact.Layer = layer;
+                    return true;
+                }
                 var target = collider.GetComponentInParent<CombatTarget>();
                 if (target == null || !target.isActiveAndEnabled ||
                     target.Hitbox != collider)
