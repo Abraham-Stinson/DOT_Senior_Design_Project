@@ -46,7 +46,7 @@ namespace PirateGame.Gameplay.Buildings
         private int balloonCost = 20;
 
         [SerializeField, Min(0.1f)]
-        private float balloonRadius = 2.75f;
+        private float balloonRadius = 2.25f;
 
         [SerializeField, Min(0.1f)]
         private float purchaseDistance = 2.3f;
@@ -430,7 +430,7 @@ namespace PirateGame.Gameplay.Buildings
             foreach (var renderer in carriedRenderers)
             {
                 if (renderer != null)
-                    renderer.color = color;
+                    renderer.color = TeamColorVisual.Resolve(renderer, color);
             }
         }
 

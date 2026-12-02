@@ -43,6 +43,8 @@ namespace PirateGame.Gameplay.Buildings
         private Color explosionColor =
             new Color(1f, 0.65f, 0.15f, 0.7f);
 
+        [SerializeField] private Sprite impactSprite;
+
         [Header("Runtime State")]
 
         [SerializeField]
@@ -306,6 +308,7 @@ namespace PirateGame.Gameplay.Buildings
                     diameter,
                     1f);
 
+                if (impactSprite != null) visual.sprite = impactSprite;
                 visual.color = explosionColor;
                 visual.sortingOrder = 17;
             }

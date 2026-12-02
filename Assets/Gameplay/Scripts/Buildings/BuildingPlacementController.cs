@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using PirateGame.Gameplay.Combat;
 using UnityEngine.SceneManagement;
 using PirateGame.Gameplay.Territory;
 using PirateGame.Gameplay.Economy;
@@ -71,7 +72,7 @@ namespace PirateGame.Gameplay.Buildings
                 cost = 20,
                 placementMode = PlacementMode.Floating,
                 halfSize = new Vector2(0.28f, 0.28f),
-                territoryRadius = 3.5f
+                territoryRadius = 2.25f
             },
             new BuildingSlot
             {
@@ -90,7 +91,7 @@ namespace PirateGame.Gameplay.Buildings
             new BuildingSlot
             {
                 buildingName = "Shield Tower",
-                cost = 50,
+                cost = 45,
                 placementMode = PlacementMode.Ground,
                 halfSize = new Vector2(0.3f, 0.45f)
             },
@@ -101,7 +102,7 @@ namespace PirateGame.Gameplay.Buildings
         };
 
         [Header("Territory Expansion")]
-        [SerializeField, Min(0.1f)] private float normalBuildingTerritoryRadius = 2.75f;
+        [SerializeField, Min(0.1f)] private float normalBuildingTerritoryRadius = 1.5f;
         public bool IsCarrying => isCarrying;
         private int suppressActionFrame = -1;
         public void SuppressActionThisFrame() => suppressActionFrame = Time.frameCount;
@@ -159,6 +160,7 @@ namespace PirateGame.Gameplay.Buildings
         private DestructibleTerrain[] terrains;
 
         private Transform stagingRoot;
+        private CombatTarget shipTarget;
         private float nextRefresh;
 
         private const float Epsilon = 0.001f;
@@ -173,6 +175,8 @@ namespace PirateGame.Gameplay.Buildings
             terrains =
                 FindObjectsByType<DestructibleTerrain>(
                     FindObjectsSortMode.None);
+
+            if (ship != null) shipTarget = ship.GetComponent<CombatTarget>();
 
             circleSprite = CreateMarker(0);
             crossSprite = CreateMarker(1);
@@ -337,9 +341,16 @@ namespace PirateGame.Gameplay.Buildings
             Transform prefabRoot =
                 carriedSlot.prefab.transform;
 
+            int lowestSortingOrder = int.MaxValue;
             foreach (var original in visuals)
             {
-                if (original.sprite == null)
+                if (original.enabled && original.sprite != null)
+                    lowestSortingOrder = Mathf.Min(lowestSortingOrder, original.sortingOrder);
+            }
+
+            foreach (var original in visuals)
+            {
+                if (!original.enabled || original.sprite == null)
                     continue;
 
                 GameObject child =
@@ -363,10 +374,12 @@ namespace PirateGame.Gameplay.Buildings
                     child.AddComponent<SpriteRenderer>();
 
                 visual.sprite = original.sprite;
-                visual.color = OwnerColor;
+                visual.color = TeamColorVisual.Resolve(original, OwnerColor);
+                visual.sharedMaterial = original.sharedMaterial;
                 visual.flipX = original.flipX;
                 visual.flipY = original.flipY;
-                visual.sortingOrder = 14;
+                visual.sortingLayerID = original.sortingLayerID;
+                visual.sortingOrder = 14 + (original.sortingOrder - lowestSortingOrder);
             }
 
             preview.transform.position =
@@ -676,25 +689,9 @@ namespace PirateGame.Gameplay.Buildings
                 }
             }
 
-            // Keep the player's ship clear.
-            foreach (var visual in
-                     ship.GetComponentsInChildren
-                         <SpriteRenderer>())
-            {
-                if (visual.transform.parent != null &&
-                    visual.transform.parent.name == "CombatHealthBar")
-                    continue;
-
-                Bounds b = visual.bounds;
-
-                if (Mathf.Abs(point.x - b.center.x)
-                        < slot.halfSize.x + b.extents.x &&
-                    Mathf.Abs(point.y - b.center.y)
-                        < slot.halfSize.y + b.extents.y)
-                {
-                    return;
-                }
-            }
+            // The sail, mast and HP bar are presentation. Only the hull blocks placement.
+            if (shipTarget != null && shipTarget.OverlapsPlacement(point, slot.halfSize))
+                return;
 
             nodes.Add(
                 new PlacementNode(point, contested));
@@ -969,7 +966,7 @@ namespace PirateGame.Gameplay.Buildings
                      building.GetComponentsInChildren
                          <SpriteRenderer>(true))
             {
-                visual.color = OwnerColor;
+                visual.color = TeamColorVisual.Resolve(visual, OwnerColor);
             }
 
             // Keep gameplay inactive until support initialization succeeds.

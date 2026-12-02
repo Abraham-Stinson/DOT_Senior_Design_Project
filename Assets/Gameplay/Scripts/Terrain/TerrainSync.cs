@@ -37,7 +37,10 @@ namespace PirateGame.Gameplay.Terrain
         bool ready, sentHello, closed;
         float deadline;
         uint initial;
-        int sequence, localRequest, hostRequest, guestRequest;
+        int sequence, localRequest, hostRequest;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        int guestRequest;
+#endif
 
         internal int AppliedSequence => sequence;
         internal bool Verified => ready && !closed;
@@ -125,7 +128,7 @@ namespace PirateGame.Gameplay.Terrain
         {
             // E1 only has development input. Future gameplay must authorize its own action.
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-            if (Member(peer, context.RedPlayerId)) Accept(cut, ref guestRequest);
+            if (GameplayDebugTools.Enabled && Member(peer, context.RedPlayerId)) Accept(cut, ref guestRequest);
 #endif
         }
 

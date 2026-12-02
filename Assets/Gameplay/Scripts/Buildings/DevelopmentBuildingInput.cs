@@ -11,6 +11,8 @@ namespace PirateGame.Gameplay.Terrain
 
         void Update()
         {
+            if (!GameplayDebugTools.Enabled) return;
+
             var keyboard = Keyboard.current;
             if (keyboard == null || !keyboard.leftShiftKey.isPressed) return;
             bool requested = (actor.BuildingId == 1 && keyboard.f9Key.wasPressedThisFrame) ||

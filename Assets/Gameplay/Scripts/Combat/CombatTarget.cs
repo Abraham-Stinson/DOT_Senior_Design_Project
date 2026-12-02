@@ -28,6 +28,15 @@ namespace PirateGame.Gameplay.Combat
         public CombatHealth Health { get; private set; }
         public BoxCollider2D Hitbox { get; private set; }
 
+        internal bool OverlapsPlacement(Vector2 center, Vector2 halfSize)
+        {
+            Vector2 hullCenter = transform.TransformPoint(hitboxOffset);
+            Vector2 horizontal = transform.TransformVector(hitboxSize.x * .5f, 0f, 0f);
+            Vector2 vertical = transform.TransformVector(0f, hitboxSize.y * .5f, 0f);
+            return Mathf.Abs(center.x - hullCenter.x) < halfSize.x + Mathf.Abs(horizontal.x) + Mathf.Abs(vertical.x) &&
+                Mathf.Abs(center.y - hullCenter.y) < halfSize.y + Mathf.Abs(horizontal.y) + Mathf.Abs(vertical.y);
+        }
+
         private bool IsLocalPrototype =>
             Application.isEditor &&
             SceneManager.sceneCount == 1 &&

@@ -619,8 +619,8 @@ MonoBehaviour:
     halfSize: {x: 0.3, y: 0.45}
     territoryRadius: 0
   - buildingName: Shield Tower
-    prefab: {fileID: 0}
-    cost: 50
+    prefab: {fileID: 6666405800120574833, guid: 87c501e219c0dbd4f87807d2db9e2a1a, type: 3}
+    cost: 45
     placementMode: 1
     halfSize: {x: 0.3, y: 0.45}
     territoryRadius: 0
@@ -630,6 +630,7 @@ MonoBehaviour:
     placementMode: 0
     halfSize: {x: 0.3, y: 0.3}
     territoryRadius: 0
+  normalBuildingTerritoryRadius: 1.5
   purchaseDistance: 2.3
   carryScale: 0.45
   carryDistance: 0.45
@@ -1434,8 +1435,8 @@ MonoBehaviour:
     halfSize: {x: 0.3, y: 0.45}
     territoryRadius: 0
   - buildingName: Shield Tower
-    prefab: {fileID: 0}
-    cost: 50
+    prefab: {fileID: 6666405800120574833, guid: 87c501e219c0dbd4f87807d2db9e2a1a, type: 3}
+    cost: 45
     placementMode: 1
     halfSize: {x: 0.3, y: 0.45}
     territoryRadius: 0
@@ -1445,6 +1446,7 @@ MonoBehaviour:
     placementMode: 0
     halfSize: {x: 0.3, y: 0.3}
     territoryRadius: 0
+  normalBuildingTerritoryRadius: 1.5
   purchaseDistance: 2.3
   carryScale: 0.45
   carryDistance: 0.45
@@ -3458,7 +3460,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.Territory.TerritorySource
   owner: 2
-  radius: 2.75
+  radius: 2.25
 --- !u!4 &6192757765030992652
 Transform:
   m_ObjectHideFlags: 0

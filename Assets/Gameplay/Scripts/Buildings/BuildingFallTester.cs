@@ -5,15 +5,24 @@ namespace PirateGame.Gameplay.Terrain
     // Retains the original scene references and the direct-Editor scenario controls.
     public sealed class BuildingFallTester : MonoBehaviour
     {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
         [SerializeField] GameObject prototype;
         [SerializeField, Min(1)] int buildingId = 1;
         [SerializeField] DestructibleTerrain sourceTerrain;
         [SerializeField] DestructibleTerrain[] otherTerrains;
         [SerializeField] float gravity = 9.81f, worldKillY = -6.5f;
 
+#endif
+
         void Start()
         {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (!GameplayDebugTools.Enabled)
+            {
+                gameObject.SetActive(false);
+                return;
+            }
+
             var launch = FindFirstObjectByType<BattleLaunchService>();
             if (launch && launch.Context != null)
             {

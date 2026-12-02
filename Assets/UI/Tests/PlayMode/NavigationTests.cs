@@ -1,3 +1,4 @@
+#if UNITY_EDITOR
 using PirateGame.Gameplay;
 using System;
 using System.Collections;
@@ -20,11 +21,14 @@ namespace PirateGame.UI.Tests
         ScreenRouter ui;
         Keyboard keyboard;
         float volume;
+        bool previousDebugTools;
         InputSettings.BackgroundBehavior originalBackground;
         InputSettings.EditorInputBehaviorInPlayMode originalEditorRouting;
 
         [UnitySetUp] public IEnumerator Open()
         {
+            previousDebugTools = GameplayDebugTools.Enabled;
+            GameplayDebugTools.Enabled = false;
             originalBackground = InputSystem.settings.backgroundBehavior;
             originalEditorRouting = InputSystem.settings.editorInputBehaviorInPlayMode;
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
@@ -40,6 +44,7 @@ namespace PirateGame.UI.Tests
 
         [UnityTearDown] public IEnumerator Close()
         {
+            GameplayDebugTools.Enabled = previousDebugTools;
             AudioListener.volume = volume;
             InputSystem.RemoveDevice(keyboard);
             InputSystem.settings.backgroundBehavior = originalBackground;
@@ -174,7 +179,8 @@ namespace PirateGame.UI.Tests
             Assert.AreEqual(1,Object.FindObjectsByType<SteamRuntime>(FindObjectsSortMode.None).Length);
             Assert.AreEqual(1,Object.FindObjectsByType<EventSystem>(FindObjectsSortMode.None).Length);
             Assert.AreEqual(mode==BattleMode.LocalPvP ? 2 : 1,System.Array.FindAll(Object.FindObjectsByType<ZeppelinLocalInput>(FindObjectsSortMode.None),i=>i.enabled).Length);
-            AssertBuildingPair();
+            if (GameplayDebugTools.Enabled) AssertBuildingPair();
+            else Assert.IsNull(Object.FindFirstObjectByType<PirateGame.Gameplay.Terrain.DevelopmentBuildingInput>());
             Assert.IsFalse(ui.View.gameObject.activeInHierarchy);
         }
         static void AssertBuildingPair()
@@ -196,8 +202,9 @@ namespace PirateGame.UI.Tests
             Assert.Less(actors[0].GetComponent<SpriteRenderer>().bounds.max.x,actors[1].GetComponent<SpriteRenderer>().bounds.min.x);
         }
 
-        [UnityTest] public IEnumerator DefaultCampaignBuildingsHaveIndependentHotkeys()
+        [UnityTest] public IEnumerator OptedInCampaignBuildingsHaveIndependentHotkeys()
         {
+            GameplayDebugTools.Enabled = true;
             Click("start"); Click("campaign"); Click("fight"); Click("fight"); Click("advance"); Click("advance");
             yield return Field(BattleMode.Campaign);
             var actors=Object.FindObjectsByType<PirateGame.Gameplay.Terrain.BuildingActor>(FindObjectsSortMode.None);
@@ -217,6 +224,70 @@ namespace PirateGame.UI.Tests
             yield return LeaveField();
         }
 
+        [UnityTest] public IEnumerator GameplayDebugPermissionGatesClicksAndLeavesCannonImpactWorking()
+        {
+            yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
+                "Assets/Gameplay/Scenes/Level_01.unity", new LoadSceneParameters(LoadSceneMode.Single));
+            yield return null;
+            var ground = Object.FindFirstObjectByType<PirateGame.Gameplay.Terrain.DestructibleTerrain>();
+            var camera = Camera.main;
+            Assert.IsNotNull(camera);
+            var mouse = InputSystem.AddDevice<Mouse>();
+            try
+            {
+                Vector2 cursor = camera.WorldToScreenPoint(ground.transform.TransformPoint(new Vector3(400f/64,200f/64,0)));
+                IEnumerator ClickTerrain()
+                {
+                    InputSystem.QueueStateEvent(mouse, new MouseState {position=cursor}.WithButton(MouseButton.Left));
+                    yield return null;
+                    InputSystem.QueueStateEvent(mouse, new MouseState {position=cursor});
+                    yield return null;
+                }
+                uint initial = ground.Mask.Checksum();
+                yield return ClickTerrain();
+                yield return KeyDown(Key.LeftShift);
+                yield return ClickTerrain();
+                yield return Release();
+                Assert.AreEqual(initial,ground.Mask.Checksum());
+
+                var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+                    "Assets/Gameplay/Prefabs/Projectiles/CannonProjectile.prefab");
+                const int impactColumn=620;
+                float x=impactColumn/64f;
+                float y=ground.Mask.GetOriginalSurfaceHeight(impactColumn)/64f+.25f;
+                var projectile=Object.Instantiate(prefab,ground.transform.TransformPoint(new Vector3(x,y,0)),Quaternion.identity)
+                    .GetComponent<PirateGame.Gameplay.Buildings.CannonProjectile>();
+                projectile.Launch(PirateGame.Gameplay.Territory.TerritoryOwner.Blue,Vector2.down*4f,1,5,.30f);
+                float limit=Time.realtimeSinceStartup+5f;
+                while (ground.Mask.Checksum()==initial && Time.realtimeSinceStartup<limit) yield return null;
+                Assert.AreNotEqual(initial,ground.Mask.Checksum(),"Real projectile must still remove terrain with debug off.");
+
+                uint afterImpact=ground.Mask.Checksum();
+                GameplayDebugTools.Enabled=true;
+                yield return ClickTerrain();
+                Assert.AreNotEqual(afterImpact,ground.Mask.Checksum(),"Opted-in direct Editor click should cut terrain.");
+            }
+            finally { InputSystem.RemoveDevice(mouse); }
+        }
+
+        [UnityTest] public IEnumerator NormalCampaignLeavesDebugBuildingsAndHotkeysInactive()
+        {
+            Click("start"); Click("campaign"); Click("fight"); Click("fight"); Click("advance"); Click("advance");
+            yield return Field(BattleMode.Campaign);
+            Assert.IsNull(Object.FindFirstObjectByType<PirateGame.Gameplay.Terrain.BuildingActor>());
+            var ground = Object.FindFirstObjectByType<PirateGame.Gameplay.Terrain.DestructibleTerrain>();
+            uint initial = ground.Mask.Checksum();
+            foreach (var key in new[]{Key.F9,Key.F8})
+            {
+                InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.LeftShift,key));
+                yield return null;
+                yield return Release();
+            }
+            Assert.IsNull(Object.FindFirstObjectByType<PirateGame.Gameplay.Terrain.BuildingActor>());
+            Assert.AreEqual(initial,ground.Mask.Checksum());
+            yield return LeaveField();
+        }
+
         IEnumerator LeaveField()
         {
             ui.launch.Leave();
@@ -232,6 +303,7 @@ namespace PirateGame.UI.Tests
 
         [UnityTest] public IEnumerator SingleHostFishNetSceneMembershipAndOnlineBootstrap()
         {
+            GameplayDebugTools.Enabled = true;
             if (!ui.network.Steam.IsReady) Assert.Ignore(ui.network.Steam.LastError);
             Click("start"); Click("multiplayer"); Click("create");
             var manager = ui.network.Session.Manager;
@@ -477,3 +549,5 @@ namespace PirateGame.UI.Tests
         }
     }
 }
+
+#endif

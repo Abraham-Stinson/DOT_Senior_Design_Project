@@ -73,7 +73,7 @@ namespace PirateGame.UI.Tests
             Assert.Less(actor.transform.position.y,y);
         }
         [TestCase(false,false)] [TestCase(true,false)] [TestCase(false,true)]
-        public void CavityFloorRejected(bool open,bool dynamicCavity)
+        public void CavityFloorInSameComponentSupportsBuilding(bool open,bool dynamicCavity)
         {
             if(dynamicCavity) Place();
             if(open)
@@ -82,8 +82,14 @@ namespace PirateGame.UI.Tests
             Assert.AreEqual(1,source.Topology.ComponentCount);
             if(!dynamicCavity) Place();
             source.ApplyDestruction(400,210,85);
-            Finish(BuildingPhase.Destroyed);
-            Assert.AreEqual(DestructionReason.DifferentSurfaceLayer,actor.Destruction.Value.Reason);
+            // The open tunnel can leave a remote fragment when its roof is cut.
+            // The floor under the building must still belong to the main island.
+            int mainComponent = source.Topology.GetComponentId(120,30);
+            Assert.AreNotEqual(0,mainComponent);
+            Assert.AreEqual(mainComponent,source.Topology.GetComponentId(400,30));
+            Finish(BuildingPhase.Grounded);
+            Assert.IsNull(actor.Destruction);
+            Assert.Less(actor.transform.position.y,origin.y);
         }
         [Test] public void SeparatedComponentRejected()
         {
@@ -171,7 +177,7 @@ namespace PirateGame.UI.Tests
             bool Subscribed()
             {
                 var handlers = (System.Delegate)subscribers.GetValue(source);
-                return handlers != null && System.Array.Exists(handlers.GetInvocationList(),h => h.Target == support);
+                return handlers != null && System.Array.Exists(handlers.GetInvocationList(),h => ReferenceEquals(h.Target,support));
             }
             Assert.IsTrue(Subscribed());
             Assert.IsTrue(actor.TryDestroy(DestructionReason.DevelopmentTest));

@@ -8,6 +8,7 @@ namespace PirateGame.Gameplay.Terrain
     public sealed class TerrainLayerScenarioTester
         : MonoBehaviour
     {
+#if UNITY_EDITOR
         [Header("Terrain Reference")]
         [SerializeField]
         private DestructibleTerrain terrain;
@@ -44,7 +45,7 @@ namespace PirateGame.Gameplay.Terrain
 
         private bool CanRun()
         {
-            return Application.isEditor &&
+            return GameplayDebugTools.Enabled &&
                    Application.isPlaying &&
                    isActiveAndEnabled &&
                    SceneManager.sceneCount == 1 &&
@@ -136,5 +137,6 @@ namespace PirateGame.Gameplay.Terrain
                 $"Components: " +
                 $"{terrain.Topology.ComponentCount}");
         }
+#endif
     }
 }

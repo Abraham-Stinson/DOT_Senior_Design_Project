@@ -11,13 +11,13 @@ namespace PirateGame.Gameplay.Terrain
     [RequireComponent(typeof(DestructibleTerrain))]
     public sealed class TerrainDestructionTester : MonoBehaviour
     {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
         [Header("Test Configuration")]
         [SerializeField] private Camera battleCamera;
 
         [SerializeField, Range(0.1f, 2f)]
         private float explosionRadius = 0.65f;
 
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
         private DestructibleTerrain terrain;
 
         private void Awake()
@@ -27,6 +27,8 @@ namespace PirateGame.Gameplay.Terrain
 
         private void Update()
         {
+            if (!GameplayDebugTools.Enabled) return;
+
             bool direct = Application.isEditor && SceneManager.sceneCount == 1;
 #if ENABLE_INPUT_SYSTEM
             bool modifier = Keyboard.current != null && Keyboard.current.leftShiftKey.isPressed;
