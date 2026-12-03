@@ -61,8 +61,11 @@ namespace PirateGame.Gameplay
 
         void Start()
         {
-            // Online combat and its result replication will bind to this contract separately.
-            if (mode == BattleMode.OnlinePvP || (!launch && !standalone)) return;
+            if (mode == BattleMode.OnlinePvP)
+            {
+                if (!launch || !launch.network.Session.IsServer) return;
+            }
+            else if (!launch && !standalone) return;
             foreach (var root in gameObject.scene.GetRootGameObjects())
             foreach (var target in root.GetComponentsInChildren<CombatTarget>())
             {
@@ -94,14 +97,28 @@ namespace PirateGame.Gameplay
                 : MatchWinner.Blue;
             int level = launch ? launch.Context.CampaignLevelId : 0;
             var result = new BattleMatchResult(winner, mode, launch ? launch.Context.LocalTeam : TerritoryOwner.Blue, level,
-                launch && mode == BattleMode.Campaign && !debugUsed);
+                launch && mode == BattleMode.Campaign && !debugUsed && !launch.Context.DevelopmentCards);
             Result = result;
             stoppedScenes.Add(gameObject.scene.handle);
             UnsubscribeShips();
             StopSimulation();
-            if (launch) launch.PublishResult(result);
+            if (launch)
+            {
+                if (mode == BattleMode.OnlinePvP) BattleSessionBootstrap.OnlineFor(gameObject.scene)?.SendResult(winner);
+                launch.PublishResult(result);
+            }
             else if (standalone) BattleLaunchService.OpenPrototypeResults();
             Finished?.Invoke(result);
+        }
+
+        internal void PresentOnlineResult(MatchWinner winner)
+        {
+            if (mode != BattleMode.OnlinePvP || !launch || Result.HasValue) return;
+            Result = new BattleMatchResult(winner, mode, launch.Context.LocalTeam, 0, false);
+            stoppedScenes.Add(gameObject.scene.handle);
+            StopSimulation();
+            launch.AcceptOnlineResult(winner);
+            Finished?.Invoke(Result.Value);
         }
 
         void StopSimulation()

@@ -15,6 +15,7 @@ namespace PirateGame.Gameplay
     {
         public ulong Lobby;
         public ushort Cards;
+        public byte CampaignVictory;
         public string Map;
         public bool Ready;
     }
@@ -25,9 +26,10 @@ namespace PirateGame.Gameplay
         public string Map, Match;
         public int Blue, Red;
         public ushort BlueCards, RedCards;
+        public byte BlueVictory, RedVictory;
         public bool BlueReady, RedReady, Active;
         public bool CanLaunch => Lobby != 0 && Map == BattleLaunchContext.DefaultMap && Blue >= 0 && Red >= 0 && Blue != Red
-            && BlueReady && RedReady && BattleCards.Valid(BlueCards) && BattleCards.Valid(RedCards) && string.IsNullOrEmpty(Match);
+            && BlueReady && RedReady && BattleCards.ReadyOnline(BlueCards,BlueVictory) && BattleCards.ReadyOnline(RedCards,RedVictory) && string.IsNullOrEmpty(Match);
     }
 
     public sealed class BattleRoom : MonoBehaviour
@@ -74,18 +76,19 @@ namespace PirateGame.Gameplay
             if (!network.Session.IsServer) return;
             RefreshRoster();
             if (!string.IsNullOrEmpty(authority.Match) && !authority.Active && Time.unscaledTime > deadline)
-                launch.Leave();
+                launch.RequestLeave("The battle scene did not finish loading. Create or join another lobby.");
         }
         void Remote(NetworkConnection c, RemoteConnectionStateArgs args)
         {
             if (args.ConnectionState != RemoteConnectionState.Stopped) return;
             if (!ReferenceEquals(c,red) && !ReferenceEquals(c,blue)) return;
-            if (!string.IsNullOrEmpty(authority.Match)) launch.RequestLeave();
+            if (!string.IsNullOrEmpty(authority.Match)) launch.RequestLeave("The other player disconnected. Create or join another lobby.");
             if (ReferenceEquals(c,red))
             {
                 red = null;
                 authority.Red = -1;
                 authority.RedCards = BattleCards.Starters;
+                authority.RedVictory = 0;
             }
             else { blue = null; authority.Blue = -1; }
             authority.BlueReady = authority.RedReady = false;
@@ -102,7 +105,7 @@ namespace PirateGame.Gameplay
             if (!Auth(local)) local = null;
             if (ReferenceEquals(local,blue) && ReferenceEquals(guest,red)) return;
             if (!string.IsNullOrEmpty(authority.Match)) { launch.RequestLeave(); return; }
-            if (!ReferenceEquals(guest,red)) authority.RedCards = BattleCards.Starters;
+            if (!ReferenceEquals(guest,red)) { authority.RedCards = BattleCards.Starters; authority.RedVictory = 0; }
             blue = local; red = guest; authority.Blue = blue?.ClientId ?? -1; authority.Red = red?.ClientId ?? -1;
             authority.BlueReady = authority.RedReady = false;
             Publish();
@@ -112,23 +115,25 @@ namespace PirateGame.Gameplay
             if (Auth(blue)) Manager.ServerManager.Broadcast(blue, authority);
             if (Auth(red)) Manager.ServerManager.Broadcast(red, authority);
         }
-        public void Submit(ushort hand, bool ready)
+        public void Submit(ushort hand, bool ready, int campaignVictory = 0)
         {
             if (network.Session.IsAuthenticated && View.Lobby == Lobby && Lobby != 0)
-                Manager.ClientManager.Broadcast(new PreparationRequest { Lobby = Lobby, Map = View.Map, Cards = hand, Ready = ready });
+                Manager.ClientManager.Broadcast(new PreparationRequest { Lobby = Lobby, Map = View.Map, Cards = hand, Ready = ready, CampaignVictory = (byte)Mathf.Clamp(campaignVictory,0,2) });
         }
         void ReceiveRequest(NetworkConnection c, PreparationRequest req, Channel channel)
         {
             if (!Auth(c) || req.Lobby != Lobby || req.Map != authority.Map || !string.IsNullOrEmpty(authority.Match)
-                || !BattleCards.Valid(req.Cards)) return;
+                || req.CampaignVictory > 2 || !BattleCards.ValidOnline(req.Cards,req.CampaignVictory)) return;
             if (ReferenceEquals(c,blue))
             {
-                authority.BlueReady = req.Ready && authority.BlueCards == req.Cards;
+                authority.BlueReady = req.Ready && BattleCards.ReadyOnline(req.Cards,req.CampaignVictory) && authority.BlueCards == req.Cards && authority.BlueVictory == req.CampaignVictory;
+                authority.BlueVictory = req.CampaignVictory;
                 authority.BlueCards = req.Cards;
             }
             else if (ReferenceEquals(c,red))
             {
-                authority.RedReady = req.Ready && authority.RedCards == req.Cards;
+                authority.RedReady = req.Ready && BattleCards.ReadyOnline(req.Cards,req.CampaignVictory) && authority.RedCards == req.Cards && authority.RedVictory == req.CampaignVictory;
+                authority.RedVictory = req.CampaignVictory;
                 authority.RedCards = req.Cards;
             }
             else return;
@@ -162,7 +167,9 @@ namespace PirateGame.Gameplay
             View = state;
             if (!string.IsNullOrEmpty(state.Match) && !launch.Busy)
                 launch.AcceptOnline(new BattleLaunchContext(BattleMode.OnlinePvP,0,0,state.BlueCards,state.RedCards,
-                    state.Lobby,state.Match,state.Blue,state.Red,state.Map));
+                    state.Lobby,state.Match,state.Blue,state.Red,state.Map,
+                    network.Session.IsServer ? Territory.TerritoryOwner.Blue : Territory.TerritoryOwner.Red,
+                    Math.Max(state.BlueVictory,state.RedVictory)));
             if (state.Active) launch.ActivateOnline(state.Match);
             Changed?.Invoke();
         }
@@ -175,14 +182,24 @@ namespace PirateGame.Gameplay
             if (!bluePresent || !redPresent) return;
             var field = e.Scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<BattleSessionBootstrap>(true)).FirstOrDefault();
             if (!field || !bluePrefab || !redPrefab) { launch.RequestLeave(); return; }
-            Spawn(bluePrefab,blue,field.BluePosition,e.Scene);
-            Spawn(redPrefab,red,field.RedPosition,e.Scene);
             authority.Active = true;
-            Publish();
+            try
+            {
+                Spawn(bluePrefab,blue,field.BluePosition,e.Scene);
+                Spawn(redPrefab,red,field.RedPosition,e.Scene);
+                Apply(authority);
+                Publish();
+            }
+            catch (Exception ex)
+            {
+                Debug.LogException(ex);
+                launch.RequestLeave("Could not initialize both players. Create or join another lobby.");
+            }
         }
         void Spawn(NetworkObject prefab, NetworkConnection owner, Vector3 position, Scene scene)
         {
             var actor = Instantiate(prefab,position,Quaternion.identity);
+            UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(actor.gameObject,scene);
             Manager.ServerManager.Spawn(actor,owner,scene);
         }
     }

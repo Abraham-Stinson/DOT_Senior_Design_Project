@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 774459ebd3cd4eae879b6ace16f6ef69, type: 3}
+  m_Name: BuildingCards
+  m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.Buildings.BuildingCardCatalog
+  cards:
+  - prefab: {fileID: 7957357700005701110, guid: 558ffdaba56b1154c9719ac72c6d1494, type: 3}
+    cost: 20
+    icon: {fileID: 21300000, guid: c0607c6d0c384cb5b63e36da0a310645, type: 3}
+  - prefab: {fileID: 1517663027772515428, guid: 744ad35218e63424788479a808caabfd, type: 3}
+    cost: 15
+    icon: {fileID: 21300000, guid: 735b8f2cccd145438246211215278a47, type: 3}
+  - prefab: {fileID: 2878191106000213506, guid: f489d927c5d3d0c4ea77a739b43ea175, type: 3}
+    cost: 45
+    icon: {fileID: 21300000, guid: 7b90facaf1b44c76999f4e92f68ff8df, type: 3}
+  - prefab: {fileID: 6666405800120574833, guid: 87c501e219c0dbd4f87807d2db9e2a1a, type: 3}
+    cost: 45
+    icon: {fileID: 21300000, guid: aa7088c96dc34586933104c5cd958a1d, type: 3}

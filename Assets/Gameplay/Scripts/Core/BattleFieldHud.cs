@@ -6,15 +6,18 @@ using UnityEngine.EventSystems;
 
 namespace PirateGame.Gameplay
 {
+    [DefaultExecutionOrder(-90)]
     public sealed class BattleFieldHud : MonoBehaviour
     {
         public BattleHud hud;
         public Button resume, leave;
         public GameObject pausePanel;
+        [SerializeField] BattlePresentation presentation;
         private BattleLaunchService session;
         private BattleSessionBootstrap field;
         private EventSystem offlineEvents;
         private bool originalNavigation;
+        private bool onlinePresentation;
         private void Start()
         {
             session = FindFirstObjectByType<BattleLaunchService>();
@@ -38,9 +41,18 @@ namespace PirateGame.Gameplay
             resume.onClick.AddListener(() => Pause(false));
             leave.onClick.AddListener(session.Leave);
             pausePanel.SetActive(false);
+            var look = GameplayPresentationTheme.Shared;
+            if (look)
+            {
+                look.StyleMenu(pausePanel.transform);
+                if (pausePanel.TryGetComponent<Image>(out var backdrop)) look.Apply(backdrop, look.parchment, Color.white);
+            }
             if (ctx.Mode == BattleMode.OnlinePvP) hud.pause.Select();
             else
             {
+                if (!presentation) presentation = gameObject.AddComponent<BattlePresentation>();
+                presentation.Bind(ctx, hud.transform.parent);
+                hud.gameObject.SetActive(false);
                 offlineEvents = EventSystem.current;
                 if (offlineEvents) originalNavigation = offlineEvents.sendNavigationEvents;
                 SetOfflineNavigation(false);
@@ -49,24 +61,43 @@ namespace PirateGame.Gameplay
         void Request(HudIntent action, int slot) { if (action == HudIntent.Pause) Pause(true); }
         void Update()
         {
+            var online = field ? field.Online : null;
+            if (online) online.LocalMenuOpen = pausePanel.activeSelf;
+            if (!onlinePresentation && online && online.HasLocalPilot && (online.Host || online.HasPresentation))
+            {
+                if (!presentation) presentation = gameObject.AddComponent<BattlePresentation>();
+                presentation.Bind(session.Context,hud.transform.parent);
+                hud.gameObject.SetActive(false);
+                onlinePresentation = true;
+                offlineEvents = EventSystem.current;
+                if (offlineEvents) originalNavigation = offlineEvents.sendNavigationEvents;
+                SetOfflineNavigation(pausePanel.activeSelf);
+                presentation.SetPaused(pausePanel.activeSelf);
+            }
             if (Keyboard.current?.escapeKey.wasPressedThisFrame == true) Pause(!pausePanel.activeSelf);
         }
         void Pause(bool open)
         {
             if (!session.Busy) return;
             pausePanel.SetActive(open);
-            hud.gameObject.SetActive(!open);
+            hud.gameObject.SetActive(!open && session.Context.Mode == BattleMode.OnlinePvP && !onlinePresentation);
             if (session.Context.Mode != BattleMode.OnlinePvP)
             {
                 field.SetOfflinePaused(open);
+                presentation.SetPaused(open);
                 SetOfflineNavigation(open);
                 if (open) resume.Select();
             }
             else
             {
-                foreach (var actor in FindObjectsByType<ZeppelinNetworkInput>(FindObjectsSortMode.None))
-                    if (actor.IsOwner) actor.SuppressLocalInput = open;
-                (open ? resume : hud.pause).Select();
+                if (onlinePresentation)
+                {
+                    presentation.SetPaused(open);
+                    SetOfflineNavigation(open);
+                }
+                if (field && field.Online) field.Online.LocalMenuOpen = open;
+                if (open) resume.Select();
+                else if (!onlinePresentation) hud.pause.Select();
             }
         }
         // Enter and the arrow keys belong to Player 2 during gameplay.

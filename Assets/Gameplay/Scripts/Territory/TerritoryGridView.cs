@@ -29,7 +29,7 @@ namespace PirateGame.Gameplay.Territory
         private float markerSize = 0.22f;
 
         [SerializeField]
-        private int territorySortingOrder = 10;
+        private int territorySortingOrder = -12;
 
         [SerializeField]
         private int gridSortingOrder = 11;
@@ -47,17 +47,17 @@ namespace PirateGame.Gameplay.Territory
 
         private TerritorySystem territorySystem;
 
-        private readonly List<SpriteRenderer>
-            territoryRenderers = new();
+        TerritoryUnionMask blueMask, redMask;
+        readonly Dictionary<TerritorySource, (Vector2 center, float radius, TerritoryOwner team)> rendered = new();
+        readonly List<TerritorySource> removed = new();
+        bool dirty = true;
 
         private readonly List<SpriteRenderer>
             gridRenderers = new();
 
-        private Sprite territorySprite;
         private Sprite markerSprite;
         private Sprite contestedSprite;
 
-        private Texture2D territoryTexture;
         private Texture2D markerTexture;
         private Texture2D contestedTexture;
 
@@ -67,9 +67,6 @@ namespace PirateGame.Gameplay.Territory
         {
             territorySystem =
                 GetComponent<TerritorySystem>();
-
-            territorySprite = CreateSprite(
-                128, 0, out territoryTexture);
 
             markerSprite = CreateSprite(
                 32, 1, out markerTexture);
@@ -97,45 +94,43 @@ namespace PirateGame.Gameplay.Territory
 
         private void RefreshTerritory()
         {
-            int index = 0;
-
-            if (showTerritory)
+            if (!showTerritory)
             {
-                foreach (var source in
-                         TerritorySource.ActiveSources)
-                {
-                    if (!territorySystem
-                        .IsRelevantSource(source))
-                    {
-                        continue;
-                    }
-
-                    SpriteRenderer renderer =
-                        GetRenderer(
-                            territoryRenderers,
-                            index++,
-                            "Territory",
-                            territorySortingOrder);
-
-                    renderer.sprite = territorySprite;
-
-                    renderer.color =
-                        source.Owner == TerritoryOwner.Blue
-                            ? blueColor
-                            : redColor;
-
-                    renderer.transform.position =
-                        new Vector3(
-                            source.Center.x,
-                            source.Center.y,
-                            0f);
-
-                    renderer.transform.localScale =
-                        Vector3.one * source.Radius * 2f;
-                }
+                blueMask?.SetVisible(false);
+                redMask?.SetVisible(false);
+                return;
             }
 
-            HideUnused(territoryRenderers, index);
+            if (blueMask == null)
+            {
+                Vector2 padding = Vector2.one * 3.5f;
+                Vector2 size = maximum - minimum + 2 * padding;
+                blueMask = new TerritoryUnionMask(transform, "Blue territory union", minimum - padding, size);
+                redMask = new TerritoryUnionMask(transform, "Red territory union", minimum - padding, size);
+            }
+            blueMask.SetVisible(true);
+            redMask.SetVisible(true);
+
+            foreach (var source in TerritorySource.ActiveSources)
+            {
+                if (!territorySystem.IsRelevantSource(source) || source.Radius <= 0f) continue;
+                var state = (source.Center, source.Radius, source.Owner);
+                if (!rendered.TryGetValue(source, out var before) || !before.Equals(state)) dirty = true;
+                rendered[source] = state;
+            }
+            foreach (var entry in rendered)
+                if (!territorySystem.IsRelevantSource(entry.Key) || entry.Key.Radius <= 0f) removed.Add(entry.Key);
+            foreach (var source in removed) rendered.Remove(source);
+            dirty |= removed.Count > 0;
+            removed.Clear();
+            if (!dirty) return;
+            dirty = false;
+            blueMask.Clear();
+            redMask.Clear();
+            foreach (var disk in rendered.Values)
+                (disk.team == TerritoryOwner.Blue ? blueMask : redMask).Include(disk.center, disk.radius);
+            blueMask.Render(blueColor, territorySortingOrder);
+            redMask.Render(redColor, territorySortingOrder);
         }
 
         private void RefreshGrid()
@@ -284,19 +279,8 @@ namespace PirateGame.Gameplay.Territory
 
                     byte alpha = 0;
 
-                    // Territory circle
-                    if (shape == 0)
-                    {
-                        if (distance <= 1f)
-                        {
-                            alpha = distance >= 0.965f
-                                ? (byte)180
-                                : (byte)45;
-                        }
-                    }
-
                     // Placement marker
-                    else if (shape == 1)
+                    if (shape == 1)
                     {
                         if (distance <= 0.85f)
                         {
@@ -339,17 +323,18 @@ namespace PirateGame.Gameplay.Territory
 
         private void OnDisable()
         {
-            HideUnused(territoryRenderers, 0);
+            blueMask?.SetVisible(false);
+            redMask?.SetVisible(false);
             HideUnused(gridRenderers, 0);
         }
 
         private void OnDestroy()
         {
-            Destroy(territorySprite);
+            blueMask?.Dispose();
+            redMask?.Dispose();
             Destroy(markerSprite);
             Destroy(contestedSprite);
 
-            Destroy(territoryTexture);
             Destroy(markerTexture);
             Destroy(contestedTexture);
         }

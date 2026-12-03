@@ -1,3 +1,4 @@
+using PirateGame.Gameplay;
 
 using UnityEngine;
 using FishNet.Object;
@@ -18,6 +19,7 @@ public class ZeppelinNetworkInput : NetworkBehaviour
     private ZeppelinMotor motor;
     private Rigidbody2D rb;
 
+    private OnlineBattle battle;
     private float nextSendTime;
     private float lastReceivedTime;
 
@@ -61,9 +63,15 @@ public class ZeppelinNetworkInput : NetworkBehaviour
 
     private void Update()
     {
+        if (!battle && IsSpawned)
+        {
+            battle = BattleSessionBootstrap.OnlineFor(gameObject.scene);
+            if (battle) battle.BindPilot(this);
+        }
         if (IsServerInitialized)
         {
-            if (Time.unscaledTime - lastReceivedTime >
+            if (BattleSessionBootstrap.IsOnlineScene(gameObject.scene) && (!battle || !battle.Simulating) ||
+                Time.unscaledTime - lastReceivedTime >
                 inputTimeout)
             {
                 motor.SetMoveInput(Vector2.zero);
@@ -84,13 +92,11 @@ public class ZeppelinNetworkInput : NetworkBehaviour
         SubmitInputServerRpc(input, ++sequence);
     }
 
-    public bool SuppressLocalInput { get; set; }
-
     private Vector2 ReadInput()
     {
         Vector2 input = Vector2.zero;
 
-        if (SuppressLocalInput || !Application.isFocused)
+        if (!Application.isFocused || (battle && (!battle.PilotsReady || battle.LocalMenuOpen)))
             return input;
 
 #if ENABLE_INPUT_SYSTEM
@@ -123,7 +129,7 @@ public class ZeppelinNetworkInput : NetworkBehaviour
         uint inputSequence,
         Channel channel = Channel.Unreliable)
     {
-        if (!IsServerInitialized)
+        if (!IsServerInitialized || BattleSessionBootstrap.IsOnlineScene(gameObject.scene) && (!battle || !battle.Simulating))
             return;
 
         if (inputSequence <= lastReceivedSequence)

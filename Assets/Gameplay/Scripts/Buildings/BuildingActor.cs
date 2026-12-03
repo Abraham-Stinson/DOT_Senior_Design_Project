@@ -3,6 +3,7 @@ using FishNet.Broadcast;
 using FishNet.Managing;
 using FishNet.Transporting;
 using UnityEngine;
+using PirateGame.Gameplay.Buildings;
 
 namespace PirateGame.Gameplay.Terrain
 {
@@ -74,17 +75,27 @@ namespace PirateGame.Gameplay.Terrain
         BuildingPhase sentPhase;
         Vector3 sentPosition;
         float nextSample;
-        bool online, server;
+        bool online, server, floatingLocal;
         readonly BuildingReplica replica = new();
 
         // IDs for manually placed local prototype buildings are separate
         // from the low IDs used by the development actors.
         static int nextLocalId = 10000;
 
+        internal bool InitializeFloatingPlacement()
+        {
+            if (!BattleSessionBootstrap.CanSimulateGameplay(gameObject.scene) || registered || Destruction.HasValue)
+                return false;
+            if (!Register(nextLocalId++)) return false;
+            match = $"scene-{key.scene}";
+            floatingLocal = true;
+            return true;
+        }
+
         public bool InitializeLocalPlacement(DestructibleTerrain source,
             DestructibleTerrain[] others, float gravity = 9.81f, float killY = -6.5f)
         {
-            if (!BattleSessionBootstrap.CanSimulateOffline(gameObject.scene) ||
+            if (!BattleSessionBootstrap.CanSimulateGameplay(gameObject.scene) ||
                 registered || Destruction.HasValue || simulation ||
                 source == null || source.Mask == null || source.Topology == null ||
                 source.gameObject.scene != gameObject.scene)
@@ -99,6 +110,12 @@ namespace PirateGame.Gameplay.Terrain
             return registered && simulation != null && simulation.Initialized;
         }
 
+        internal bool InitializeOnlinePlacement(int id, DestructibleTerrain source, DestructibleTerrain[] others, BattleLaunchService launch)
+        {
+            Initialize(id,source,others,9.81f,-6.5f,launch);
+            return registered && (!server || floatingLocal || simulation && simulation.Initialized);
+        }
+
         internal void Initialize(int id, DestructibleTerrain source, DestructibleTerrain[] others,
             float gravity, float killY, BattleLaunchService session)
         {
@@ -108,7 +125,7 @@ namespace PirateGame.Gameplay.Terrain
             if (online)
             {
                 manager = session.network.Session.Manager;
-                terrain = source.Sync;
+                terrain = source ? source.Sync : BattleSessionBootstrap.OnlineFor(gameObject.scene)?.Journal;
                 match = session.Context.MatchId;
                 guestId = session.Context.RedPlayerId;
                 server = manager.IsServerStarted;
@@ -123,6 +140,7 @@ namespace PirateGame.Gameplay.Terrain
             }
             if (!Register(id)) return;
             if (!online) match = $"scene-{key.scene}";
+            if (!source && online) { floatingLocal = true; return; }
             simulation = gameObject.AddComponent<BuildingSupport>();
             simulation.Initialize(source, others, gravity, killY);
         }
@@ -150,8 +168,8 @@ namespace PirateGame.Gameplay.Terrain
             }
             else
             {
-                if (!simulation || !simulation.Initialized) return;
-                Phase = simulation.Phase;
+                if (!floatingLocal && (!simulation || !simulation.Initialized)) return;
+                if (simulation) Phase = simulation.Phase;
                 if (online) Publish();
             }
         }
@@ -175,13 +193,14 @@ namespace PirateGame.Gameplay.Terrain
 
         public bool TryDestroy(DestructionReason reason)
         {
-            if (BattleMatch.IsStopped(gameObject.scene) || !registered || Destruction.HasValue || !simulation || !simulation.Initialized ||
+            if (BattleMatch.IsStopped(gameObject.scene) || !registered || Destruction.HasValue ||
+                (!floatingLocal && (!simulation || !simulation.Initialized)) ||
                 reason == DestructionReason.None || !System.Enum.IsDefined(typeof(DestructionReason),reason) ||
-                (battle && !battle.IsAuthority) || (online && (!server || !terrain.Verified))) return false;
+                (battle && !battle.IsAuthority) || (online && (!server || !terrain || !terrain.Verified || !BattleSessionBootstrap.CanSimulateGameplay(gameObject.scene)))) return false;
             var final = new BuildingSnapshot {
                 Match = match, Building = BuildingId, Serial = ++serial,
                 TerrainSequence = online ? terrain.AppliedSequence : 0,
-                SourceTerrain = sourceField.TerrainId, SourceRevision = sourceField.Topology.Revision,
+                SourceTerrain = sourceField ? sourceField.TerrainId : 0, SourceRevision = sourceField ? sourceField.Topology.Revision : 0,
                 Phase = BuildingPhase.Destroyed, Reason = reason, Position = transform.position, Rotation = transform.rotation
             };
             if (online)
@@ -211,6 +230,7 @@ namespace PirateGame.Gameplay.Terrain
             var listeners = Destroyed;
             Destroyed = null;
             listeners?.Invoke(notification);
+            if (TryGetComponent<BuildingConstruction>(out _)) Destroy(gameObject);
         }
 
         void Publish()

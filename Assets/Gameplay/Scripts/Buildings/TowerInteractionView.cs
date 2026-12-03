@@ -31,6 +31,10 @@ namespace PirateGame.Gameplay.Buildings
         private TextMeshPro prompts, counter;
         private Texture2D discTexture;
         private Sprite discSprite;
+        LineRenderer cooldownRing;
+        int displayedSeconds = -1, displayedSteps = -1;
+        float readyUntil;
+        bool wasCooling;
 
         private float Cooldown => cannon != null ? cannon.CooldownRemaining : shield != null ? shield.CooldownRemaining : 0f;
         private bool TowerEnabled => cannon != null ? cannon.isActiveAndEnabled : shield != null && shield.isActiveAndEnabled;
@@ -66,7 +70,10 @@ namespace PirateGame.Gameplay.Buildings
                 return;
             }
             bool cooling = Cooldown > 0f;
-            if (!focused && !cooling) { HideAll(); return; }
+            if (wasCooling && !cooling) readyUntil = Time.time + .35f;
+            wasCooling = cooling;
+            bool completed = Time.time < readyUntil;
+            if (!focused && !cooling && !completed) { HideAll(); return; }
             EnsureView();
 
             highlight.gameObject.SetActive(focused);
@@ -78,13 +85,20 @@ namespace PirateGame.Gameplay.Buildings
                 highlight.color = docked ? new Color(.2f, 1f, .25f, .48f) : new Color(.2f, 1f, .25f, .32f);
             }
 
-            counter.gameObject.SetActive(cooling);
-            counterDisc.gameObject.SetActive(cooling);
-            if (cooling)
+            counter.gameObject.SetActive(cooling || completed);
+            counterDisc.gameObject.SetActive(cooling || completed);
+            cooldownRing.enabled = cooling;
+            if (cooling || completed)
             {
-                counter.text = Mathf.CeilToInt(Cooldown).ToString();
+                int seconds = Mathf.CeilToInt(Cooldown);
+                if (displayedSeconds != seconds)
+                {
+                    counter.text = cooling ? seconds.ToString() : "+";
+                    displayedSeconds = seconds;
+                }
                 counter.transform.localPosition = new Vector3(0f, cooldownY, 0f);
                 counterDisc.transform.localPosition = counter.transform.localPosition;
+                if (cooling) UpdateRing();
             }
 
             string commands = focused ? BuildCommands(cooling) : "";
@@ -94,6 +108,21 @@ namespace PirateGame.Gameplay.Buildings
                 prompts.text = commands;
                 // Top-aligned: additional rows extend downward.
                 prompts.transform.localPosition = new Vector3(0f, cooling ? promptWithCooldownY : promptY, 0f);
+            }
+        }
+
+        void UpdateRing()
+        {
+            float duration = cannon ? cannon.CooldownDuration : shield.CooldownDuration;
+            const int full = 40;
+            int steps = Mathf.CeilToInt(Mathf.Clamp01(Cooldown / Mathf.Max(.1f,duration)) * full);
+            if (steps == displayedSteps) return;
+            displayedSteps = steps;
+            cooldownRing.positionCount = steps + 1;
+            for (int i = 0; i <= steps; i++)
+            {
+                float angle = Mathf.PI * .5f - 2 * Mathf.PI * i / full;
+                cooldownRing.SetPosition(i, new Vector3(Mathf.Cos(angle)*.23f, cooldownY + Mathf.Sin(angle)*.23f, 0));
             }
         }
 
@@ -148,8 +177,17 @@ namespace PirateGame.Gameplay.Buildings
             highlight = MakeDisc("InteractionHighlight", highlightSortingOrder);
             counterDisc = MakeDisc("CooldownDisc", textSortingOrder - 1);
             counterDisc.transform.localScale = new Vector3(.48f,.48f,1f);
-            counterDisc.color = new Color(.18f,.19f,.23f,.94f);
+            counterDisc.color = new Color(.30f,.19f,.12f,.98f);
+            var ringRoot = new GameObject("Cooldown progress");
+            ringRoot.transform.SetParent(transform, false);
+            cooldownRing = ringRoot.AddComponent<LineRenderer>();
+            cooldownRing.sharedMaterial = counterDisc.sharedMaterial;
+            cooldownRing.useWorldSpace = false;
+            cooldownRing.startWidth = cooldownRing.endWidth = .027f;
+            cooldownRing.startColor = cooldownRing.endColor = new Color(1f,.75f,.33f);
+            cooldownRing.sortingOrder = textSortingOrder;
             counter = MakeText("CooldownNumber", 3.1f, TextAlignmentOptions.Center, new Vector2(1f, .5f));
+            counter.color = new Color(1f,.93f,.75f);
             prompts = MakeText("InteractionPrompts", promptFontSize, TextAlignmentOptions.Top, new Vector2(4.3f, 1.4f));
             // Top anchor/pivot keeps prompts below the building.
             prompts.rectTransform.pivot = new Vector2(.5f, 1f);
@@ -188,6 +226,7 @@ namespace PirateGame.Gameplay.Buildings
             if (prompts != null) prompts.gameObject.SetActive(false);
             if (counter != null) counter.gameObject.SetActive(false);
             if (counterDisc != null) counterDisc.gameObject.SetActive(false);
+            if (cooldownRing != null) cooldownRing.enabled = false;
         }
         private void OnDisable() { ClearFocus(); HideAll(); }
         private void OnDestroy()

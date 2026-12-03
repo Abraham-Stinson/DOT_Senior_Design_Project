@@ -14,6 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: PirateGame.Networking::PirateGame.Networking.SteamNetworkSettings
   appId: 480
   gameKey: untitled-pirate-game-m0a
-  protocolVersion: 2
+  protocolVersion: 3
   connectionTimeoutSeconds: 25
   restartThroughSteamInRelease: 1

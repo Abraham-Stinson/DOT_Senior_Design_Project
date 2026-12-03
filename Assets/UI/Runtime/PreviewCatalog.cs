@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using PirateGame.Gameplay.Buildings;
 
 namespace PirateGame.UI
 {
@@ -24,6 +25,7 @@ namespace PirateGame.UI
 
     public sealed class PreviewCatalog : ScriptableObject
     {
+        public BuildingCardCatalog gameplayCards;
         public PreviewCard[] cards;
         public int plannedStars = 30;
         public int previewGold, previewIncome, previewHealth;

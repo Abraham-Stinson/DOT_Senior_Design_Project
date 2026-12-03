@@ -118,6 +118,17 @@ namespace PirateGame.Gameplay.Buildings
                 ? footprint.Owner
                 : TerritoryOwner.None;
 
+        internal CannonProjectile ProjectilePrefab => projectilePrefab;
+        internal void PresentReplica(float angle, float power, float cooldown, float duration, bool occupied)
+        {
+            // Reuse the same inverse aim mapping used by the authoring defaults.
+            normalizedAim = Quaternion.Euler(0,0,angle) * Vector2.right * power;
+            ApplyAim();
+            cooldownRemaining = cooldown;
+            CooldownDuration = duration;
+            isOccupied = occupied;
+        }
+
         public Transform Muzzle => muzzle;
         public Transform DockPoint => dockPoint;
 
@@ -137,6 +148,7 @@ namespace PirateGame.Gameplay.Buildings
 
         public float CooldownRemaining =>
             cooldownRemaining;
+        public float CooldownDuration { get; private set; }
 
         private BuildingUpgradeData.LevelStats Stats =>
             upgrade != null
@@ -158,7 +170,7 @@ namespace PirateGame.Gameplay.Buildings
             Stats != null ? Stats.explosionRadius : 0f;
 
         public bool CanFire =>
-            BattleSessionBootstrap.CanSimulateOffline(gameObject.scene) && isOccupied &&
+            BuildingConstruction.IsComplete(this) && BattleSessionBootstrap.CanSimulateGameplay(gameObject.scene) && isOccupied &&
             Stats != null &&
             cooldownRemaining <= 0f &&
             currentProjectileSpeed >= minimumProjectileSpeed;
@@ -171,7 +183,7 @@ namespace PirateGame.Gameplay.Buildings
 
         private void OnEnable()
         {
-            if (!BattleSessionBootstrap.CanInitializeOffline(gameObject.scene)) return;
+            if (!BattleSessionBootstrap.CanInitializeGameplay(gameObject.scene)) return;
             footprint = GetComponent<BuildingFootprint>();
             upgrade = GetComponent<BuildingUpgrade>();
 
@@ -225,7 +237,7 @@ namespace PirateGame.Gameplay.Buildings
 
         private void Update()
         {
-            if (!BattleSessionBootstrap.CanSimulateOffline(gameObject.scene)) return;
+            if (!BattleSessionBootstrap.CanSimulateGameplay(gameObject.scene)) return;
             cooldownRemaining = Mathf.Max(
                 0f,
                 cooldownRemaining - Time.deltaTime);
@@ -233,7 +245,10 @@ namespace PirateGame.Gameplay.Buildings
 
         private void LateUpdate()
         {
-            if (!BattleSessionBootstrap.CanSimulateOffline(gameObject.scene) || !isOccupied || !showTrajectory)
+            var online = BattleSessionBootstrap.OnlineFor(gameObject.scene);
+            if (online && !online.IsLocal(Owner) ||
+                !BattleSessionBootstrap.CanSimulateGameplay(gameObject.scene) && !BattleSessionBootstrap.IsReplica(gameObject.scene) ||
+                !isOccupied || !showTrajectory)
             {
                 HidePreview();
                 return;
@@ -250,7 +265,7 @@ namespace PirateGame.Gameplay.Buildings
 
         public bool TryOccupy(TerritoryOwner playerOwner)
         {
-            if (!BattleSessionBootstrap.CanControl(gameObject.scene,playerOwner) || !isActiveAndEnabled ||
+            if (!BuildingConstruction.IsComplete(this) || !BattleSessionBootstrap.CanControl(gameObject.scene,playerOwner) || !isActiveAndEnabled ||
                 isOccupied ||
                 dockPoint == null ||
                 Stats == null ||
@@ -307,8 +322,17 @@ namespace PirateGame.Gameplay.Buildings
             Vector2 input,
             float deltaTime)
         {
-            if (!BattleSessionBootstrap.CanSimulateOffline(gameObject.scene) || !isOccupied || deltaTime <= 0f)
-                return;
+            if (BattleSessionBootstrap.CanSimulateGameplay(gameObject.scene)) ApplyAimInput(input,deltaTime);
+        }
+
+        internal void PreviewAim(Vector2 input,float deltaTime)
+        {
+            if (BattleSessionBootstrap.IsReplica(gameObject.scene)) ApplyAimInput(input,deltaTime);
+        }
+
+        void ApplyAimInput(Vector2 input,float deltaTime)
+        {
+            if (!isOccupied || deltaTime <= 0f) return;
 
             float x = Mathf.Clamp(input.x, -1f, 1f);
             float y = Mathf.Clamp(input.y, -1f, 1f);
@@ -446,7 +470,8 @@ namespace PirateGame.Gameplay.Buildings
                 shotDamage,
                 shotRadius);
 
-            cooldownRemaining = shotCooldown;
+            BattleSessionBootstrap.OnlineFor(gameObject.scene)?.ShotCreated(projectile);
+            cooldownRemaining = CooldownDuration = shotCooldown;
 
             Debug.Log(
                 $"[Cannon] {Owner} Lv.{shotLevel} fired. " +

@@ -1,4 +1,5 @@
 
+using System.Collections.Generic;
 using UnityEngine;
 using PirateGame.Gameplay.Territory;
 using PirateGame.Gameplay.Terrain;
@@ -63,6 +64,85 @@ namespace PirateGame.Gameplay.Buildings
 
         private float remainingLifetime;
         private bool launched;
+        OnlineBattle online;
+        internal int ShotId { get; private set; }
+        internal uint ShotRevision { get; set; }
+        internal bool CanSample => launched && shieldPauseRemaining <= 0f;
+        Vector2 replicaVelocity, replicaGravity;
+        float replicaPause;
+        bool replicaShot;
+        Queue<BattleShotView> replicaTransitions;
+
+        internal void BindOnline(OnlineBattle session,int id)
+        {
+            online = session;
+            ShotId = id;
+        }
+
+        internal BattleShotView ReadShot(BattleShotPhase state, float effect = 0) => new()
+        {
+            Id = ShotId, Team = (byte)owner, Position = state == BattleShotPhase.Impact ? (Vector2)transform.position : position,
+            Velocity = velocity, Gravity = gravity,
+            Level = (byte)currentLevel, Pause = shieldPauseRemaining, Phase = state, Effect = effect
+        };
+
+        internal void PresentShot(BattleShotView view)
+        {
+            if (replicaPause > 0 || replicaTransitions?.Count > 0)
+            {
+                // Several reliable events can arrive together after a network stall.
+                if (view.Phase != BattleShotPhase.Motion)
+                    (replicaTransitions ??= new Queue<BattleShotView>()).Enqueue(view);
+                return;
+            }
+            ApplyShotView(view);
+        }
+
+        void ApplyShotView(BattleShotView view)
+        {
+            if (view.Phase == BattleShotPhase.Retire)
+            {
+                if (!hasExploded) Destroy(gameObject);
+                return;
+            }
+            replicaShot = true;
+            rb.simulated = false;
+            transform.position = view.Position;
+            replicaVelocity = view.Velocity;
+            replicaGravity = view.Gravity;
+            replicaPause = view.Pause;
+            currentLevel = view.Level;
+            if (view.Level > 0) transform.localScale = Vector3.one * (2 * RadiusForLevel(collisionRadius,view.Level));
+            if (view.Phase == BattleShotPhase.Impact)
+            {
+                hasExploded = true;
+                ShowExplosion(view.Effect);
+            }
+        }
+
+        void Update() => AdvanceReplica(Time.deltaTime);
+
+        internal void AdvanceReplica(float dt)
+        {
+            if (!replicaShot || hasExploded) return;
+            if (replicaPause > 0)
+            {
+                replicaPause = Mathf.Max(0f, replicaPause - dt);
+                return;
+            }
+            if (replicaTransitions?.Count > 0)
+            {
+                ApplyShotView(replicaTransitions.Dequeue());
+                return;
+            }
+            replicaVelocity += replicaGravity * dt;
+            transform.position += (Vector3)(replicaVelocity * dt);
+        }
+
+        void OnDestroy()
+        {
+            if (!replicaShot && online) online.ShotRemoved(this);
+        }
 
         private readonly CannonBallistics ballistics =
             new CannonBallistics();
@@ -99,7 +179,7 @@ namespace PirateGame.Gameplay.Buildings
             if (BattleMatch.IsStopped(gameObject.scene) || launched || hasExploded)
                 return;
 
-            if (!BattleSessionBootstrap.CanSimulateOffline(gameObject.scene))
+            if (!BattleSessionBootstrap.CanSimulateGameplay(gameObject.scene))
             {
                 Destroy(gameObject);
                 return;
@@ -133,7 +213,7 @@ namespace PirateGame.Gameplay.Buildings
 
         private void FixedUpdate()
         {
-            if (!BattleSessionBootstrap.CanSimulateOffline(gameObject.scene) || !launched || hasExploded)
+            if (!BattleSessionBootstrap.CanSimulateGameplay(gameObject.scene) || !launched || hasExploded)
                 return;
 
             float dt = Time.fixedDeltaTime;
@@ -165,6 +245,7 @@ namespace PirateGame.Gameplay.Buildings
 
             if (currentLevel != before)
             {
+                if (online && impact.Layer) online.ShieldChanged(impact.Layer);
                 Debug.Log($"[Cannon Shield] {owner} L{before} -> L{currentLevel}");
                 if (currentLevel > 0) ApplyProjectileLevel();
             }
@@ -180,6 +261,7 @@ namespace PirateGame.Gameplay.Buildings
                 rb.position = position;
                 rb.linearVelocity = Vector2.zero;
                 shieldPauseRemaining = Mathf.Max(dt, shieldHitPause);
+                online?.SendShot(this,BattleShotPhase.ShieldPause);
                 remainingLifetime -= dt;
                 if (remainingLifetime <= 0f) { launched = false; Destroy(gameObject); }
                 return;
@@ -292,6 +374,7 @@ namespace PirateGame.Gameplay.Buildings
 
         private void ShowExplosion(float effectDiameter)
         {
+            if (!replicaShot && online) online.SendShot(this,BattleShotPhase.Impact,effectDiameter);
             if (visual != null)
             {
                 float diameter =

@@ -29,7 +29,7 @@ namespace PirateGame.UI
         private BattlePreviewPresenter battlePreview;
         public bool MapVisible => peeking || held;
         public bool ReadyPreview { get; private set; }
-        private bool resultContinue, showReward, peeking, held, titlePressed, focusedField, previouslyFocused, stagedFullscreen;
+        private bool resultContinue, resultMainMenu, showReward, peeking, held, titlePressed, focusedField, previouslyFocused, stagedFullscreen;
         private int difficulty, dialogue, shopSlot, tab, switchedFrame;
         private Page settingsBack, pauseBack;
         private ulong observedLobby;
@@ -38,9 +38,23 @@ namespace PirateGame.UI
         private IDisposable anyButton;
         private LoadoutPresenter loadouts;
         private LobbyPresenter online;
+        readonly bool[] armyReady = new bool[2], editingArmy = new bool[2];
+        readonly int[] armyCursor = { 5, 5 };
+        readonly System.Collections.Generic.Dictionary<GameObject, TMP_Text> armyConfirmations = new();
+        readonly System.Collections.Generic.Dictionary<GameObject, TMP_Text> armyReadyKeys = new();
+        TMP_Text enemyArmy;
+        bool OfflinePrep => Current is Page.Local or Page.AI or Page.Mission;
+        int CardAccess => (OfflinePrep || Current == Page.Dialogue && Mode == PreviewMode.Campaign) && BattleCards.EditorUnlockEnabled
+            ? Mathf.Max(2, progress.LastVictory) : progress.LastVictory;
+        int presentedAccess;
 
         void Awake()
         {
+            var look = GameplayPresentationTheme.Shared;
+            if (look)
+                foreach (var screen in screens)
+                    if (screen.page is Page.Local or Page.AI or Page.Mission or Page.Lobby or Page.Victory or Page.Defeat or Page.Pause)
+                        look.StyleMenu(screen.transform);
             online = new LobbyPresenter(network,room);
             launch.Returned += BattleClosed;
             launch.MatchFinished += ShowMatchResult;
@@ -60,7 +74,7 @@ namespace PirateGame.UI
             if (configuredLobby != room.View.Lobby)
             {
                 configuredLobby = room.View.Lobby;
-                if (configuredLobby != 0) room.Submit(Hand(0), false);
+                if (configuredLobby != 0) room.Submit(Hand(0), false, progress.LastVictory);
             }
             bool readyChanged = ReadyPreview != room.LocalReady;
             ReadyPreview = room.LocalReady;
@@ -70,23 +84,35 @@ namespace PirateGame.UI
                 if (readyChanged) Focus(ReadyPreview ? "edit" : "ready");
             }
         }
-        ushort Hand(int player, bool offline = false)
+        ushort Hand(int player)
         {
             ushort packed = 0;
             for (int i = 0; i < BattleCards.SlotCount; i++)
-                packed |= BattleCards.EncodeSlot(loadouts.Equipped(player,i),i,offline);
+            {
+                int card = loadouts.Equipped(player,i);
+                if (loadouts.IsAvailable(card,CardAccess))
+                    packed |= BattleCards.EncodeSlot(card,i,true);
+            }
             return packed;
         }
         void LaunchField()
         {
             var mode = Mode == PreviewMode.Campaign ? BattleMode.Campaign :
                 Mode == PreviewMode.AI ? BattleMode.BattleVsAI : BattleMode.LocalPvP;
+            if (EventSystem.current) EventSystem.current.sendNavigationEvents = true;
             launch.LaunchOffline(new BattleLaunchContext(mode,mode == BattleMode.Campaign ? SelectedLevel : 0,
-                difficulty,Hand(0,true),Hand(1,true),campaignVictory:progress.LastVictory));
+                difficulty,Hand(0),Hand(1),campaignVictory:progress.LastVictory));
         }
         void BattleClosed()
         {
             observedLobby = 0; ReadyPreview = false;
+            if (!string.IsNullOrEmpty(launch.OnlineExitNotice)) online.Lost(launch.OnlineExitNotice);
+            if (resultMainMenu)
+            {
+                resultMainMenu = false;
+                Go(Page.MainMenu);
+                return;
+            }
             if (resultContinue)
             {
                 resultContinue = false;
@@ -101,6 +127,7 @@ namespace PirateGame.UI
             {
                 BattleMode.Campaign => PreviewMode.Campaign,
                 BattleMode.BattleVsAI => PreviewMode.AI,
+                BattleMode.OnlinePvP => PreviewMode.Online,
                 _ => PreviewMode.Local
             };
             if (result.CampaignLevel > 0) SelectedLevel = result.CampaignLevel;
@@ -146,7 +173,14 @@ namespace PirateGame.UI
         void Go(Page page)
         {
             if (EventSystem.current) EventSystem.current.SetSelectedGameObject(null);
+            bool wasOffline = OfflinePrep;
             Current = page;
+            if (wasOffline != OfflinePrep && EventSystem.current) EventSystem.current.sendNavigationEvents = !OfflinePrep;
+            if (OfflinePrep)
+            {
+                Array.Clear(armyReady, 0, armyReady.Length);
+                Array.Clear(editingArmy, 0, editingArmy.Length);
+            }
             switchedFrame = Time.frameCount;
             held = peeking = false;
             foreach (var screen in screens) screen.gameObject.SetActive(screen.page == page);
@@ -185,7 +219,7 @@ namespace PirateGame.UI
             if ((Current == Page.Lobby || Current == Page.Multiplayer) && Time.unscaledTime >= refreshAt)
             {
                 refreshAt = Time.unscaledTime + .2f;
-                online.Render(View);
+                online.Render(View,BattleCards.ReadyOnline(Hand(0),progress.LastVictory));
                 var selected = EventSystem.current?.currentSelectedGameObject;
                 if (!selected || !selected.activeInHierarchy ||
                     selected.TryGetComponent<Selectable>(out var control) && !control.IsInteractable())
@@ -209,6 +243,18 @@ namespace PirateGame.UI
                 if (k.leftArrowKey.wasPressedThisFrame) SelectLevel(SelectedLevel-1);
                 if (k.rightArrowKey.wasPressedThisFrame) SelectLevel(SelectedLevel+1);
             }
+            if (OfflinePrep && !MapVisible)
+            {
+                if (presentedAccess != CardAccess)
+                {
+                    Array.Clear(armyReady, 0, armyReady.Length);
+                    Refresh();
+                }
+                foreach (var label in armyReadyKeys.Values)
+                    if (label.isActiveAndEnabled) label.alpha = .79f + .21f * Mathf.Sin(Time.unscaledTime * Mathf.PI * 2 * GameplayPresentationTheme.Shared.readyPulseHz);
+                ReadArmies(k);
+                return;
+            }
             if (Current == Page.Shop && k?.xKey.wasPressedThisFrame == true) { Go(Page.Hud); return; }
             if (k?.spaceKey.wasPressedThisFrame != true) return;
             var selected = EventSystem.current?.currentSelectedGameObject;
@@ -220,8 +266,10 @@ namespace PirateGame.UI
             if (!Prep(Current) || ReadyPreview && Current == Page.Lobby) return;
             int player = arg / 10;
             if (command != Command.Slot && command != Command.Choice) return;
+            if (OfflinePrep) armyCursor[player] = command == Command.Slot ? arg % 10 : 4 + arg % 10;
             loadouts.Inspect(player, command == Command.Slot ? loadouts.Equipped(player,arg%10) : arg%10);
-            loadouts.Render(View,player,progress.LastVictory,true);
+            loadouts.Render(View,player,CardAccess,!OfflinePrep || editingArmy[player] || !loadouts.CanConfirm(player,CardAccess));
+            if (OfflinePrep) loadouts.Highlight(View,player,armyCursor[player],ArmyEditable(player));
         }
 
         public void Execute(Command command, int arg = 0)
@@ -233,6 +281,7 @@ namespace PirateGame.UI
                 else if (command == Command.MainMenu || command == Command.ContinueResult)
                 {
                     resultContinue = command == Command.ContinueResult;
+                    resultMainMenu = command == Command.MainMenu;
                     launch.Leave();
                 }
                 return;
@@ -262,15 +311,26 @@ namespace PirateGame.UI
                 case Command.ContinueMap: if (Mode == PreviewMode.Online) room.SelectMap(BattleLaunchContext.DefaultMap); Go(Mode == PreviewMode.Online ? Page.Lobby : Mode == PreviewMode.AI ? Page.AI : Page.Local); break;
                 case Command.JoinSecond: SecondJoined = true; Refresh(); Focus("localFight"); break;
                 case Command.Difficulty: difficulty = (difficulty+1)%3; Refresh(); break;
-                case Command.Fight: if (Mode != PreviewMode.Online && (Mode != PreviewMode.Local || SecondJoined)) BeginPreview(); break;
+                case Command.Fight: if (OfflinePrep) ConfirmArmy(0); break;
                 case Command.Peek: peeking = !peeking; SetPanelsVisible(); Focus("peek"); break;
-                case Command.Slot: loadouts.Slot(arg/10,arg%10); if (Current == Page.Lobby) room.Submit(Hand(0),false); Refresh(); break;
+                case Command.Slot:
+                    if (OfflinePrep)
+                    {
+                        if (armyReady[arg/10]) break;
+                        editingArmy[arg/10] = true;
+                    }
+                    loadouts.Slot(arg/10,arg%10);
+                    if (Current == Page.Lobby) room.Submit(Hand(0),false,progress.LastVictory);
+                    Refresh();
+                    break;
                 case Command.Choice:
                     int player = arg / 10;
-                    if (loadouts.Choice(player, arg % 10, progress.LastVictory, out int slot))
+                    if (OfflinePrep && armyReady[player]) break;
+                    if (loadouts.Choice(player, arg % 10, CardAccess, out int slot))
                     {
+                        if (OfflinePrep) editingArmy[player] = false;
                         Refresh();
-                        if (Current == Page.Lobby) room.Submit(Hand(0),false);
+                        if (Current == Page.Lobby) room.Submit(Hand(0),false,progress.LastVictory);
                         Focus("p" + player + "slot" + slot);
                     }
                     break;
@@ -281,8 +341,10 @@ namespace PirateGame.UI
                 case Command.Invite: online.Invite(); Refresh(); break;
                 case Command.RetrySteam: online.Retry(); Refresh(); break;
                 case Command.HostMap: if (online.Host) Go(Page.Map); break;
-                case Command.Ready: room.Submit(Hand(0),true); break;
-                case Command.Edit: room.Submit(Hand(0),false); break;
+                case Command.Ready:
+                    if (BattleCards.ReadyOnline(Hand(0),progress.LastVictory)) room.Submit(Hand(0),true,progress.LastVictory);
+                    break;
+                case Command.Edit: room.Submit(Hand(0),false,progress.LastVictory); break;
                 case Command.Advance:
                     if (++dialogue >= catalog.dialogue.Length) LaunchField();
                     else { Refresh(); Focus("advance"); }
@@ -336,6 +398,170 @@ namespace PirateGame.UI
             if (value < 1 || value > UnlockedLevel) { Focus("fight"); return; }
             SelectedLevel=value; Refresh(); Focus("fight");
         }
+        bool ArmyEditable(int player) => !armyReady[player] && (editingArmy[player] || !loadouts.CanConfirm(player,CardAccess));
+
+        void ReadArmies(Keyboard keys)
+        {
+            if (keys == null) return;
+            if (Current == Page.AI && keys.qKey.wasPressedThisFrame) Execute(Command.Difficulty);
+            ReadArmy(0, keys.aKey.wasPressedThisFrame, keys.dKey.wasPressedThisFrame,
+                keys.wKey.wasPressedThisFrame, keys.sKey.wasPressedThisFrame,
+                keys.spaceKey.wasPressedThisFrame, keys.xKey.wasPressedThisFrame);
+            if (Current != Page.Local || launch.Busy) return;
+            if (!SecondJoined)
+            {
+                if (keys.enterKey.wasPressedThisFrame) Execute(Command.JoinSecond);
+                return;
+            }
+            ReadArmy(1, keys.leftArrowKey.wasPressedThisFrame, keys.rightArrowKey.wasPressedThisFrame,
+                keys.upArrowKey.wasPressedThisFrame, keys.downArrowKey.wasPressedThisFrame,
+                keys.enterKey.wasPressedThisFrame, keys.backspaceKey.wasPressedThisFrame);
+        }
+
+        void ReadArmy(int player, bool left, bool right, bool up, bool down, bool action, bool back)
+        {
+            if (back)
+            {
+                if (armyReady[player] || !editingArmy[player])
+                {
+                    armyReady[player] = false;
+                    editingArmy[player] = true;
+                    Refresh();
+                }
+                else
+                {
+                    editingArmy[player] = false;
+                    Refresh();
+                }
+                return;
+            }
+
+            int position = armyCursor[player];
+            if (armyReady[player] || !ArmyEditable(player)) { if (action) ConfirmArmy(player); return; }
+            if (up) position = position < 5 ? position : position < 8 ? Mathf.Min(4, position - 5) : position - 3;
+            else if (down) position = position < 5 ? 5 + Mathf.Min(position, 2) : Mathf.Min(10, position + 3);
+            else if (left) position = Mathf.Max(position < 5 ? 0 : position < 8 ? 5 : 8, position - 1);
+            else if (right) position = Mathf.Min(position < 5 ? 4 : position < 8 ? 7 : 10, position + 1);
+            if (position != armyCursor[player])
+            {
+                armyCursor[player] = position;
+                Inspect(position < 5 ? Command.Slot : Command.Choice, player * 10 + (position < 5 ? position : position - 4));
+                return;
+            }
+            if (!action) return;
+            if (position < 5)
+            {
+                if (position == 0 && loadouts.CanConfirm(player,CardAccess)) ConfirmArmy(player);
+                else Execute(Command.Slot,player * 10 + position);
+            }
+            else Execute(Command.Choice,player * 10 + position - 4);
+        }
+
+        public bool IsArmyReady(int player) => armyReady[player];
+
+        void ConfirmArmy(int player)
+        {
+            if (!loadouts.CanConfirm(player,CardAccess) || player == 1 && !SecondJoined) return;
+            armyReady[player] = true;
+            editingArmy[player] = false;
+            if (armyReady[0] && (Current != Page.Local || SecondJoined && armyReady[1]))
+            {
+                BeginPreview();
+                return;
+            }
+            Refresh();
+        }
+
+        void RefreshArmyBanner(int player)
+        {
+            GameObject panel = View.Item($"p{player}panel");
+            if (!panel) return;
+            if (!armyConfirmations.TryGetValue(panel, out var banner))
+            {
+                var go = new GameObject("Choose army confirmation", typeof(RectTransform), typeof(Image));
+                go.transform.SetParent(panel.transform,false);
+                var rect = go.GetComponent<RectTransform>();
+                rect.anchorMin = new(.14f,.375f);
+                rect.anchorMax = new(.86f,.54f);
+                rect.offsetMin = rect.offsetMax = Vector2.zero;
+                var box = go.GetComponent<Image>();
+                GameplayPresentationTheme.Shared.Apply(box, GameplayPresentationTheme.Shared.panel, Color.white);
+                box.raycastTarget = false;
+                banner = new GameObject("Ready prompt",typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
+                banner.transform.SetParent(go.transform,false);
+                banner.rectTransform.anchorMin = Vector2.zero;
+                banner.rectTransform.anchorMax = Vector2.one;
+                banner.rectTransform.offsetMin = new Vector2(200,0);
+                banner.rectTransform.offsetMax = new Vector2(-15,0);
+                banner.alignment = TextAlignmentOptions.MidlineLeft;
+                banner.enableAutoSizing = true;
+                banner.fontSizeMin = 14;
+                banner.fontSizeMax = 28;
+                banner.fontStyle = FontStyles.Bold;
+                banner.raycastTarget = false;
+                armyConfirmations.Add(panel,banner);
+                armyReadyKeys.Add(panel, CreateArmyKey(go.transform, player == 0 ? "SPACE" : "ENTER", 24));
+                CreateArmyKey(go.transform, player == 0 ? "X" : "BACKSPACE", -24);
+            }
+            bool confirming = loadouts.CanConfirm(player,CardAccess) && !editingArmy[player];
+            banner.transform.parent.gameObject.SetActive(confirming);
+            armyReadyKeys[panel].transform.parent.gameObject.SetActive(!armyReady[player]);
+            banner.text = armyReady[player] ? "READY\nWAITING  ·  BACK" : "READY?\nBACK";
+            banner.color = GameplayPresentationTheme.Shared.lightInk;
+        }
+
+        static TMP_Text CreateArmyKey(Transform panel, string name, float y)
+        {
+            var look = GameplayPresentationTheme.Shared;
+            var image = new GameObject(name + " keycap", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            image.transform.SetParent(panel,false);
+            image.rectTransform.anchorMin = image.rectTransform.anchorMax = new Vector2(0,.5f);
+            image.rectTransform.anchoredPosition = new Vector2(117,y);
+            image.rectTransform.sizeDelta = new Vector2(124,39);
+            image.raycastTarget = false;
+            look.Apply(image,look.keycap,Color.white);
+            var text = new GameObject("Key",typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
+            text.transform.SetParent(image.transform,false);
+            text.rectTransform.anchorMin = Vector2.zero;
+            text.rectTransform.anchorMax = Vector2.one;
+            text.rectTransform.offsetMin = text.rectTransform.offsetMax = Vector2.zero;
+            text.alignment = TextAlignmentOptions.Center;
+            text.fontSize = 21;
+            text.fontStyle = FontStyles.Bold;
+            text.color = look.ink;
+            text.text = name;
+            text.raycastTarget = false;
+            return text;
+        }
+
+        void ShowCampaignEnemyArmy()
+        {
+            if (!enemyArmy)
+            {
+                var preview = View.Item("stagePreview");
+                if (!preview) return;
+                enemyArmy = new GameObject("Enemy army", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
+                enemyArmy.transform.SetParent(preview.transform,false);
+                var rect = enemyArmy.rectTransform;
+                rect.anchorMin = new Vector2(0,.5f);
+                rect.anchorMax = new Vector2(1,.5f);
+                rect.anchoredPosition = new Vector2(0,-43);
+                rect.sizeDelta = new Vector2(-20,30);
+                enemyArmy.fontSize = 19;
+                enemyArmy.alignment = TextAlignmentOptions.Center;
+                enemyArmy.color = new(.48f,.20f,.22f);
+                enemyArmy.raycastTarget = false;
+            }
+
+            var names = new System.Collections.Generic.List<string>();
+            for (int slot = 0; slot < BattleCards.SlotCount; slot++)
+            {
+                int card = BattleCards.Card(BattleCards.Starters,slot);
+                if (card >= 0) names.Add(catalog.cards[card].shortName);
+            }
+            enemyArmy.text = "ENEMY ARMY   " + string.Join("  ·  ", names);
+        }
+
         void BeginPreview()
         {
             dialogue = 0;
@@ -382,14 +608,26 @@ namespace PirateGame.UI
         void Refresh()
         {
             var v=View;
+            presentedAccess = CardAccess;
             if (Prep(Current))
             {
                 v.Show("panels",!MapVisible);
-                loadouts.Render(v,0,progress.LastVictory,Current != Page.Lobby || !ReadyPreview);
+                loadouts.Render(v,0,CardAccess,OfflinePrep ? ArmyEditable(0) : !ReadyPreview);
+                if (OfflinePrep)
+                {
+                    loadouts.Highlight(v,0,armyCursor[0],ArmyEditable(0));
+                    RefreshArmyBanner(0);
+                }
+                if (Current == Page.Mission) ShowCampaignEnemyArmy();
                 if (Current == Page.Local)
                 {
                     v.Show("right",!SecondJoined); v.Show("p1panel",SecondJoined); v.Show("localFight",SecondJoined);
-                    if (SecondJoined) loadouts.Render(v,1,progress.LastVictory,true);
+                    if (SecondJoined)
+                    {
+                        loadouts.Render(v,1,CardAccess,ArmyEditable(1));
+                        loadouts.Highlight(v,1,armyCursor[1],ArmyEditable(1));
+                        RefreshArmyBanner(1);
+                    }
                 }
             }
             switch (Current)

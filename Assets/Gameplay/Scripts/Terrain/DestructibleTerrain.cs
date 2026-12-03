@@ -158,9 +158,15 @@ namespace PirateGame.Gameplay.Terrain
         internal TerrainSync Sync { get; set; }
         internal int MinimumComponentPixels => minimumComponentPixels;
 
-        public int ApplyDestruction(int centerX, int centerY, int radius) =>
-            BattleMatch.IsStopped(gameObject.scene) || !BattleSessionBootstrap.AllowsSharedSimulation(gameObject.scene) ? 0 :
-                Sync ? Sync.Submit(TerrainId, centerX, centerY, radius) : ExecuteCut(centerX, centerY, radius);
+        public int ApplyDestruction(int centerX, int centerY, int radius)
+        {
+            var scene = gameObject.scene;
+            if (BattleMatch.IsStopped(scene) || !BattleSessionBootstrap.AllowsSharedSimulation(scene))
+                return 0;
+            if (BattleSessionBootstrap.IsOnlineScene(scene))
+                return Sync ? Sync.Submit(TerrainId, centerX, centerY, radius) : 0;
+            return ExecuteCut(centerX, centerY, radius);
+        }
 
         internal int ExecuteCut(
             int centerX,

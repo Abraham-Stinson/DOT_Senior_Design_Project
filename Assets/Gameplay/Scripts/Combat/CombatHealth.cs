@@ -100,6 +100,26 @@ namespace PirateGame.Gameplay.Combat
             return Mathf.Max(1, baseMaxHealth);
         }
 
+        public int ConstructionCapacity => ResolveMaxHealth();
+
+        internal void BeginConstruction()
+        {
+            upgrade = GetComponent<BuildingUpgrade>();
+            maxHealth = ResolveMaxHealth();
+            currentHealth = 1;
+            initialized = true;
+        }
+
+        internal void PresentReplica(int hp, int maximum)
+        {
+            var online = BattleSessionBootstrap.OnlineFor(gameObject.scene);
+            if (!online || online.Host || maximum < 1 || currentHealth == hp && maxHealth == maximum) return;
+            maxHealth = maximum;
+            currentHealth = Mathf.Clamp(hp,0,maximum);
+            isDead = currentHealth == 0;
+            NotifyHealthChanged();
+        }
+
         public bool ApplyDamage(int amount)
         {
             if (BattleMatch.IsStopped(gameObject.scene) || !BattleSessionBootstrap.AllowsLocalMutation(gameObject.scene) || !initialized ||
@@ -176,11 +196,6 @@ namespace PirateGame.Gameplay.Combat
             HealthChanged?.Invoke(
                 currentHealth,
                 maxHealth);
-
-            Debug.Log(
-                $"[Health] {gameObject.name}: " +
-                $"{currentHealth}/{maxHealth}",
-                this);
         }
     }
 }

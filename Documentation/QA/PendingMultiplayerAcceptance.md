@@ -45,3 +45,31 @@ E2 offline manuel kabulü geliştirici tarafından üç offline modu kapsayacak 
 Otomatik E3 kapanışı 45 EditMode ve 28 PlayMode testi içerir. FishNet terminal mesajı tek bir gerçek host bağlantısında doğrulandı. E3-01–E3-09 için her iki fiziksel uçtan kayıt bekleniyor. [Adımlar, tuşlar ve beklenen loglar](../M2_3_E3/Rapor.md)
 
 E3.1 için aynı iki bina varsayılan olarak açılır. İki hesaplı kabul satırları bekliyor. [E3.1 doğrulama raporu](../M2_3_E3_1/Rapor.md)
+
+
+## Görev 06-B · Online gameplay kabulü
+
+3 Aralık 2026 · Steam ağ protokolü 3. Aynı kaynak sürümünü iki bilgisayarda iki ayrı Steam hesabıyla çalıştırın. Eski E1–E3 geliştirme senaryoları için ilgili kabul sürümünü ve açık debug iznini kullanın. Bu tablodaki normal maçlarda debug kapalı kalmalı. İlk maçtan sonra roller değiştirilmeli ve senaryolar tekrarlanmalı.
+
+| Kayıt | Kabul işlemi ve beklenen sonuç | Durum |
+|---|---|---|
+| 06B-01 | Host özel lobi açıp Steam arkadaşı davet eder. Tek Ready ile Start engellenir. Bir kartı çıkarınca Ready kalkar. İki doğru loadout onaylandığında her uçta aynı harita bir kez yüklenir, iki sahipli zeplin görünür. | Bekliyor |
+| 06B-02 | İki uçta WASD, Space, X, sol Shift ve Escape denenir. Her uç yalnızca kendi zeplinini kontrol eder. Konuk HUD’unda Enter/Backspace görünmez. Escape açıkken yalnızca menüyü açan kişinin girdisi durur. | Bekliyor |
+| 06B-03 | İki takım kendi gemisine yaklaşır, dock olur, farklı loadout ile satın alır. Yetersiz altın ve boş slot altın düşürmez. Bir Space tek satın alma yapar. Rakip carry ve zeplin davranışını görür, özel mağaza ve node işaretlerini görmez. Cancel mevcut tutarı bir kez iade eder. | Bekliyor |
+| 06B-04 | İki takım Balloon, Mining Camp, Cannon ve izinli Shield kurar. Rakip/contested alan, paylaşılan footprint ve dolu kaynak reddedilir. İki uçta 1 HP’den inşa, hasarlı inşanın devamı ve territory büyümesi görünür. İnşaat bitmeden kule ve maden çalışmaz. | Bekliyor |
+| 06B-05 | Gemi ve maden gelirini iki hesapta ayrı izleyin. Kısa tutma ve menzil terk etme satışı iptal eder. Geçerli satış tek iade verir ve maden kaynağı ile bölgeyi serbest bırakır. Balloon, gemi, tamamlanmamış bina ve rakip bina satılamaz. Coin animasyonu yalnızca ilgili oyuncunun çantasına gider. | Bekliyor |
+| 06B-06 | Her oyuncu Cannon ve Shield ile dock, nişan, upgrade, FIRE/USE ve otomatik undock yapar. Kontrol edilen kuleyi rakip yok edince zeplin açılır. İsabet, hasar ve cooldown iki uçta eşleşir. Nişan ve rakip kule dönüşü normal gecikmede okunabilmelidir. | Bekliyor |
+| 06B-07 | Seviye 1/2/3 atışlarını farklı sağlam ve eksik katmanlara gönderin. Her temas, seviye düşüşü ve duraklama iki ekranda ayrı görünür. Aktif kalkan upgrade’inde eski kırık katman geri gelmez, yeni iç katman gelir ve yön/cooldown korunur. | Bekliyor |
+| 06B-08 | Her iki oyuncu gerçek topla terrain vurur. Her iki logda E1 sırası, revizyon ve checksum eşleşir. Aynı bağlı parçaya iniş güvenlidir. Ayrık komponent, ayrı arazi veya dünya sınırı E3 neden/son poz ile tek terminal olay üretir. Art arda kesimde eski poz binayı geri getirmez. | Bekliyor |
+| 06B-09 | Her iki galibiyet perspektifini iki ayrı maçta gerçek gemi hasarıyla görün. Aynı simülasyon penceresine denk getirilebilirse Draw deneyin. Sonuçtan sonra gelir, hasar, yerleştirme ve ateşleme durur. Campaign ödülü verilmez. Main Menu doğru döner. | Bekliyor |
+| 06B-10 | Yükleme ve aktif maç sırasında önce konuğu, sonraki maçta hostu kapatın. Kalan uç Multiplayer ekranında bağlantı mesajı görür. Yeni lobi açıp yeni maçta terrain, HP, altın, occupancy, binalar, mermiler ve sonuç başlangıcını kontrol edin. | Bekliyor |
+
+06-B otomatik doğrulamasında tek-host Steam ve ayrı yerel FishNet istemcisi geçti. İki hesaplı Steam 1v1 kabul satırları açık kalır.
+
+Host ve konuk loglarını aynı maç kimliğiyle saklayın. Her geçilen satıra iki gözlemci, tarih, sürüm ve kanıt ekleyin. Seviye 2 galibiyetiyle kilidi açılmış mevcut bir profil veya izole QA profili kullanın. Kalıcı Campaign kaydına test ilerlemesi yazmayın. [Görev 06-B teknik raporu](M2_Task06B_MultiplayerIntegration_Report.md)
+
+## Görev 07 · Bütünleşik doğrulama
+
+3 Aralık 2026 · EditMode 59/59 ve PlayMode 55/55 geçti. Tek-host gerçek Steam/FishySteamworks ve ayrı yerel FishNet istemcisi doğrulandı. Windows x64 Development çıktısı `Builds/WindowsGameplay_M2_Final/` altında hazır. Üretim akışındaki iki makineli Steam 1v1 çalıştırılmadı ve E1–E3/06B kabul satırları bekliyor.
+
+Host/guest ayrı adımlarını, log gereksinimlerini, build kimliğini ve Shield Tower için izole QA koşulunu kullanın. [Görev 07 final raporu](M2_Task07_IntegratedAcceptance_Report.md)

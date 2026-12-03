@@ -33,9 +33,9 @@ namespace PirateGame.UI
             copiedUntil = Time.unscaledTime + 2f;
         }
         public void Leave() { network.LeaveLobby(); notice = ""; }
-        public void Lost() { notice = "Lobby connection ended. Create or join another lobby."; }
+        public void Lost(string reason = null) { notice = reason ?? "Lobby connection ended. Create or join another lobby."; }
 
-        public void Render(ScreenView view)
+        public void Render(ScreenView view, bool validLoadout = true)
         {
             if (notice == "Lobby ID copied." && Time.unscaledTime >= copiedUntil) notice = "";
             var lobby = network.Lobby;
@@ -79,7 +79,7 @@ namespace PirateGame.UI
             view.Enable("copy", LobbyId != 0);
             view.Enable("hostMap", Host);
             view.Enable("startMatch", room.CanStart);
-            view.Enable("ready", network.Session.IsAuthenticated && room.View.Lobby == LobbyId && LobbyId != 0);
+            view.Enable("ready", validLoadout && network.Session.IsAuthenticated && room.View.Lobby == LobbyId && LobbyId != 0);
         }
 
         // The M0 technical panel and Unity Console retain the original native diagnostics.

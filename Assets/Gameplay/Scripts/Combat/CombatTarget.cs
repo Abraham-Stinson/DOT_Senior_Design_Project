@@ -1,4 +1,6 @@
 using UnityEngine;
+using TMPro;
+using PirateGame.Gameplay.Buildings;
 using PirateGame.Gameplay.Terrain;
 
 namespace PirateGame.Gameplay.Combat
@@ -9,6 +11,8 @@ namespace PirateGame.Gameplay.Combat
     {
         [Header("Target")]
         [SerializeField] private bool isShip;
+        [SerializeField] private bool allowInteraction = true;
+        public bool AllowsInteraction => allowInteraction;
         [SerializeField] private Vector2 hitboxSize = new(0.6f, 0.9f);
         [SerializeField] private Vector2 hitboxOffset = Vector2.zero;
 
@@ -22,7 +26,23 @@ namespace PirateGame.Gameplay.Combat
         private Sprite barSprite;
         private Transform barRoot;
         private SpriteRenderer barBackground;
-        private SpriteRenderer barFill;
+        [SerializeField, Min(0)] int criticalHealth = 5;
+        [SerializeField, Min(.1f)] float hitDisplaySeconds = 1.5f;
+        [SerializeField] BuildingUpgradeData criticalCannonData;
+        SpriteRenderer[] segments;
+        TextMeshPro healthLabel;
+        BuildingUpgrade upgrade;
+        BuildingConstruction construction;
+        WorldFeedback feedback;
+        int previousHealth, shownHealth, shownMaximum;
+        float revealUntil;
+        bool focused, docked;
+
+        internal void SetInteraction(bool active, bool isDocked)
+        {
+            focused = allowInteraction && active;
+            docked = isDocked;
+        }
 
         public bool IsShip => isShip;
         public CombatHealth Health { get; private set; }
@@ -40,11 +60,13 @@ namespace PirateGame.Gameplay.Combat
         private void Awake()
         {
             Health = GetComponent<CombatHealth>();
+            upgrade = GetComponent<BuildingUpgrade>();
+            construction = GetComponent<BuildingConstruction>();
         }
 
         private void OnEnable()
         {
-            if (!BattleSessionBootstrap.CanInitializeOffline(gameObject.scene)) return;
+            if (!BattleSessionBootstrap.CanInitializeGameplay(gameObject.scene)) return;
 
             // This child exists only on the actual runtime building,
             // not on the prefab preview carried by the zeppelin.
@@ -60,30 +82,47 @@ namespace PirateGame.Gameplay.Combat
                 Mathf.Max(0.01f, hitboxSize.x),
                 Mathf.Max(0.01f, hitboxSize.y));
             Hitbox.offset = hitboxOffset;
+            // Replicas keep trigger geometry for the read-only trajectory preview.
             Hitbox.enabled = !Health.IsDead;
 
+            previousHealth = Health.CurrentHealth;
             Health.HealthChanged += OnHealthChanged;
             Health.Died += OnDied;
 
-            if (showHealthBar && barRoot == null)
-                CreateBar();
+            if (showHealthBar && barRoot == null) CreateBar();
+            if (feedback == null) feedback = WorldFeedback.Create(transform, sortingOrder);
         }
 
         private void LateUpdate()
         {
-            if (barRoot == null) return;
-            barRoot.gameObject.SetActive(showHealthBar);
-            RefreshBar();
+            if (!Health || !feedback) return;
+            bool building = construction && !construction.Completed;
+            bool alive = !Health.IsDead;
+            bool visible = alive && (focused || building || Time.time < revealUntil);
+            if (barRoot) barRoot.gameObject.SetActive(showHealthBar && visible);
+            if (shownHealth != Health.CurrentHealth || shownMaximum != Health.MaxHealth)
+            {
+                previousHealth = Health.CurrentHealth;
+                RefreshBar();
+            }
+            int threshold = criticalCannonData ? criticalCannonData.GetStats(1)?.damage ?? criticalHealth : criticalHealth;
+            feedback.Present(focused && alive, docked, building,
+                alive && !building && Health.CurrentHealth < Health.MaxHealth && Health.CurrentHealth <= threshold,
+                revealUntil - Time.time > hitDisplaySeconds - .2f,
+                construction && Time.time < construction.FeedbackUntil);
         }
 
         private void OnHealthChanged(int current, int maximum)
         {
+            if (Hitbox && current == 0) Hitbox.enabled = false;
+            if (current < previousHealth) revealUntil = Time.time + hitDisplaySeconds;
+            previousHealth = current;
             RefreshBar();
         }
 
         private void OnDied(CombatHealth health)
         {
-            if (!BattleSessionBootstrap.CanSimulateOffline(gameObject.scene)) return;
+            if (!BattleSessionBootstrap.CanSimulateGameplay(gameObject.scene)) return;
             if (Hitbox != null) Hitbox.enabled = false;
             RefreshBar();
 
@@ -124,10 +163,19 @@ namespace PirateGame.Gameplay.Combat
             barRoot.localPosition = new Vector3(barOffset.x, barOffset.y, 0f);
 
             barBackground = CreateBarPart("Background", sortingOrder);
-            barBackground.color = new Color(0.25f, 0.10f, 0.10f, 1f);
+            barBackground.color = new Color(.62f, .41f, .20f, 1f);
 
-            barFill = CreateBarPart("Fill", sortingOrder + 1);
-            barFill.color = new Color(0.25f, 0.9f, 0.25f, 1f);
+            segments = new SpriteRenderer[6];
+            for (int i = 0; i < segments.Length; i++)
+                segments[i] = CreateBarPart("Health segment", sortingOrder + 1);
+            var label = new GameObject("Health and rank");
+            label.transform.SetParent(barRoot, false);
+            healthLabel = label.AddComponent<TextMeshPro>();
+            healthLabel.fontSize = 1.65f;
+            healthLabel.alignment = TextAlignmentOptions.Center;
+            healthLabel.rectTransform.sizeDelta = new(2f, .25f);
+            healthLabel.transform.localPosition = new(0f, .17f, 0f);
+            healthLabel.GetComponent<MeshRenderer>().sortingOrder = sortingOrder + 2;
             RefreshBar();
         }
 
@@ -144,19 +192,24 @@ namespace PirateGame.Gameplay.Combat
         private void RefreshBar()
         {
             if (barRoot == null || Health == null) return;
+            shownHealth = Health.CurrentHealth;
+            shownMaximum = Health.MaxHealth;
             barRoot.localPosition = new Vector3(barOffset.x, barOffset.y, 0f);
 
-            float ratio = Mathf.Clamp01(Health.HealthNormalized);
-            float width = Mathf.Max(0.01f, barWidth);
-            float height = Mathf.Max(0.01f, barHeight);
-            float fillWidth = Mathf.Max(0f, width - 0.02f) * ratio;
-
-            barBackground.transform.localScale = new Vector3(width, height, 1f);
-            barFill.transform.localScale =
-                new Vector3(fillWidth, Mathf.Max(0.001f, height - 0.02f), 1f);
-            barFill.transform.localPosition =
-                new Vector3((-width + 0.02f + fillWidth) * 0.5f, 0f, 0f);
-            barFill.enabled = ratio > 0f;
+            float width = Mathf.Max(.1f, barWidth);
+            float height = Mathf.Max(.06f, barHeight);
+            barBackground.transform.localScale = new(width, height, 1);
+            float step = (width - .02f) / segments.Length;
+            for (int i = 0; i < segments.Length; i++)
+            {
+                var segment = segments[i];
+                segment.transform.localScale = new(step * .87f, height * .72f, 1);
+                segment.transform.localPosition = new(-width * .5f + .01f + step * (i + .5f), 0, 0);
+                float amount = Mathf.Clamp01(Health.HealthNormalized * segments.Length - i);
+                segment.color = Color.Lerp(new(.39f,.17f,.18f), new(.53f,.84f,.48f), amount);
+            }
+            string rank = upgrade && upgrade.CurrentLevel > 1 ? (upgrade.CurrentLevel == 3 ? "<color=#F8CF86>^^</color>  " : "<color=#F8CF86>^</color>  ") : "";
+            healthLabel.text = $"{rank}{Health.CurrentHealth}/{Health.MaxHealth}";
         }
 
         private void OnDisable()
@@ -167,6 +220,7 @@ namespace PirateGame.Gameplay.Combat
                 Health.Died -= OnDied;
             }
             if (Hitbox != null) Hitbox.enabled = false;
+            focused = false;
             if (barRoot != null) barRoot.gameObject.SetActive(false);
         }
 

@@ -16,9 +16,10 @@ namespace PirateGame.Gameplay
         public GameObject menuScreens;
         public BattleLaunchContext Context { get; private set; }
         public bool Busy => Context != null;
-        public bool IsActive => Busy && !exiting && SceneManager.GetSceneByName(Context.MapId).isLoaded
+        public bool IsActive => Busy && !exiting && !leaveRequested && SceneManager.GetSceneByName(Context.MapId).isLoaded
             && (Context.Mode != BattleMode.OnlinePvP || onlineActive);
         public bool IsAuthority => IsActive && (Context.Mode != BattleMode.OnlinePvP || network.Session.IsServer);
+        public string OnlineExitNotice { get; private set; }
         public BattleMatchResult? Result { get; private set; }
         public event Action<BattleMatchResult> MatchFinished;
         public event Action Returned;
@@ -47,7 +48,15 @@ namespace PirateGame.Gameplay
 
         internal void PublishResult(BattleMatchResult result)
         {
-            if (!IsAuthority || Result.HasValue || Context.Mode == BattleMode.OnlinePvP) return;
+            if (!IsAuthority || Result.HasValue) return;
+            Result = result;
+            ShowResult(result);
+        }
+
+        internal void AcceptOnlineResult(MatchWinner winner)
+        {
+            if (!IsActive || Context.Mode != BattleMode.OnlinePvP || network.Session.IsServer || Result.HasValue) return;
+            var result = new BattleMatchResult(winner, Context.Mode, Context.LocalTeam, 0, false);
             Result = result;
             ShowResult(result);
         }
@@ -126,6 +135,7 @@ namespace PirateGame.Gameplay
         void Begin(BattleLaunchContext context)
         {
             Context = context;
+            OnlineExitNotice = null;
             Result = null;
             loadDeadline = Time.unscaledTime + 50;
             menuScreens.SetActive(false);
@@ -135,11 +145,19 @@ namespace PirateGame.Gameplay
         {
             if (!Busy || exiting) return;
             bool online = Context.Mode == BattleMode.OnlinePvP;
-            if (leaveRequested || online && (!network.Session.IsAuthenticated || network.Lobby?.LobbyId != Context.LobbyId)
-                || Time.unscaledTime > loadDeadline && !SceneManager.GetSceneByName(Context.MapId).isLoaded)
-                Leave();
+            if (online && (!network.Session.IsAuthenticated || network.Lobby?.LobbyId != Context.LobbyId))
+                RequestLeave("The Steam battle connection was lost. Create or join another lobby.");
+            if (Time.unscaledTime > loadDeadline && !SceneManager.GetSceneByName(Context.MapId).isLoaded)
+                RequestLeave(online ? "The battle scene did not load. Create or join another lobby." : null);
+            if (leaveRequested) Leave();
         }
-        public void RequestLeave() { if (Busy) leaveRequested = true; }
+
+        public void RequestLeave(string notice = null)
+        {
+            if (!Busy || exiting) return;
+            OnlineExitNotice ??= notice;
+            leaveRequested = true;
+        }
         public void Leave()
         {
             if (Busy && !exiting) StartCoroutine(Close());

@@ -33,24 +33,35 @@ namespace PirateGame.Gameplay
         int resumedFrame = -1;
 
         bool IsBound => !IsOnline && (standalone || (launch && launch.Context == context && context != null));
+        public OnlineBattle Online { get; private set; }
+        internal bool HostsOnline => IsOnline && launch && launch.network.Session.IsServer;
+        internal static bool IsReplica(Scene scene) => fields.TryGetValue(scene.handle,out var field) &&
+            field.IsOnline && !field.HostsOnline;
+        internal static bool IsOnlineScene(Scene scene) => fields.TryGetValue(scene.handle,out var field) && field.IsOnline;
+        internal static OnlineBattle OnlineFor(Scene scene) => fields.TryGetValue(scene.handle,out var field) ? field.Online : null;
+
         bool IsRunning => IsBound && !paused && resumedFrame != Time.frameCount && !BattleMatch.IsStopped(gameObject.scene) &&
             (standalone || launch.IsActive);
 
-        internal static bool CanInitializeOffline(Scene scene) =>
-            fields.TryGetValue(scene.handle,out var field) && field.IsBound;
+        internal static bool IsOfflineMatch(Scene scene) =>
+            fields.TryGetValue(scene.handle, out var field) && field.IsBound && !field.standalone;
 
-        internal static bool CanSimulateOffline(Scene scene) =>
-            fields.TryGetValue(scene.handle,out var field) && field.IsRunning;
+        internal static bool CanInitializeGameplay(Scene scene) =>
+            fields.TryGetValue(scene.handle,out var field) && (field.IsBound || field.IsOnline && field.context != null);
+
+        internal static bool CanSimulateGameplay(Scene scene) =>
+            fields.TryGetValue(scene.handle,out var field) && (field.IsRunning || field.Online && field.Online.Simulating);
 
         internal static bool CanControl(Scene scene,TerritoryOwner owner) =>
-            fields.TryGetValue(scene.handle,out var field) && field.IsRunning && field.HumanSeat(owner);
+            fields.TryGetValue(scene.handle,out var field) && (field.IsRunning && field.HumanSeat(owner) ||
+                field.Online && field.Online.Simulating && field.Online.HasSeat(owner));
 
         // Existing online terrain journals and authoritative building support have their own guards.
         internal static bool AllowsSharedSimulation(Scene scene) =>
             !fields.TryGetValue(scene.handle,out var field) || field.IsOnline || field.IsRunning;
 
         internal static bool AllowsLocalMutation(Scene scene) =>
-            !fields.TryGetValue(scene.handle,out var field) || field.IsRunning;
+            !fields.TryGetValue(scene.handle,out var field) || field.IsRunning || field.Online && field.Online.Simulating;
 
         bool HumanSeat(TerritoryOwner owner) =>
             (owner == TerritoryOwner.Blue || owner == TerritoryOwner.Red) &&
@@ -80,7 +91,7 @@ namespace PirateGame.Gameplay
             if (context != null) gameMode = context.Mode;
             fields.Add(gameObject.scene.handle,this);
 
-            if (context != null && !IsOnline)
+            if (context != null)
                 foreach (var root in gameObject.scene.GetRootGameObjects())
                     foreach (var placement in root.GetComponentsInChildren<BuildingPlacementController>(true))
                         placement.BindLoadout(context);
@@ -98,7 +109,12 @@ namespace PirateGame.Gameplay
         {
             // Enumerate the online terrain after Unity has finished activating the scene roots.
             if (IsOnline && context != null)
-                gameObject.AddComponent<Terrain.TerrainSync>().Bind(launch);
+            {
+                var journal = gameObject.AddComponent<Terrain.TerrainSync>();
+                journal.Bind(launch);
+                Online = gameObject.AddComponent<OnlineBattle>();
+                Online.Bind(launch,journal);
+            }
         }
 
         void OnDestroy() => fields.Remove(gameObject.scene.handle);

@@ -286,11 +286,11 @@ MonoBehaviour:
   showTerritory: 1
   showGrid: 0
   markerSize: 0.22
-  territorySortingOrder: 10
+  territorySortingOrder: -12
   gridSortingOrder: 11
   blueColor: {r: 0.15, g: 0.55, b: 1, a: 1}
   redColor: {r: 1, g: 0.25, b: 0.3, a: 1}
-  refreshInterval: 0.15
+  refreshInterval: 0.07
 --- !u!114 &67821103
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -606,30 +606,36 @@ MonoBehaviour:
     placementMode: 0
     halfSize: {x: 0.28, y: 0.28}
     territoryRadius: 2.25
+    constructionSeconds: 1.5
   - buildingName: Mining Camp
     prefab: {fileID: 1517663027772515428, guid: 744ad35218e63424788479a808caabfd, type: 3}
     cost: 15
     placementMode: 2
     halfSize: {x: 0.4, y: 0.3}
     territoryRadius: 0
+    constructionSeconds: 1.5
   - buildingName: Cannon Tower
     prefab: {fileID: 2878191106000213506, guid: f489d927c5d3d0c4ea77a739b43ea175, type: 3}
     cost: 45
     placementMode: 1
     halfSize: {x: 0.3, y: 0.45}
     territoryRadius: 0
+    constructionSeconds: 1.5
   - buildingName: Shield Tower
     prefab: {fileID: 6666405800120574833, guid: 87c501e219c0dbd4f87807d2db9e2a1a, type: 3}
     cost: 45
     placementMode: 1
     halfSize: {x: 0.3, y: 0.45}
     territoryRadius: 0
+    constructionSeconds: 1.5
   - buildingName: Empty
     prefab: {fileID: 0}
     cost: 0
     placementMode: 0
     halfSize: {x: 0.3, y: 0.3}
     territoryRadius: 0
+    constructionSeconds: 1.5
+  cardCatalog: {fileID: 11400000, guid: b320bb3a42314a03bca323c6201420f5, type: 2}
   normalBuildingTerritoryRadius: 1.5
   purchaseDistance: 2.3
   carryScale: 0.45
@@ -1422,30 +1428,36 @@ MonoBehaviour:
     placementMode: 0
     halfSize: {x: 0.28, y: 0.28}
     territoryRadius: 2.25
+    constructionSeconds: 1.5
   - buildingName: Mining Camp
     prefab: {fileID: 1517663027772515428, guid: 744ad35218e63424788479a808caabfd, type: 3}
     cost: 15
     placementMode: 2
     halfSize: {x: 0.4, y: 0.3}
     territoryRadius: 0
+    constructionSeconds: 1.5
   - buildingName: Cannon Tower
     prefab: {fileID: 2878191106000213506, guid: f489d927c5d3d0c4ea77a739b43ea175, type: 3}
     cost: 45
     placementMode: 1
     halfSize: {x: 0.3, y: 0.45}
     territoryRadius: 0
+    constructionSeconds: 1.5
   - buildingName: Shield Tower
     prefab: {fileID: 6666405800120574833, guid: 87c501e219c0dbd4f87807d2db9e2a1a, type: 3}
     cost: 45
     placementMode: 1
     halfSize: {x: 0.3, y: 0.45}
     territoryRadius: 0
+    constructionSeconds: 1.5
   - buildingName: Empty
     prefab: {fileID: 0}
     cost: 0
     placementMode: 0
     halfSize: {x: 0.3, y: 0.3}
     territoryRadius: 0
+    constructionSeconds: 1.5
+  cardCatalog: {fileID: 11400000, guid: b320bb3a42314a03bca323c6201420f5, type: 2}
   normalBuildingTerritoryRadius: 1.5
   purchaseDistance: 2.3
   carryScale: 0.45
@@ -1972,6 +1984,7 @@ GameObject:
   - component: {fileID: 1335849728}
   - component: {fileID: 1335849727}
   - component: {fileID: 1335849726}
+  - component: {fileID: 1335849730}
   m_Layer: 0
   m_Name: Battle Canvas
   m_TagString: Untagged
@@ -2016,6 +2029,25 @@ MonoBehaviour:
   resume: {fileID: 1885789796}
   leave: {fileID: 277054895}
   pausePanel: {fileID: 1128081883}
+  presentation: {fileID: 1335849730}
+--- !u!114 &1335849730
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1335849724}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e83303c284746814cb02d313e596e6f9, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.BattlePresentation
+  gold: {r: 0.99, g: 0.78, b: 0.36, a: 1}
+  blue: {r: 0.36, g: 0.78, b: 0.94, a: 1}
+  red: {r: 1, g: 0.51, b: 0.52, a: 1}
+  shopSize: {x: 382, y: 134}
+  purse: {fileID: 21300000, guid: 19259cdf159b440796a0f1cf5b8219fb, type: 3}
+  incomeCoin: {fileID: 21300000, guid: db7c266ac8e540d8917e01f034e48b05, type: 3}
 --- !u!114 &1335849727
 MonoBehaviour:
   m_ObjectHideFlags: 0

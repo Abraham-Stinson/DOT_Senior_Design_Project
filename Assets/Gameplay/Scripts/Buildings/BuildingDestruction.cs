@@ -5,7 +5,7 @@ namespace PirateGame.Gameplay.Terrain
     public enum DestructionReason : byte
     {
         None, DifferentTerrain, DifferentTerrainComponent, DifferentSurfaceLayer,
-        SourceTerrainLost, WorldKillBoundary, DevelopmentTest, HealthDepleted
+        SourceTerrainLost, WorldKillBoundary, DevelopmentTest, HealthDepleted, Sold
     }
 
     public readonly struct BuildingDestruction

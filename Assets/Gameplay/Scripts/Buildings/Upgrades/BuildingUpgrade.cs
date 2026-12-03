@@ -19,6 +19,8 @@ namespace PirateGame.Gameplay.Buildings
 
         public event Action<int, int> LevelChanged;
 
+        public BuildingUpgradeData Data => upgradeData;
+
         public int CurrentLevel => currentLevel;
 
         public int MaxLevel =>
@@ -44,12 +46,18 @@ namespace PirateGame.Gameplay.Buildings
                 ? NextStats.upgradeCost
                 : 0;
 
+        internal void PresentReplica(int level)
+        {
+            currentLevel = Mathf.Clamp(level,1,MaxLevel);
+        }
+
         public bool TryUpgrade(
             TerritoryOwner playerOwner,
             GoldEconomy economy)
         {
+            if (TryGetComponent<PirateGame.Gameplay.Combat.CombatTarget>(out var target) && !target.AllowsInteraction) return false;
             if (!BattleSessionBootstrap.CanControl(gameObject.scene,playerOwner) || !isActiveAndEnabled ||
-                economy == null ||
+                !BuildingConstruction.IsComplete(this) || economy == null ||
                 economy.gameObject.scene != gameObject.scene ||
                 upgradeData == null ||
                 IsMaxLevel)

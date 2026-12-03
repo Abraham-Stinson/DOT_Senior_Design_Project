@@ -1,3 +1,5 @@
+using PirateGame.Gameplay.Territory;
+using System.Linq;
 #if UNITY_EDITOR
 using PirateGame.Gameplay;
 using System;
@@ -124,13 +126,17 @@ namespace PirateGame.UI.Tests
             Click("continue");PageIs(Page.Local);Assert.IsFalse(ui.SecondJoined);
             Click("joinSecond");Assert.IsTrue(ui.SecondJoined);
             Assert.IsFalse(ui.View.Item("p0slot0").GetComponent<Button>().IsInteractable());LabelIs("p0slot0name","Balloon");
+            yield return KeyDown(Key.X); yield return Release();
             Click("p0slot1");LabelIs("p0slot1name","");LabelIs("p1slot1name","Mine");
             Assert.IsFalse(ui.View.Item("p0choice2").GetComponent<Button>().IsInteractable());ui.Inspect(Command.Choice,3);LabelIs("p0slot1name","");LabelIs("p0rule","Win campaign level 2");
             Click("p0choice0");Assert.IsFalse(ui.View.Item("p0choice0").GetComponent<Button>().IsInteractable());LabelIs("p0slot1name","Mine");LabelIs("p0slot3name","");
             yield return KeyDown(Key.Z);Assert.IsFalse(ui.View.Item("panels").activeInHierarchy);
             yield return Release();yield return null;Assert.IsTrue(ui.View.Item("panels").activeInHierarchy);
             Click("peek");Assert.IsTrue(ui.MapVisible);Click("peek");Assert.IsFalse(ui.MapVisible);
-            Click("p0slot1"); Click("localFight");
+            Click("localFight");
+            Assert.IsTrue(ui.IsArmyReady(0));
+            Assert.IsFalse(ui.launch.Busy);
+            yield return KeyDown(Key.Enter); yield return Release();
             yield return Field(BattleMode.LocalPvP);
             var field = Object.FindFirstObjectByType<BattleSessionBootstrap>();
             Vector3 blue = field.BluePosition, red = field.RedPosition;
@@ -145,7 +151,7 @@ namespace PirateGame.UI.Tests
             yield return Release(); yield return new WaitForFixedUpdate();
             Assert.Less(field.RedPosition.x,red.x);
             Assert.That(field.BluePosition.x,Is.EqualTo(blue.x).Within(.01f));
-            Assert.AreEqual(-1,BattleCards.Card(ui.launch.Context.BlueLoadout,1));
+            Assert.AreEqual(1,BattleCards.Card(ui.launch.Context.BlueLoadout,1));
             Assert.AreEqual(1,BattleCards.Card(ui.launch.Context.RedLoadout,1));
             var terrain = Object.FindFirstObjectByType<PirateGame.Gameplay.Terrain.DestructibleTerrain>();
             int id = terrain.TerrainId;
@@ -361,6 +367,27 @@ namespace PirateGame.UI.Tests
             finally { manager.ClientManager.UnregisterBroadcast<PirateGame.Gameplay.Terrain.BuildingSnapshot>(Observe); }
             Assert.AreEqual(1,building.GetComponents<PirateGame.Gameplay.Terrain.BuildingSupport>().Length);
             Assert.IsFalse(ui.launch.IsActive);
+            var field = Object.FindFirstObjectByType<BattleSessionBootstrap>();
+            Assert.IsNotNull(field.Online);
+            Assert.IsFalse(field.Online.Simulating);
+            float timeScale = Time.timeScale;
+            yield return KeyDown(Key.Escape);
+            Assert.IsTrue(field.Online.LocalMenuOpen);
+            Assert.AreEqual(timeScale, Time.timeScale);
+            yield return Release();
+            yield return KeyDown(Key.Escape);
+            Assert.IsFalse(field.Online.LocalMenuOpen);
+            yield return Release();
+            var health = Object.FindObjectsByType<PirateGame.Gameplay.Combat.CombatTarget>(FindObjectsSortMode.None)
+                .First(target => target.IsShip).Health;
+            int hitPoints = health.CurrentHealth;
+            Assert.IsFalse(health.ApplyDamage(1));
+            Assert.AreEqual(hitPoints, health.CurrentHealth);
+            var gold = Object.FindFirstObjectByType<PirateGame.Gameplay.Economy.GoldEconomy>();
+            int balance = gold.GetGold(TerritoryOwner.Blue);
+            Assert.IsFalse(gold.TrySpendGold(TerritoryOwner.Blue, 20));
+            manager.ClientManager.Broadcast(new BattleInputAction { Match = fixture.MatchId, Sequence = 1, Button = 1 });
+            manager.ClientManager.Broadcast(new BattleInputAction { Match = "old-match", Sequence = 1, Button = 1 });
             var ground = Object.FindFirstObjectByType<PirateGame.Gameplay.Terrain.DestructibleTerrain>();
             var checksum = ground.Mask.Checksum();
             Assert.Zero(ground.ApplyDestruction(200,100,12));
@@ -369,6 +396,7 @@ namespace PirateGame.UI.Tests
             });
             yield return new WaitForSecondsRealtime(.2f);
             Assert.AreEqual(checksum,ground.Mask.Checksum());
+            Assert.AreEqual(balance, gold.GetGold(TerritoryOwner.Blue));
             ui.launch.Leave();
             until = Time.realtimeSinceStartup + 30;
             while (ui.launch.Busy && Time.realtimeSinceStartup < until) yield return null;

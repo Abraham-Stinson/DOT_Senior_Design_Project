@@ -1,0 +1,435 @@
+using System;
+using System.Globalization;
+using PirateGame.UI;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using PirateGame.Gameplay.Buildings;
+using PirateGame.Gameplay.Combat;
+using PirateGame.Gameplay.Economy;
+using PirateGame.Gameplay.Territory;
+
+namespace PirateGame.Gameplay
+{
+    // Uses the existing Battle Canvas and its reference resolution.
+    public sealed class BattlePresentation : MonoBehaviour
+    {
+        [SerializeField] GameplayPresentationTheme theme;
+        [SerializeField, Min(0)] float cueClearance = 13;
+        [SerializeField] Color gold = new(.99f, .78f, .36f);
+        [SerializeField] Color blue = new(.36f, .78f, .94f);
+        [SerializeField] Color red = new(1f, .51f, .52f);
+        [SerializeField] Vector2 shopSize = new(382, 134);
+        [SerializeField] Sprite purse, incomeCoin;
+        RectTransform area;
+        Camera fieldCamera;
+        GoldEconomy economy;
+        readonly Seat[] seats = new Seat[2];
+        readonly Coin[] coins = new Coin[12];
+        [SerializeField, Min(.1f)] float coinSeconds = .58f;
+        internal readonly struct EconomyReading
+        {
+            public readonly TerritoryOwner Team;
+            public readonly int Gold;
+            public readonly float PerMinute;
+            public EconomyReading(TerritoryOwner team, int gold, float perMinute)
+            { Team = team; Gold = gold; PerMinute = perMinute; }
+        }
+
+        sealed class Seat
+        {
+            public ZeppelinTowerController Input;
+            public CombatTarget PreviousTarget;
+            public TerritoryOwner Team;
+            public RectTransform Wallet, Purse, Shop, Context;
+            public TMP_Text Balance, Income, Gain, Caption;
+            public readonly CueRow[] Rows = new CueRow[3];
+            public Rect Obstacle;
+            public Image Bar;
+            public readonly Image[] Icons = new Image[5], Tiles = new Image[5];
+            public readonly TMP_Text[] Prices = new TMP_Text[5];
+            public float GainUntil, NextIncome;
+            public int PreviousGold = -1, LastSelection = -1;
+        }
+
+        sealed class CueRow
+        {
+            public Image Plate, Keycap;
+            public TMP_Text Key, Action;
+            public ZeppelinTowerController.CommandHint Previous;
+            public float Width;
+        }
+
+        sealed class Coin
+        {
+            public RectTransform Rect;
+            public Vector2 From;
+            public Seat Seat;
+            public int Amount;
+            public float Start;
+        }
+
+        internal void Bind(BattleLaunchContext context, Transform canvas)
+        {
+            var root = new GameObject("Gameplay presentation", typeof(RectTransform));
+            area = root.GetComponent<RectTransform>();
+            area.SetParent(canvas, false);
+            area.anchorMin = Vector2.zero;
+            area.anchorMax = Vector2.one;
+            area.offsetMin = area.offsetMax = Vector2.zero;
+            if (!theme) theme = GameplayPresentationTheme.Shared;
+            fieldCamera = Camera.main;
+            economy = FindFirstObjectByType<GoldEconomy>();
+            foreach (var input in FindObjectsByType<ZeppelinTowerController>(FindObjectsSortMode.None))
+            {
+                var team = input.Placement.Owner;
+                if (input.gameObject.scene != gameObject.scene ||
+                    context.Mode != BattleMode.LocalPvP && context.LocalTeam != team) continue;
+                int index = context.Mode == BattleMode.LocalPvP && team == TerritoryOwner.Red ? 1 : 0;
+                seats[index] = CreateSeat(input, team, index == 1);
+            }
+            for (int i = 0; i < coins.Length; i++)
+            {
+                var icon = Image("Income coin", area, new(21, 21), Vector2.zero, incomeCoin ? Color.white : gold);
+                icon.sprite = incomeCoin;
+                icon.gameObject.SetActive(false);
+                coins[i] = new Coin { Rect = icon.rectTransform };
+            }
+            if (economy) economy.MinePaid += AnimateIncome;
+        }
+
+        internal void SetPaused(bool paused)
+        {
+            if (area) area.gameObject.SetActive(!paused);
+            if (paused)
+                foreach (var seat in seats)
+                    if (seat?.PreviousTarget) seat.PreviousTarget.SetInteraction(false, false);
+        }
+
+        Seat CreateSeat(ZeppelinTowerController input, TerritoryOwner team, bool right)
+        {
+            Color accent = team == TerritoryOwner.Blue ? blue : red;
+            var wallet = Skin("Wallet", area, new(151, 62), Vector2.zero, theme.panel).rectTransform;
+            wallet.anchorMin = wallet.anchorMax = new Vector2(right ? 1 : 0, 1);
+            wallet.pivot = new Vector2(right ? 1 : 0, 1);
+            wallet.anchoredPosition = new(right ? -22 : 22, -20);
+            Image("Team stripe", wallet, new(4, 28), new(65, 0), accent);
+            var icon = Image("Gold purse", wallet, new(44, 44), new(-45, 2), Color.white);
+            icon.sprite = purse;
+            if (purse == null)
+            {
+                icon.enabled = false;
+                var fallback = Label("Gold", wallet, 22, new(38, 38), new(-45, 2));
+                fallback.text = "G";
+                fallback.color = gold;
+            }
+
+            var seat = new Seat
+            {
+                Input = input, Team = team, Wallet = wallet, Purse = icon.rectTransform,
+                Balance = Label("Balance", wallet, 29, new(80, 32), new(29, 10)),
+                Income = Label("Income per minute", wallet, 17, new(92, 23), new(25, -15)),
+                Gain = Label("Income feedback", wallet, 19, new(90, 26), new(8, -46)),
+                Shop = Skin("Ship shop", area, shopSize, Vector2.zero, theme.panel).rectTransform,
+                Context = Rect("Interaction", area, Vector2.zero, Vector2.zero)
+            };
+            seat.Income.color = accent;
+            seat.Gain.color = gold;
+            seat.Caption = Label("Selected card", seat.Shop, 21, new(340, 25), new(0, 50));
+            for (int i = 0; i < seat.Rows.Length; i++) seat.Rows[i] = MakeCue(seat.Context);
+            seat.Bar = Image("Sale progress", seat.Context, Vector2.zero, Vector2.zero, theme.brass);
+            var buy = MakeCue(seat.Shop);
+            PresentCue(buy, new(input.StandardKeys ? "SPACE" : "ENTER", "BUY", -1, true));
+            buy.Plate.rectTransform.anchoredPosition = new(-77,-54);
+            var leave = MakeCue(seat.Shop);
+            PresentCue(leave, new(input.StandardKeys ? "X" : "BACKSPACE", "LEAVE", -1, true));
+            leave.Plate.rectTransform.anchoredPosition = new(77,-54);
+            foreach (var item in new[] {buy,leave}) item.Plate.rectTransform.localScale = Vector3.one * .8f;
+            for (int i = 0; i < 5; i++)
+            {
+                float x = (i - 2) * 68;
+                seat.Tiles[i] = Skin("Card slot", seat.Shop, new(62, 70), new(x, 0), theme.parchment);
+                seat.Icons[i] = Image("Card icon", seat.Tiles[i].rectTransform, new(39, 42), new(0, 8), Color.white);
+                seat.Icons[i].preserveAspect = true;
+                seat.Prices[i] = Label("Price", seat.Tiles[i].rectTransform, 18, new(58, 20), new(0, -21));
+                var slot = input.Placement.GetSlot(i);
+                seat.Icons[i].sprite = slot?.icon;
+                if (slot?.placementMode == BuildingPlacementController.PlacementMode.Floating)
+                    seat.Icons[i].color = accent;
+                seat.Icons[i].enabled = seat.Icons[i].sprite != null;
+            }
+            seat.Gain.gameObject.SetActive(false);
+            seat.Shop.gameObject.SetActive(false);
+            seat.Context.gameObject.SetActive(false);
+            return seat;
+        }
+
+        void LateUpdate()
+        {
+            if (!area || !economy || !area.gameObject.activeSelf) return;
+            foreach (var seat in seats) if (seat != null) Present(seat);
+            ResolveOverlap();
+            foreach (var coin in coins) if (coin.Seat != null) MoveCoin(coin);
+        }
+
+        void Present(Seat seat)
+        {
+            int balance = economy.GetGold(seat.Team);
+            if (balance != seat.PreviousGold)
+            {
+                seat.Balance.SetText("{0}", balance);
+                seat.PreviousGold = balance;
+                for (int i = 0; i < 5; i++)
+                {
+                    var card = seat.Input.Placement.GetSlot(i);
+                    seat.Prices[i].text = card?.prefab ? card.cost + " G" : "—";
+                    seat.Prices[i].color = card?.cost > balance ? theme.unavailable : theme.ink;
+                }
+            }
+            if (Time.unscaledTime >= seat.NextIncome)
+            {
+                seat.NextIncome = Time.unscaledTime + .2f;
+                var reading = new EconomyReading(seat.Team, balance, economy.IncomePerMinute(seat.Team));
+                seat.Income.text = "+" + reading.PerMinute.ToString("0.#", CultureInfo.InvariantCulture) + "/min";
+            }
+            bool gain = Time.unscaledTime < seat.GainUntil;
+            seat.Gain.gameObject.SetActive(gain);
+            seat.Wallet.localScale = Vector3.one * (gain ? 1 + .07f * Mathf.Sin((seat.GainUntil - Time.unscaledTime) * 5f) : 1);
+
+            var focus = seat.Input.Focus;
+            CombatTarget target = focus ? focus.GetComponent<CombatTarget>() : null;
+            if (seat.PreviousTarget && seat.PreviousTarget != target) seat.PreviousTarget.SetInteraction(false, false);
+            if (target) target.SetInteraction(true, seat.Input.LargeHighlight);
+            seat.PreviousTarget = target;
+            var placement = seat.Input.Placement;
+            bool shop = placement.ShopOpen && seat.Input.Focus && fieldCamera;
+            bool prompt = !shop && seat.Input.Focus && fieldCamera && seat.Input.HintCount > 0;
+            seat.Shop.gameObject.SetActive(shop);
+            seat.Context.gameObject.SetActive(prompt);
+            if (shop)
+            {
+                int selected = placement.SelectedSlot;
+                if (selected != seat.LastSelection)
+                {
+                    seat.LastSelection = selected;
+                    seat.Caption.text = placement.SelectedCard?.buildingName ?? "Empty slot";
+                }
+                seat.Caption.color = placement.CanBuy ? theme.lightInk : new Color(1f,.63f,.53f);
+                for (int i = 0; i < 5; i++)
+                {
+                    float scale = i == selected ? 1.08f : .94f;
+                    var tile = seat.Tiles[i];
+                    tile.rectTransform.localScale = Vector3.Lerp(tile.rectTransform.localScale, Vector3.one * scale, .2f);
+                    tile.color = i == selected ? Color.white : new(.71f,.66f,.60f);
+                    tile.sprite = i == selected ? theme.keycap : theme.parchment;
+                }
+                Place(seat.Shop, seat.Input.Focus.position, 108);
+            }
+            if (prompt)
+            {
+                LayoutCues(seat);
+                var bounds = placement.IsCarrying ? placement.CarryBounds() :
+                    new Bounds(focus.position + Vector3.up * .12f,
+                        focus == placement.Ship ? new Vector3(2.85f,.84f,0) : new Vector3(.9f,1.35f,0));
+                Vector2 lower = Project(bounds.min);
+                Vector2 upper = Project(bounds.max);
+                seat.Obstacle = RectFrom(lower,upper);
+                PlaceCues(seat, default);
+            }
+        }
+
+        CueRow MakeCue(Transform parent)
+        {
+            var plate = Skin("Command",parent,Vector2.zero,Vector2.zero,theme.parchment);
+            var cap = Skin("Keycap",plate.transform,Vector2.zero,Vector2.zero,theme.keycap);
+            var key = Label("Key",cap.transform,theme.labelFontSize-1,Vector2.zero,Vector2.zero);
+            var action = Label("Action",plate.transform,theme.labelFontSize,Vector2.zero,Vector2.zero);
+            key.color = action.color = theme.ink;
+            key.fontStyle = action.fontStyle = FontStyles.Bold;
+            return new CueRow { Plate=plate, Keycap=cap, Key=key, Action=action };
+        }
+
+        float PresentCue(CueRow row, ZeppelinTowerController.CommandHint hint)
+        {
+            if (row.Previous.Key == hint.Key && row.Previous.Action == hint.Action &&
+                row.Previous.Cost == hint.Cost && row.Previous.Available == hint.Available) return row.Width;
+            row.Previous = hint;
+            row.Key.text = hint.Key;
+            row.Action.text = hint.Cost >= 0 ? $"{hint.Action}  {hint.Cost} G" : hint.Action;
+            row.Action.color = hint.Available ? theme.ink : theme.unavailable;
+            float keyWidth = Mathf.Max(32, Mathf.Ceil(row.Key.GetPreferredValues().x) + theme.labelPadding);
+            float actionWidth = Mathf.Ceil(row.Action.GetPreferredValues().x) + theme.labelPadding * 2;
+            float height = theme.commandHeight;
+            row.Width = Mathf.Max(theme.commandMinWidth,keyWidth + actionWidth + 9);
+            row.Plate.rectTransform.sizeDelta = new(row.Width,height);
+            row.Keycap.rectTransform.sizeDelta = new(keyWidth,height-6);
+            row.Keycap.rectTransform.anchoredPosition = new(-row.Width/2+keyWidth/2+4,0);
+            row.Key.rectTransform.sizeDelta = row.Keycap.rectTransform.sizeDelta;
+            row.Action.rectTransform.sizeDelta = new(row.Width-keyWidth-8,height);
+            row.Action.rectTransform.anchoredPosition = new(keyWidth/2+2,0);
+            return row.Width;
+        }
+
+        void LayoutCues(Seat seat)
+        {
+            float width=0;
+            int count=seat.Input.HintCount;
+            bool selling=seat.Input.SellProgress>0;
+            float rowHeight=theme.commandHeight+theme.commandGap;
+            float height=count*rowHeight-theme.commandGap+(selling?7:0);
+            for (int i=0; i<seat.Rows.Length; i++)
+            {
+                var row=seat.Rows[i];
+                row.Plate.gameObject.SetActive(i<count);
+                if (i>=count) continue;
+                width=Mathf.Max(width,PresentCue(row,seat.Input.HintAt(i)));
+                row.Plate.rectTransform.anchoredPosition=new(0,height*.5f-theme.commandHeight*.5f-i*rowHeight);
+            }
+            seat.Context.sizeDelta=new(width,height);
+            seat.Bar.enabled=selling;
+            seat.Bar.rectTransform.sizeDelta=new(width*seat.Input.SellProgress,4);
+            seat.Bar.rectTransform.anchoredPosition=new(-width*(1-seat.Input.SellProgress)*.5f,-height*.5f+2);
+        }
+
+        static Rect RectFrom(Vector2 min, Vector2 max) => UnityEngine.Rect.MinMaxRect(min.x,min.y,max.x,max.y);
+
+        void PlaceCues(Seat seat, Rect reserved)
+        {
+            Rect blocked=seat.Obstacle;
+            var size=seat.Context.sizeDelta;
+            Vector2 half=size*.5f;
+            Vector2 center=blocked.center;
+            float sign=center.x>0?-1:1;
+            float right=blocked.xMax+half.x+cueClearance, left=blocked.xMin-half.x-cueClearance;
+            float above=blocked.yMax+half.y+cueClearance, below=blocked.yMin-half.y-cueClearance;
+            if (TryCuePosition(seat,new(sign>0?right:left,center.y),reserved) ||
+                TryCuePosition(seat,new(sign>0?left:right,center.y),reserved) ||
+                TryCuePosition(seat,new(center.x,above),reserved) ||
+                TryCuePosition(seat,new(center.x,below),reserved)) return;
+            seat.Context.gameObject.SetActive(false);
+        }
+
+        bool TryCuePosition(Seat seat, Vector2 point, Rect reserved)
+        {
+            point=Clamp(seat.Context,point);
+            var candidate=PanelBounds(seat.Context,point);
+            if (candidate.Overlaps(seat.Obstacle) || (reserved.width>0 && candidate.Overlaps(reserved))) return false;
+            seat.Context.anchoredPosition=point;
+            return true;
+        }
+
+        static Rect PanelBounds(RectTransform panel, Vector2 position) =>
+            new(position-panel.sizeDelta*.5f,panel.sizeDelta);
+
+        void ResolveOverlap()
+        {
+            if (seats[0] == null || seats[1] == null) return;
+            RectTransform a = seats[0].Shop.gameObject.activeSelf ? seats[0].Shop : seats[0].Context;
+            RectTransform b = seats[1].Shop.gameObject.activeSelf ? seats[1].Shop : seats[1].Context;
+            if (!a.gameObject.activeSelf || !b.gameObject.activeSelf) return;
+            var first=PanelBounds(a,a.anchoredPosition);
+            if (!first.Overlaps(PanelBounds(b,b.anchoredPosition))) return;
+            if (b == seats[1].Context) PlaceCues(seats[1],first);
+            else if (a == seats[0].Context) PlaceCues(seats[0],PanelBounds(b,b.anchoredPosition));
+            else
+            {
+                float shift=(a.sizeDelta.y+b.sizeDelta.y)*.5f+8;
+                var pos=new Vector2(b.anchoredPosition.x,a.anchoredPosition.y+shift);
+                b.anchoredPosition=Clamp(b,pos);
+            }
+        }
+
+        void Place(RectTransform target, Vector3 origin, float offset)
+        {
+            Vector2 point = Project(origin);
+            if (point.y - offset - target.sizeDelta.y / 2 < area.rect.yMin + 10) offset = -offset;
+            target.anchoredPosition = Clamp(target, point - Vector2.up * offset);
+        }
+
+        Vector2 Clamp(RectTransform target, Vector2 point) => new(
+            Mathf.Clamp(point.x, area.rect.xMin + target.sizeDelta.x / 2 + 10, area.rect.xMax - target.sizeDelta.x / 2 - 10),
+            Mathf.Clamp(point.y, area.rect.yMin + target.sizeDelta.y / 2 + 10, area.rect.yMax - target.sizeDelta.y / 2 - 84));
+
+        Vector2 Project(Vector3 origin)
+        {
+            if (!fieldCamera) return Vector2.zero;
+            Vector2 viewport = fieldCamera.WorldToViewportPoint(origin);
+            return area.rect.min + Vector2.Scale(area.rect.size, viewport);
+        }
+
+        void AnimateIncome(TerritoryOwner team, int amount, Vector3 origin)
+        {
+            Seat seat = Array.Find(seats, s => s != null && s.Team == team);
+            if (seat == null) return;
+            foreach (var coin in coins)
+            {
+                if (coin.Seat != null) continue;
+                coin.Seat = seat;
+                coin.From = Project(origin);
+                coin.Start = Time.unscaledTime;
+                coin.Amount = amount;
+                coin.Rect.gameObject.SetActive(true);
+                return;
+            }
+            ShowGain(seat, amount);
+        }
+
+        void MoveCoin(Coin coin)
+        {
+            float t = Mathf.Clamp01((Time.unscaledTime - coin.Start) / coinSeconds);
+            Vector2 destination = area.InverseTransformPoint(coin.Seat.Purse.position);
+            coin.Rect.anchoredPosition = Vector2.Lerp(coin.From, destination, t) + Vector2.up * (115 * 4 * t * (1 - t));
+            if (t < 1) return;
+            ShowGain(coin.Seat, coin.Amount);
+            coin.Seat = null;
+            coin.Rect.gameObject.SetActive(false);
+        }
+
+        void ShowGain(Seat seat, int amount)
+        {
+            seat.Gain.SetText("+{0}", amount);
+            seat.GainUntil = Time.unscaledTime + .52f;
+        }
+
+        static RectTransform Rect(string name, Transform parent, Vector2 size, Vector2 point)
+        {
+            var result = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
+            result.SetParent(parent, false);
+            result.sizeDelta = size;
+            result.anchoredPosition = point;
+            return result;
+        }
+
+        static Image Image(string name, Transform parent, Vector2 size, Vector2 point, Color color)
+        {
+            var result = Rect(name,parent,size,point).gameObject.AddComponent<Image>();
+            result.color = color;
+            result.raycastTarget = false;
+            return result;
+        }
+
+        Image Skin(string name, Transform parent, Vector2 size, Vector2 point, Sprite sprite)
+        {
+            var image=Image(name,parent,size,point,Color.white);
+            theme.Apply(image,sprite,Color.white);
+            return image;
+        }
+
+        TMP_Text Label(string name, Transform parent, float fontSize, Vector2 size, Vector2 point)
+        {
+            var result = Rect(name,parent,size,point).gameObject.AddComponent<TextMeshProUGUI>();
+            result.fontSize = fontSize;
+            result.color = theme.lightInk;
+            if (theme.font) result.font = theme.font;
+            result.alignment = TextAlignmentOptions.Center;
+            result.textWrappingMode = TextWrappingModes.NoWrap;
+            result.raycastTarget = false;
+            return result;
+        }
+
+        void OnDestroy()
+        {
+            if (economy) economy.MinePaid -= AnimateIncome;
+        }
+    }
+}

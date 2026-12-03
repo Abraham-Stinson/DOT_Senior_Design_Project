@@ -23,7 +23,7 @@ namespace PirateGame.Gameplay.Buildings
 
         public bool TryBreak()
         {
-            if (!IsIntact) return false;
+            if (!IsIntact || BattleSessionBootstrap.IsReplica(gameObject.scene)) return false;
             intact = false;
             edge.enabled = false;
             gameObject.SetActive(false);

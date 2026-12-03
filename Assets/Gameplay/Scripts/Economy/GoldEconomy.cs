@@ -30,6 +30,34 @@ namespace PirateGame.Gameplay.Economy
 
         private float incomeTimer;
 
+        float blueReplicaIncome, redReplicaIncome;
+        internal void PresentReplica(TerritoryOwner owner, int gold, float income)
+        {
+            if (!BattleSessionBootstrap.IsReplica(gameObject.scene)) return;
+            if (owner == TerritoryOwner.Blue) blueReplicaIncome = income;
+            else redReplicaIncome = income;
+            SetGold(owner,gold);
+        }
+
+        internal void PresentIncome(TerritoryOwner owner,int gold, Vector3 origin) => MinePaid?.Invoke(owner,gold,origin);
+
+        public event Action<TerritoryOwner, int, Vector3> MinePaid;
+
+        public float IncomePerMinute(TerritoryOwner owner)
+        {
+            if (BattleSessionBootstrap.IsReplica(gameObject.scene))
+                return owner == TerritoryOwner.Blue ? blueReplicaIncome : redReplicaIncome;
+            float rate = enablePassiveIncome ? goldPerSecond : 0;
+            foreach (var mine in MiningCamp.Active)
+                if (mine.gameObject.scene == gameObject.scene && mine.Owner == owner) rate += mine.GoldPerSecond;
+            return rate * 60f;
+        }
+
+        internal void PayMine(TerritoryOwner team, int amount, Vector3 origin)
+        {
+            if (AddGold(team, amount)) MinePaid?.Invoke(team, amount, origin);
+        }
+
         public event Action<TerritoryOwner, int>
             GoldChanged;
 
@@ -41,7 +69,7 @@ namespace PirateGame.Gameplay.Economy
         private void Update()
         {
             if (!enablePassiveIncome || goldPerSecond <= 0 ||
-                !BattleSessionBootstrap.CanSimulateOffline(gameObject.scene))
+                !BattleSessionBootstrap.CanSimulateGameplay(gameObject.scene))
                 return;
 
             incomeTimer += Time.deltaTime;

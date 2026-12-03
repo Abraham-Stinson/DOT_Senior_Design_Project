@@ -17,7 +17,7 @@ namespace PirateGame.Gameplay.Territory
         [SerializeField]
         private TerritoryOwner owner = TerritoryOwner.Blue;
 
-        [SerializeField, Min(0.1f)]
+        [SerializeField, Min(0f)]
         private float radius = 2.75f;
 
         public TerritoryOwner Owner => owner;
@@ -46,13 +46,13 @@ namespace PirateGame.Gameplay.Territory
             float newRadius)
         {
             owner = newOwner;
-            radius = Mathf.Max(0.1f, newRadius);
+            radius = Mathf.Max(0f, newRadius);
         }
 
         public bool Contains(Vector2 point)
         {
             if (!isActiveAndEnabled ||
-                owner == TerritoryOwner.None)
+                owner == TerritoryOwner.None || radius <= 0f)
             {
                 return false;
             }

@@ -3,12 +3,32 @@ using PirateGame.Gameplay.Territory;
 
 namespace PirateGame.Gameplay
 {
-    // Online protocol retains two bits per slot. Offline Shield Tower uses a separate slot bit.
+    // Starter cards occupy two bits per slot. Shield Tower uses a separate slot bit.
     public static class BattleCards
     {
         public const ushort Starters = 1 | (2 << 2) | (3 << 4);
         public const int SlotCount = 5;
         public const int Shield = 3;
+#if UNITY_EDITOR
+        const string UnlockKey = "PirateGame.UnlockImplementedCards";
+        public static bool EditorUnlockEnabled
+        {
+            get => UnityEditor.SessionState.GetBool(UnlockKey, false);
+            internal set => UnityEditor.SessionState.SetBool(UnlockKey, value);
+        }
+#else
+        public static bool EditorUnlockEnabled => false;
+#endif
+        public static bool ValidOnline(ushort hand, int campaignVictory) => ValidOffline(hand, campaignVictory >= 2);
+        public static bool ReadyOnline(ushort hand, int campaignVictory)
+        {
+            if (!ValidOnline(hand,campaignVictory)) return false;
+            int count = 0;
+            for (int slot = 0; slot < SlotCount; slot++)
+                if (Card(hand,slot) >= 0) count++;
+            return count == (campaignVictory >= 2 ? 4 : 3);
+        }
+
         const int StarterBits = 2 * SlotCount;
         public static int Card(ushort hand, int slot) =>
             (hand & (1 << (StarterBits + slot))) != 0 ? Shield : ((hand >> (2 * slot)) & 3) - 1;
@@ -49,6 +69,7 @@ namespace PirateGame.Gameplay
         public readonly string MatchId;
         // Team 1 is blue, team 2 red. Online player IDs are authenticated FishNet connection IDs.
         public readonly int BluePlayerId, RedPlayerId;
+        public readonly bool DevelopmentCards;
         public BattleLaunchContext(BattleMode mode, int level, int difficulty, ushort blue, ushort red,
             ulong lobby = 0, string match = "", int blueId = 0, int redId = 1, string mapId = DefaultMap, TerritoryOwner localTeam = TerritoryOwner.Blue, int campaignVictory = 0)
         {
@@ -65,9 +86,11 @@ namespace PirateGame.Gameplay
                 if (localTeam == TerritoryOwner.Blue) red = BattleCards.Starters;
                 else blue = BattleCards.Starters;
             }
+            DevelopmentCards = mode != BattleMode.OnlinePvP && BattleCards.EditorUnlockEnabled;
+            bool shieldAvailable = campaignVictory >= 2 || DevelopmentCards;
             bool valid = mode == BattleMode.OnlinePvP
-                ? BattleCards.Valid(blue) && BattleCards.Valid(red)
-                : BattleCards.ValidOffline(blue,campaignVictory >= 2) && BattleCards.ValidOffline(red,campaignVictory >= 2);
+                ? BattleCards.ValidOnline(blue,campaignVictory) && BattleCards.ValidOnline(red,campaignVictory)
+                : BattleCards.ValidOffline(blue,shieldAvailable) && BattleCards.ValidOffline(red,shieldAvailable);
             if (!valid) throw new ArgumentException("Invalid battle loadout.");
             LocalTeam = localTeam;
             MapId = mapId; Mode = mode; CampaignLevelId = level; AiDifficulty = difficulty;

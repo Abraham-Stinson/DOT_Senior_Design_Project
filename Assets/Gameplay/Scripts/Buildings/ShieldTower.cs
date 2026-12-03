@@ -45,16 +45,54 @@ namespace PirateGame.Gameplay.Buildings
         private float holdTime;
         private bool registered;
         private bool hasActivatedShield;
+        byte layerGeneration;
+        internal byte LayerGeneration => layerGeneration;
+        internal float ShieldAngle => activeAngle;
+        internal byte LayerMask
+        {
+            get
+            {
+                byte result = 0;
+                for (int i = 0; i < layers.Count; i++)
+                    if (layers[i] && layers[i].IsIntact) result |= (byte)(1 << i);
+                return result;
+            }
+        }
+
+        internal void PresentReplica(float aim, float active, float cooldown, float duration, byte mask, byte generation, bool occupied)
+        {
+            aimAngle = aim;
+            ApplyAim();
+            cooldownRemaining = cooldown;
+            CooldownDuration = duration;
+            isOccupied = occupied;
+            if (layerGeneration != generation)
+            {
+                layerGeneration = generation;
+                ClearLayers();
+            }
+            activeAngle = active;
+            if (mask != 0 && EnsureMaterial())
+                for (int i = 0; i < MaximumLayers; i++)
+                {
+                    if (i >= layers.Count) AddLayer(i);
+                    layers[i].gameObject.SetActive((mask & (1 << i)) != 0);
+                }
+            else foreach (var layer in layers) if (layer) layer.gameObject.SetActive(false);
+            RefreshRemainingLayers();
+        }
 
         public TerritoryOwner Owner => footprint != null ? footprint.Owner : TerritoryOwner.None;
         public Transform DockPoint => dockPoint;
         public bool IsOccupied => isOccupied;
         public int CurrentLevel => upgrade != null ? upgrade.CurrentLevel : 1;
-        public int MaximumLayers => Mathf.Clamp(CurrentLevel, 1, 3) + 1;
+        public static int LayersForLevel(int level) => Mathf.Clamp(level, 1, 3) + 1;
+        public int MaximumLayers => LayersForLevel(CurrentLevel);
         public int RemainingLayers => remainingLayers;
         public float CooldownRemaining => cooldownRemaining;
+        public float CooldownDuration { get; private set; }
         public float AimAngle => aimAngle;
-        public bool CanFire => BattleSessionBootstrap.CanSimulateOffline(gameObject.scene) && registered && isOccupied && cooldownRemaining <= 0f && upgrade.CurrentStats != null;
+        public bool CanFire => BuildingConstruction.IsComplete(this) && BattleSessionBootstrap.CanSimulateGameplay(gameObject.scene) && registered && isOccupied && cooldownRemaining <= 0f && upgrade.CurrentStats != null;
 
         private void Awake()
         {
@@ -64,7 +102,7 @@ namespace PirateGame.Gameplay.Buildings
 
         private void OnEnable()
         {
-            if (!BattleSessionBootstrap.CanInitializeOffline(gameObject.scene)) return;
+            if (!BattleSessionBootstrap.CanInitializeGameplay(gameObject.scene)) return;
             if (turretPivot == null || shieldOrigin == null || dockPoint == null || upgrade.CurrentStats == null)
             {
                 Debug.LogError("[Shield] Missing references or upgrade data.", this);
@@ -90,14 +128,14 @@ namespace PirateGame.Gameplay.Buildings
 
         private void Update()
         {
-            if (!registered || !BattleSessionBootstrap.CanSimulateOffline(gameObject.scene)) return;
+            if (!registered || !BattleSessionBootstrap.CanSimulateGameplay(gameObject.scene)) return;
             cooldownRemaining = Mathf.Max(0f, cooldownRemaining - Time.deltaTime);
             RefreshRemainingLayers();
         }
 
         public bool TryOccupy(TerritoryOwner playerOwner)
         {
-            if (!BattleSessionBootstrap.CanControl(gameObject.scene,playerOwner) || !registered || !isActiveAndEnabled || isOccupied || playerOwner == TerritoryOwner.None || playerOwner != Owner)
+            if (!BuildingConstruction.IsComplete(this) || !BattleSessionBootstrap.CanControl(gameObject.scene,playerOwner) || !registered || !isActiveAndEnabled || isOccupied || playerOwner == TerritoryOwner.None || playerOwner != Owner)
                 return false;
             isOccupied = true;
             ResetInput();
@@ -115,7 +153,17 @@ namespace PirateGame.Gameplay.Buildings
 
         public void AdjustAim(Vector2 input, float deltaTime)
         {
-            if (!BattleSessionBootstrap.CanSimulateOffline(gameObject.scene) || !isOccupied || cooldownRemaining > 0f || deltaTime <= 0f || input.sqrMagnitude < 0.001f)
+            if (BattleSessionBootstrap.CanSimulateGameplay(gameObject.scene)) ApplyAimInput(input,deltaTime);
+        }
+
+        internal void PreviewAim(Vector2 input,float deltaTime)
+        {
+            if (BattleSessionBootstrap.IsReplica(gameObject.scene)) ApplyAimInput(input,deltaTime);
+        }
+
+        void ApplyAimInput(Vector2 input,float deltaTime)
+        {
+            if (!isOccupied || cooldownRemaining > 0f || deltaTime <= 0f || input.sqrMagnitude < 0.001f)
             {
                 ResetInput();
                 return;
@@ -145,14 +193,16 @@ namespace PirateGame.Gameplay.Buildings
         {
             if (!CanFire || !EnsureMaterial()) return false;
             ClearLayers();
+            layerGeneration++;
             activeAngle = aimAngle;
             int count = MaximumLayers;
             for (int i = 0; i < count; i++) AddLayer(i);
             hasActivatedShield = true;
             RefreshRemainingLayers();
-            cooldownRemaining = Mathf.Max(.1f, upgrade.CurrentStats.cooldown);
+            cooldownRemaining = CooldownDuration = Mathf.Max(.1f, upgrade.CurrentStats.cooldown);
             ResetInput();
             if (preview != null) preview.gameObject.SetActive(false);
+            BattleSessionBootstrap.OnlineFor(gameObject.scene)?.ShieldChanged(this);
             Debug.Log($"[Shield] {Owner} Lv.{CurrentLevel} activated: {count} layers, angle {activeAngle:F1}.");
             return true;
         }
@@ -240,7 +290,8 @@ namespace PirateGame.Gameplay.Buildings
 
         private void LateUpdate()
         {
-            if (!registered || !isOccupied || cooldownRemaining > 0f)
+            var online = BattleSessionBootstrap.OnlineFor(gameObject.scene);
+            if (online && !online.IsLocal(Owner) || !registered || !isOccupied || cooldownRemaining > 0f)
             {
                 if (preview != null) preview.gameObject.SetActive(false);
                 return;

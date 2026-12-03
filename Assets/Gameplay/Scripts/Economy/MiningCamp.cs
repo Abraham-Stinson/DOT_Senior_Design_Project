@@ -1,5 +1,6 @@
 
 using UnityEngine;
+using System.Collections.Generic;
 using PirateGame.Gameplay.Buildings;
 using PirateGame.Gameplay.Territory;
 using PirateGame.Gameplay.Terrain;
@@ -9,6 +10,11 @@ namespace PirateGame.Gameplay.Economy
     [RequireComponent(typeof(BuildingFootprint))]
     public sealed class MiningCamp : MonoBehaviour
     {
+        internal static readonly HashSet<MiningCamp> Active = new();
+        internal TerritoryOwner Owner => owner;
+        internal float GoldPerSecond => isProducing ? goldPerCycle / Mathf.Max(.1f, productionInterval) : 0;
+        public string ProductionDescription => $"{goldPerCycle} gold / {productionInterval:0.##} s";
+
         [Header("Production")]
 
         [SerializeField, Min(1)]
@@ -37,7 +43,7 @@ namespace PirateGame.Gameplay.Economy
 
         private void OnEnable()
         {
-            if (!BattleSessionBootstrap.CanInitializeOffline(gameObject.scene))
+            if (!BattleSessionBootstrap.CanInitializeGameplay(gameObject.scene))
                 return;
 
             footprint = GetComponent<BuildingFootprint>();
@@ -61,6 +67,7 @@ namespace PirateGame.Gameplay.Economy
                     FindObjectsSortMode.None);
 
             FindDeposit();
+            Active.Add(this);
         }
 
         private void FindDeposit()
@@ -118,7 +125,8 @@ namespace PirateGame.Gameplay.Economy
         private void Update()
         {
             isProducing =
-                BattleSessionBootstrap.CanSimulateOffline(gameObject.scene) &&
+                BattleSessionBootstrap.CanSimulateGameplay(gameObject.scene) &&
+                BuildingConstruction.IsComplete(this) &&
                 economy != null &&
                 deposit != null &&
                 deposit.isActiveAndEnabled &&
@@ -141,11 +149,7 @@ namespace PirateGame.Gameplay.Economy
             {
                 productionTimer -= interval;
 
-                economy.AddGold(owner, goldPerCycle);
-
-                Debug.Log(
-                    $"[Mining Camp] {owner} +" +
-                    $"{goldPerCycle} Gold");
+                economy.PayMine(owner, goldPerCycle, transform.position);
             }
         }
 
@@ -198,6 +202,7 @@ namespace PirateGame.Gameplay.Economy
 
         private void OnDisable()
         {
+            Active.Remove(this);
             if (deposit != null)
                 deposit.Release(this);
 

@@ -200,7 +200,10 @@ namespace PirateGame.Gameplay.Terrain
 
         internal void Step(float dt)
         {
-            if (!BattleSessionBootstrap.AllowsSharedSimulation(gameObject.scene) || BattleMatch.IsStopped(gameObject.scene) || phase != BuildingPhase.Falling)
+            var scene = gameObject.scene;
+            if (!BattleSessionBootstrap.AllowsSharedSimulation(scene) || BattleMatch.IsStopped(scene) ||
+                BattleSessionBootstrap.IsOnlineScene(scene) && !BattleSessionBootstrap.CanSimulateGameplay(scene) ||
+                phase != BuildingPhase.Falling)
                 return;
 
             fallSpeed +=

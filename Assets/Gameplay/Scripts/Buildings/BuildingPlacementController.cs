@@ -28,11 +28,13 @@ namespace PirateGame.Gameplay.Buildings
         {
             public string buildingName;
             public GameObject prefab;
+            [HideInInspector] public Sprite icon;
             public int cost;
             public PlacementMode placementMode;
             public Vector2 halfSize =
                 new Vector2(0.3f, 0.3f);
             public float territoryRadius;
+            [Min(.01f)] public float constructionSeconds = 1.5f;
         }
 
         private struct PlacementNode
@@ -198,6 +200,75 @@ namespace PirateGame.Gameplay.Buildings
             stagingRoot = staging.transform;
         }
 
+        [SerializeField, Range(0, 1)] float saleRefundRatio = .5f;
+        [SerializeField] BuildingCardCatalog cardCatalog;
+        internal Transform Ship => ship;
+        internal bool NearShip => ship && (shipTarget == null || !shipTarget.Health.IsDead) &&
+            Vector2.Distance(ship.position, zeppelin.position) <= purchaseDistance;
+        internal bool ShopOpen { get; private set; }
+        [SerializeField, Min(.1f)] float groundNodeVisualScale = 2f;
+        [SerializeField, Min(.1f)] float balloonNodeVisualScale = 1.7f;
+        [SerializeField, Min(1f)] float capturedNodeVisualScale = 1.27f;
+        [SerializeField] Color capturedNodeTint = new(.55f, 1f, .68f);
+        readonly System.Collections.Generic.List<SpriteRenderer> carriedRenderers = new();
+        PlacementMode renderedNodeType;
+
+        internal Bounds CarryBounds()
+        {
+            var bounds = new Bounds(zeppelin.position, new Vector3(1.1f, .5f, 0));
+            foreach (var visual in carriedRenderers)
+                if (visual) bounds.Encapsulate(visual.bounds);
+            if (Captured) bounds.Encapsulate(new Bounds(capturedPosition, new Vector3(.86f, .86f, 0)));
+            return bounds;
+        }
+
+        internal bool Captured => isCarrying && nodeCaptured;
+        internal int SelectedSlot => selectedSlot;
+        internal BuildingSlot GetSlot(int index) => ActiveSlots[index];
+        internal BuildingSlot SelectedCard => GetSlot(selectedSlot);
+        internal bool CanBuy => SelectedCard?.prefab &&
+            (online && !online.Host ? ShopOpen && goldEconomy.GetGold(owner) >= SelectedCard.cost :
+                NearShip && goldEconomy.CanAfford(owner, SelectedCard.cost));
+        OnlineBattle online;
+        internal void BindPilot(OnlineBattle battle, Transform pilot)
+        {
+            online = battle;
+            zeppelin = pilot;
+        }
+
+        internal void PresentReplica(bool carrying, int slot, bool shop)
+        {
+            if (!online || online.Host || slot < 0 || slot >= ActiveSlots.Length) return;
+            bool changed = shop != ShopOpen || slot != selectedSlot || carrying != isCarrying;
+            if (isCarrying && !carrying) ClearCarry();
+            selectedSlot = slot;
+            if (carrying && !isCarrying && SelectedCard?.prefab)
+            {
+                carriedSlot = SelectedCard;
+                isCarrying = true;
+                CreatePreview(carriedSlot.prefab.GetComponentsInChildren<SpriteRenderer>(true));
+            }
+            ShopOpen = shop;
+            if (changed) RefreshNodes();
+        }
+
+        internal CannonProjectile FindShotPrefab()
+        {
+            foreach (var slot in ActiveSlots)
+                if (slot?.prefab && slot.prefab.TryGetComponent<CannonTower>(out var tower))
+                    return tower.ProjectilePrefab;
+            foreach (var slot in slots)
+                if (slot?.prefab && slot.prefab.TryGetComponent<CannonTower>(out var tower))
+                    return tower.ProjectilePrefab;
+            return null;
+        }
+        internal TerritoryOwner Owner => owner;
+        internal void OpenShop(bool open)
+        {
+            ShopOpen = open;
+            RefreshNodes();
+        }
+
         private BuildingSlot[] matchSlots;
         private BuildingSlot[] ActiveSlots => matchSlots ?? slots;
 
@@ -209,7 +280,16 @@ namespace PirateGame.Gameplay.Buildings
             {
                 int card = BattleCards.Card(hand,i);
                 if (card >= 0 && card < slots.Length)
-                    matchSlots[i] = slots[card];
+                {
+                    var definition = cardCatalog ? cardCatalog.Get(card) : null;
+                    var authored = slots[card];
+                    matchSlots[i] = definition == null ? authored : new BuildingSlot
+                    {
+                        buildingName = authored.buildingName, prefab = definition.prefab, cost = definition.cost, icon = definition.icon,
+                        placementMode = authored.placementMode, halfSize = authored.halfSize,
+                        territoryRadius = authored.territoryRadius, constructionSeconds = authored.constructionSeconds
+                    };
+                }
             }
             selectedSlot = 0;
         }
@@ -221,11 +301,19 @@ namespace PirateGame.Gameplay.Buildings
 
         private void Update()
         {
+            if (online && !online.Host)
+            {
+                if (!zeppelin) return;
+                if (Time.time >= nextRefresh) RefreshNodes();
+                if (isCarrying) { FindCapturedNode(); AnimateCarry(); }
+                PulseMarkers();
+                return;
+            }
             if (!CanOperate())
                 return;
 
-            if (!isCarrying)
-                ReadSlotSelection();
+            bool contextInput = matchSlots != null;
+            if (!contextInput && !isCarrying) ReadSlotSelection();
 
             if (Time.time >= nextRefresh)
                 RefreshNodes();
@@ -235,14 +323,15 @@ namespace PirateGame.Gameplay.Buildings
                 FindCapturedNode();
                 AnimateCarry();
 
-                if (CancelPressed())
+                if (!contextInput && CancelPressed())
                 {
                     CancelPurchase();
                     return;
                 }
             }
 
-            if (suppressActionFrame == Time.frameCount || !ActionPressed())
+            PulseMarkers();
+            if (contextInput || suppressActionFrame == Time.frameCount || !ActionPressed())
                 return;
 
             if (isCarrying)
@@ -262,14 +351,12 @@ namespace PirateGame.Gameplay.Buildings
 
             selectedSlot = index;
 
-            Debug.Log(
-                $"[Building] {owner}: " +
-                ActiveSlots[index]?.buildingName);
+            if (ShopOpen) RefreshNodes();
         }
 
         public bool TryPurchaseBuilding()
         {
-            if (!CanOperate() || isCarrying)
+            if (!CanOperate() || isCarrying || online && !ShopOpen)
                 return false;
 
             if (selectedSlot < 0 ||
@@ -376,6 +463,7 @@ namespace PirateGame.Gameplay.Buildings
                 SpriteRenderer visual =
                     child.AddComponent<SpriteRenderer>();
 
+                carriedRenderers.Add(visual);
                 visual.sprite = original.sprite;
                 visual.color = TeamColorVisual.Resolve(original, OwnerColor);
                 visual.sharedMaterial = original.sharedMaterial;
@@ -417,7 +505,8 @@ namespace PirateGame.Gameplay.Buildings
 
             // Available gold deposits can also be
             // displayed when the zeppelin is empty.
-            if (!isCarrying)
+            if (ShopOpen && !isCarrying) slot = SelectedCard;
+            else if (!isCarrying)
             {
                 slot = null;
 
@@ -580,6 +669,7 @@ namespace PirateGame.Gameplay.Buildings
                 }
 
                 Vector2 p = deposit.Position;
+                if (matchSlots != null && !territorySystem.CanBuildInTerritory(owner, p)) continue;
 
                 bool found = false;
                 float bestY = float.NegativeInfinity;
@@ -926,80 +1016,59 @@ namespace PirateGame.Gameplay.Buildings
                 position.y = bestY + carriedSlot.halfSize.y;
             }
 
-            // Configure before activating gameplay.
-            GameObject building = Instantiate(
-                carriedSlot.prefab,
-                position,
-                Quaternion.identity,
-                stagingRoot);
-
-            building.name =
-                owner + "_" + carriedSlot.buildingName;
-
-            TerritorySource source =
-                building.GetComponent<TerritorySource>();
-
-            // Only committed structures contribute territory. Configure while inactive.
-            float sourceRadius = carriedSlot.placementMode == PlacementMode.Floating
-                ? carriedSlot.territoryRadius
-                : (carriedSlot.territoryRadius > 0f
-                    ? carriedSlot.territoryRadius : normalBuildingTerritoryRadius);
-            if (source == null && sourceRadius > 0f)
-                source = building.AddComponent<TerritorySource>();
-            if (source != null)
-            {
-                source.Configure(owner, sourceRadius);
-                source.enabled = sourceRadius > 0f;
-            }
-
-            BuildingFootprint footprint =
-                building.GetComponent<BuildingFootprint>();
-
-            if (footprint == null)
-            {
-                footprint =
-                    building.AddComponent<BuildingFootprint>();
-            }
-
-            footprint.Configure(
-                owner,
-                carriedSlot.halfSize);
-
-            foreach (var visual in
-                     building.GetComponentsInChildren
-                         <SpriteRenderer>(true))
-            {
-                visual.color = TeamColorVisual.Resolve(visual, OwnerColor);
-            }
-
-            // Keep gameplay inactive until support initialization succeeds.
-            building.SetActive(false);
-            building.transform.SetParent(buildingsRoot, true);
-
-            if (supportTerrain != null)
-            {
-                var actor = building.GetComponent<BuildingActor>();
-                if (actor == null)
-                    actor = building.AddComponent<BuildingActor>();
-
-                if (!actor.InitializeLocalPlacement(supportTerrain, terrains))
-                {
-                    Debug.LogError("[Building] Support initialization failed; purchase remains carried.", this);
-                    Destroy(building);
-                    return false;
-                }
-            }
-
-            building.SetActive(true);
-
-            Debug.Log(
-                $"[Building] {owner} placed " +
-                carriedSlot.buildingName);
-
+            int id = online ? online.NextBuildingId() : 0;
+            var building=CreateBuilding(carriedSlot,position,supportTerrain,paidCost,id);
+            if (!building) return false;
+            if (online) online.BuildingCreated(this,building,selectedSlot,id);
+            Debug.Log($"[Building] {owner} placed {carriedSlot.buildingName}");
             ClearCarry();
             RefreshNodes();
-
             return true;
+        }
+
+        internal GameObject SpawnReplica(int slot, Vector3 position, int id)
+        {
+            if (!online || online.Host || slot < 0 || slot >= ActiveSlots.Length || !ActiveSlots[slot]?.prefab)
+                return null;
+            return CreateBuilding(ActiveSlots[slot],position,null,0,id);
+        }
+
+        GameObject CreateBuilding(BuildingSlot slot, Vector3 position, DestructibleTerrain supportTerrain, int paid, int id)
+        {
+            var building = Instantiate(slot.prefab, position, Quaternion.identity, stagingRoot);
+            building.name = owner + "_" + slot.buildingName;
+            float radius = slot.placementMode == PlacementMode.Floating ? slot.territoryRadius :
+                slot.territoryRadius > 0f ? slot.territoryRadius : normalBuildingTerritoryRadius;
+            if (!building.TryGetComponent<TerritorySource>(out var source) && radius > 0f)
+                source = building.AddComponent<TerritorySource>();
+            if (source)
+            {
+                source.Configure(owner,radius);
+                source.enabled = radius > 0f;
+            }
+            if (!building.TryGetComponent<BuildingFootprint>(out var footprint)) footprint = building.AddComponent<BuildingFootprint>();
+            footprint.Configure(owner,slot.halfSize);
+            foreach (var visual in building.GetComponentsInChildren<SpriteRenderer>(true))
+                visual.color = TeamColorVisual.Resolve(visual, OwnerColor);
+
+            building.SetActive(false);
+            building.transform.SetParent(buildingsRoot,true);
+            if (online || supportTerrain || matchSlots != null)
+            {
+                var actor = building.GetComponent<BuildingActor>() ?? building.AddComponent<BuildingActor>();
+                bool valid = online
+                    ? actor.InitializeOnlinePlacement(id,supportTerrain,terrains,online.Launch)
+                    : supportTerrain ? actor.InitializeLocalPlacement(supportTerrain,terrains) : actor.InitializeFloatingPlacement();
+                if (!valid)
+                {
+                    Destroy(building);
+                    return null;
+                }
+            }
+            if (matchSlots != null)
+                building.AddComponent<BuildingConstruction>().Initialize(slot,paid,radius,saleRefundRatio);
+            building.SetActive(true);
+            return building;
         }
 
         internal void EndMatch()
@@ -1011,7 +1080,7 @@ namespace PirateGame.Gameplay.Buildings
 
         public void CancelPurchase()
         {
-            if (!isCarrying)
+            if (!isCarrying || !CanOperate())
                 return;
 
             goldEconomy.AddGold(
@@ -1023,6 +1092,7 @@ namespace PirateGame.Gameplay.Buildings
 
         private void ClearCarry()
         {
+            carriedRenderers.Clear();
             if (preview != null)
                 Destroy(preview);
 
@@ -1038,12 +1108,33 @@ namespace PirateGame.Gameplay.Buildings
             nodeCaptured = false;
         }
 
+        private void PulseMarkers()
+        {
+            if (matchSlots == null) return;
+            float pulse = .95f + .07f * Mathf.Sin(Time.time * 4f);
+            float size = markerSize * (renderedNodeType == PlacementMode.Floating ? balloonNodeVisualScale : groundNodeVisualScale);
+            float offset = carriedSlot?.placementMode == PlacementMode.Deposit ? carriedSlot.halfSize.y + .2f : 0;
+            foreach (var marker in markers)
+            {
+                if (!marker.gameObject.activeSelf) break;
+                bool captured = Captured && Mathf.Abs(marker.transform.position.x - capturedPosition.x) < .01f &&
+                    Mathf.Abs(marker.transform.position.y - capturedPosition.y - offset) < .01f;
+                marker.transform.localScale = Vector3.one * size * (captured ? capturedNodeVisualScale : pulse);
+                var color = captured ? capturedNodeTint : renderedNodeType == PlacementMode.Deposit ? new Color(1f,.86f,.48f) : new Color(.93f,.98f,1f);
+                color.a = captured ? 1f : .84f;
+                marker.color = color;
+            }
+        }
+
         private void RenderNodes(BuildingSlot slot)
         {
+            if (online && !online.IsLocal(owner)) return;
+            if (slot != null) renderedNodeType = slot.placementMode;
             int index = 0;
 
             foreach (var node in nodes)
             {
+                if (node.Contested && matchSlots != null) continue;
                 if (index >= markers.Count)
                 {
                     GameObject obj =
@@ -1143,21 +1234,26 @@ namespace PirateGame.Gameplay.Buildings
                                 Mathf.Abs(nx),
                                 Mathf.Abs(ny));
 
-                            visible = box > 0.58f &&
-                                      box < 0.85f;
+                            visible = box < .76f && ny > -.28f && (ny < .35f || Mathf.Abs(nx) > .35f || Mathf.Abs(nx) < .14f);
+                            visible |= ny < -.35f && ny > -.86f && Mathf.Abs(nx) < (ny + .86f) * .9f;
                             break;
 
                         case 3:
                             float diamond =
                                 Mathf.Abs(nx) + Mathf.Abs(ny);
 
-                            visible = diamond > 0.65f &&
-                                      diamond < 0.95f;
+                            visible = (d < .65f && d > .44f && ny > -.33f) ||
+                                (Mathf.Abs(nx) < .095f && ny > -.24f && ny < .64f ||
+                                Mathf.Abs(ny - (-.12f + .5f * nx)) < .075f && Mathf.Abs(nx) < .31f ||
+                                Mathf.Abs(ny - (.32f + .5f * nx)) < .075f && Mathf.Abs(nx) < .31f) ||
+                                (ny < -.38f && ny > -.88f && Mathf.Abs(nx) < (ny + .88f) * .9f);
                             break;
 
                         default:
-                            visible = d > 0.62f &&
-                                      d < 0.9f;
+                            float envelope = new Vector2(nx, (ny - .22f) * .9f).magnitude;
+                            visible = envelope < .61f && envelope > .44f ||
+                                ny < -.35f && ny > -.78f && Mathf.Abs(nx) < .2f ||
+                                ny < -.13f && ny >= -.35f && Mathf.Abs(Mathf.Abs(nx) - .22f) < .06f;
                             break;
                     }
 

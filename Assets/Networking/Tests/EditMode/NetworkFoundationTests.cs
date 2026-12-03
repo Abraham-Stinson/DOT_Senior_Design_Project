@@ -33,14 +33,14 @@ namespace PirateGame.Networking.Tests
         }
 
         [Test]
-        public void GameplayLobbyAcceptsProtocolTwoAndRejectsLegacyBuildingMessages()
+        public void GameplayLobbyAcceptsProtocolThreeAndRejectsLegacyBuildingMessages()
         {
             var settings = UnityEditor.AssetDatabase.LoadAssetAtPath<SteamNetworkSettings>(
                 "Assets/Networking/Configuration/SteamNetworkSettings.asset");
-            Assert.AreEqual(2, settings.ProtocolVersion);
-            Assert.IsTrue(SessionRules.IsCompatible(settings.GameKey, "2", SessionRules.TransportProtocol,
+            Assert.AreEqual(3, settings.ProtocolVersion);
+            Assert.IsTrue(SessionRules.IsCompatible(settings.GameKey, "3", SessionRules.TransportProtocol,
                 settings.GameKey, settings.ProtocolVersion));
-            Assert.IsFalse(SessionRules.IsCompatible(settings.GameKey, "1", SessionRules.TransportProtocol,
+            Assert.IsFalse(SessionRules.IsCompatible(settings.GameKey, "2", SessionRules.TransportProtocol,
                 settings.GameKey, settings.ProtocolVersion));
         }
 

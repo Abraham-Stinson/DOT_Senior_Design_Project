@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9a4e4a87be5cce542af76e201c95c0c3, type: 3}
   m_Name: PreviewCatalog
   m_EditorClassIdentifier: PirateGame.UI::PirateGame.UI.PreviewCatalog
+  gameplayCards: {fileID: 11400000, guid: b320bb3a42314a03bca323c6201420f5, type: 2}
   cards:
   - title: Territory Balloon
     shortName: Balloon

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using PirateGame.Gameplay.Territory;
 using PirateGame.Gameplay.Economy;
+using PirateGame.Gameplay.Combat;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 #endif
@@ -9,7 +10,7 @@ using UnityEngine.InputSystem;
 namespace PirateGame.Gameplay.Buildings
 {
     [DefaultExecutionOrder(-50)]
-    [RequireComponent(typeof(ZeppelinMotor), typeof(ZeppelinLocalInput), typeof(Rigidbody2D))]
+    [RequireComponent(typeof(ZeppelinMotor), typeof(Rigidbody2D))]
     public sealed class ZeppelinTowerController : MonoBehaviour
     {
         [Header("Player")]
@@ -33,6 +34,80 @@ namespace PirateGame.Gameplay.Buildings
         private readonly List<SpriteRenderer> hiddenVisuals = new();
         private readonly List<bool> previousVisualStates = new();
 
+        [SerializeField, Min(.1f)] private float sellSeconds = 1.5f;
+        Transform focus;
+        BuildingConstruction sellTarget;
+        float sellHeld;
+        bool maySell;
+        internal BuildingPlacementController Placement => buildingPlacement;
+        internal Transform Focus => focus;
+        internal readonly struct CommandHint
+        {
+            public readonly string Key, Action;
+            public readonly int Cost;
+            public readonly bool Available;
+            public CommandHint(string key, string action, int cost, bool available)
+            { Key = key; Action = action; Cost = cost; Available = available; }
+        }
+
+        readonly CommandHint[] hints = new CommandHint[3];
+        internal int HintCount { get; private set; }
+        internal CommandHint HintAt(int index) => hints[index];
+        void AddHint(string key, string action, int cost = -1, bool available = true) =>
+            hints[HintCount++] = new CommandHint(key, action, cost, available);
+        internal float SellProgress => sellHeld / sellSeconds;
+        internal bool LargeHighlight => PilotHidden || buildingPlacement.ShopOpen;
+        OnlineBattle online;
+        bool replica;
+        bool hidesPilot;
+        internal bool StandardKeys => online || owner == TerritoryOwner.Blue;
+        bool UsesContext => online || BattleSessionBootstrap.IsOfflineMatch(gameObject.scene);
+        internal bool PilotHidden => isDocked || hidesPilot;
+
+        internal void BindOnline(OnlineBattle battle, BuildingPlacementController placement, ZeppelinTowerController authored)
+        {
+            online = battle;
+            replica = !battle.Host;
+            owner = placement.Owner;
+            buildingPlacement = placement;
+            goldEconomy = authored.goldEconomy;
+            projectilesRoot = authored.projectilesRoot;
+            dockDistance = authored.dockDistance;
+            sellSeconds = authored.sellSeconds;
+            if (localInput) localInput.enabled = false;
+        }
+
+        internal void PresentReplica(Transform target, BattleSeatView view)
+        {
+            if (!replica) return;
+            focus = target;
+            HintCount = Mathf.Min(view.HintCount,hints.Length);
+            if (HintCount > 0) SetHint(0,view.First);
+            if (HintCount > 1) SetHint(1,view.Second);
+            if (HintCount > 2) SetHint(2,view.Third);
+            sellHeld = view.SellProgress * sellSeconds;
+            PresentPilot(view.Carry,view.Slot,view.Dock,view.Shop);
+        }
+
+        void SetHint(int index, BattleHintView hint) =>
+            hints[index] = new CommandHint(hint.Key,hint.Label,hint.Cost,hint.Available);
+
+        internal void PresentPilot(bool carry, int slot, bool dock, bool shop)
+        {
+            if (!replica) return;
+            buildingPlacement.PresentReplica(carry,slot,shop);
+            if (dock == hidesPilot) return;
+            hidesPilot = dock;
+            if (dock) HideZeppelinVisuals(); else RestoreZeppelinVisuals();
+        }
+
+        internal void PreviewAim(Vector2 aim)
+        {
+            if (!replica || !hidesPilot || !focus) return;
+            if (focus.TryGetComponent<CannonTower>(out var cannon)) cannon.PreviewAim(aim,Time.deltaTime);
+            else if (focus.TryGetComponent<ShieldTower>(out var shield)) shield.PreviewAim(aim,Time.deltaTime);
+        }
+
         public bool IsDocked => isDocked;
         public CannonTower DockedTower => dockedTower;
         public ShieldTower DockedShield => dockedShield;
@@ -50,7 +125,18 @@ namespace PirateGame.Gameplay.Buildings
 
         private void Update()
         {
-            if (!CanOperate()) { ClearFocus(); if (isDocked) Undock(); return; }
+            if (replica) return;
+            if (!CanOperate())
+            {
+                ClearFocus();
+                if (isDocked) Undock();
+                if (buildingPlacement != null && buildingPlacement.ShopOpen) LeaveShip();
+                ResetSale();
+                focus = null;
+                HintCount = 0;
+                return;
+            }
+            if (UsesContext) { UpdateContext(online ? online.Take(owner) : ReadContext(Keyboard.current,StandardKeys)); return; }
             if (Time.timeScale <= 0f) return;
             if (isDocked && (!ValidDock || DockPoint == null)) { Undock(); ClearFocus(); return; }
             if (isDocked)
@@ -92,13 +178,187 @@ namespace PirateGame.Gameplay.Buildings
             }
         }
 
+        // One action per seat: cancel/sell, upgrade, then the context-specific action.
+        internal static BattleControls ReadContext(Keyboard keys, bool standard)
+        {
+            if (keys == null) return default;
+            var result = new BattleControls();
+            var left = standard ? keys.aKey : keys.leftArrowKey;
+            var right = standard ? keys.dKey : keys.rightArrowKey;
+            var up = standard ? keys.wKey : keys.upArrowKey;
+            var down = standard ? keys.sKey : keys.downArrowKey;
+            var cancel = standard ? keys.xKey : keys.backspaceKey;
+            result.Aim = new Vector2((right.isPressed ? 1 : 0) - (left.isPressed ? 1 : 0),
+                (up.isPressed ? 1 : 0) - (down.isPressed ? 1 : 0));
+            result.CancelHeld = cancel.isPressed;
+            if (cancel.wasPressedThisFrame) result.Pressed |= BattleButtons.Cancel;
+            if ((standard ? keys.leftShiftKey : keys.rightShiftKey).wasPressedThisFrame) result.Pressed |= BattleButtons.Upgrade;
+            if ((standard ? keys.spaceKey : keys.enterKey).wasPressedThisFrame) result.Pressed |= BattleButtons.Action;
+            if (left.wasPressedThisFrame) result.Pressed |= BattleButtons.Left;
+            if (right.wasPressedThisFrame) result.Pressed |= BattleButtons.Right;
+            return result;
+        }
+
+        private void UpdateContext(BattleControls input)
+        {
+            string actionKey = StandardKeys ? "SPACE" : "ENTER";
+            string cancelKey = StandardKeys ? "X" : "BACKSPACE";
+            HintCount = 0;
+            if (!input.CancelHeld) { ResetSale(); maySell = true; }
+
+            if (isDocked)
+            {
+                if (!ValidDock || DockPoint == null || input.Has(BattleButtons.Cancel))
+                {
+                    Undock();
+                    maySell = false;
+                    return;
+                }
+                focus = (dockedTower ? dockedTower.transform : dockedShield.transform);
+                Vector2 aim = input.Aim;
+                if (dockedTower) dockedTower.AdjustAim(aim, Time.deltaTime);
+                else dockedShield.AdjustAim(aim, Time.deltaTime);
+                bool canUse = dockedTower ? dockedTower.CanFire : dockedShield.CanFire;
+                if (canUse) AddHint(actionKey, dockedTower ? "FIRE" : "USE");
+                AddUpgradeHint(focus);
+                AddHint(cancelKey, "LEAVE");
+                if (input.Has(BattleButtons.Upgrade)) TryUpgradeFocus();
+                else if (input.Has(BattleButtons.Action) && (dockedTower ? dockedTower.TryFire(projectilesRoot) : dockedShield.TryFire(projectilesRoot)))
+                    Undock();
+                return;
+            }
+
+            if (buildingPlacement.ShopOpen)
+            {
+                focus = buildingPlacement.Ship;
+                if (input.Has(BattleButtons.Cancel)) { LeaveShip(); maySell = false; return; }
+                int step = input.Has(BattleButtons.Right) ? 1 : input.Has(BattleButtons.Left) ? -1 : 0;
+                if (step != 0)
+                    buildingPlacement.SelectSlot((buildingPlacement.SelectedSlot + step + BattleCards.SlotCount) % BattleCards.SlotCount);
+                else if (input.Has(BattleButtons.Action) && buildingPlacement.TryPurchaseBuilding()) LeaveShip();
+                return;
+            }
+
+            if (buildingPlacement.IsCarrying)
+            {
+                focus = transform;
+                if (buildingPlacement.Captured) AddHint(actionKey, "BUILD");
+                AddHint(cancelKey, "CANCEL");
+                if (input.Has(BattleButtons.Cancel)) { buildingPlacement.CancelPurchase(); maySell = false; }
+                else if (input.Has(BattleButtons.Action)) buildingPlacement.TryPlaceBuilding();
+                return;
+            }
+
+            FindContextTarget();
+            if (!focus) { if (sellTarget) maySell = false; ResetSale(); return; }
+            if (focus == buildingPlacement.Ship)
+            {
+                if (sellTarget) maySell = false;
+                ResetSale();
+                AddHint(actionKey, "DOCK");
+                if (input.Has(BattleButtons.Action)) DockShip();
+                return;
+            }
+
+            var building = focus.GetComponent<BuildingConstruction>();
+            if (!building || !building.Completed)
+            {
+                if (sellTarget) maySell = false;
+                ResetSale();
+                return;
+            }
+            bool dockAvailable = nearbyCannon && nearbyCannon.CooldownRemaining <= 0 ||
+                nearbyShield && nearbyShield.CooldownRemaining <= 0;
+            if (dockAvailable) AddHint(actionKey, "DOCK");
+            AddUpgradeHint(focus);
+            AddHint(cancelKey, "HOLD TO SELL");
+
+            if (input.CancelHeld)
+            {
+                if (!maySell) return;
+                if (input.Has(BattleButtons.Cancel)) sellTarget = building;
+                if (sellTarget != building) { ResetSale(); maySell = false; return; }
+                sellHeld += Time.deltaTime;
+                HintCount = 0;
+                AddHint(cancelKey, "SELLING");
+                if (sellHeld >= sellSeconds)
+                {
+                    building.TrySell(owner, goldEconomy, rb.position, dockDistance);
+                    ResetSale();
+                    maySell = false;
+                }
+                return;
+            }
+
+            if (input.Has(BattleButtons.Upgrade)) TryUpgradeFocus();
+            else if (input.Has(BattleButtons.Action) && dockAvailable) TryDock();
+        }
+
+        private void FindContextTarget()
+        {
+            nearbyCannon = null;
+            nearbyShield = null;
+            focus = buildingPlacement.NearShip ? buildingPlacement.Ship : null;
+            float best = focus ? Vector2.Distance(rb.position, focus.position) : float.PositiveInfinity;
+            foreach (var footprint in BuildingFootprint.ActiveBuildings)
+            {
+                if (!footprint || footprint.Owner != owner || footprint.gameObject.scene != gameObject.scene ||
+                    !footprint.TryGetComponent<BuildingConstruction>(out var building) || !building.CanInteract) continue;
+                float distance = Vector2.Distance(rb.position, building.InteractionPoint);
+                if (distance > dockDistance || distance >= best) continue;
+                focus = footprint.transform;
+                best = distance;
+            }
+            if (!focus || focus == buildingPlacement.Ship) return;
+            focus.TryGetComponent(out nearbyCannon);
+            focus.TryGetComponent(out nearbyShield);
+        }
+
+        private void TryUpgradeFocus()
+        {
+            if (focus && focus.TryGetComponent<BuildingUpgrade>(out var upgrade))
+                upgrade.TryUpgrade(owner, goldEconomy);
+        }
+
+        private void AddUpgradeHint(Transform target)
+        {
+            if (!target.TryGetComponent<BuildingUpgrade>(out var upgrade) || upgrade.IsMaxLevel) return;
+            int price = upgrade.NextUpgradeCost;
+            string key = StandardKeys ? "LSHIFT" : "RSHIFT";
+            AddHint(key, "UPGRADE", price, goldEconomy.CanAfford(owner, price));
+        }
+
+        private void DockShip()
+        {
+            if (localInput) localInput.enabled = false;
+            motor.SetMovementEnabled(false);
+            rb.linearVelocity = Vector2.zero;
+            rb.position = buildingPlacement.Ship.position + Vector3.up * .62f;
+            buildingPlacement.SelectSlot(0);
+            buildingPlacement.OpenShop(true);
+        }
+
+        private void LeaveShip()
+        {
+            buildingPlacement.OpenShop(false);
+            bool resume = CanOperate();
+            if (localInput) localInput.enabled = resume;
+            motor.SetMovementEnabled(resume);
+        }
+
+        private void ResetSale()
+        {
+            sellTarget = null;
+            sellHeld = 0f;
+        }
+
         private GameObject NearbyObject => nearbyCannon != null ? nearbyCannon.gameObject
             : nearbyShield != null ? nearbyShield.gameObject : null;
 
         private void RefreshNearby()
         {
             nearbyCannon = null; nearbyShield = null;
-            if (!localInput.enabled || !buildingPlacement.enabled || buildingPlacement.IsCarrying)
+            if ((!online && (!localInput || !localInput.enabled)) || !buildingPlacement.enabled || buildingPlacement.IsCarrying)
             { ClearFocus(); return; }
             float best = dockDistance;
             foreach (var t in CannonTower.ActiveTowers)
@@ -140,7 +400,7 @@ namespace PirateGame.Gameplay.Buildings
 
         private void TryDock()
         {
-            if (!localInput.enabled || !buildingPlacement.enabled || buildingPlacement.IsCarrying) return;
+            if ((!online && (!localInput || !localInput.enabled)) || !buildingPlacement.enabled || buildingPlacement.IsCarrying) return;
             CannonTower cannon = nearbyCannon;
             ShieldTower shield = nearbyShield;
             if (cannon != null) { if (cannon.CooldownRemaining > 0f || !cannon.TryOccupy(owner)) return; }
@@ -148,14 +408,14 @@ namespace PirateGame.Gameplay.Buildings
             else return;
             buildingPlacement.SuppressActionThisFrame();
             buildingPlacement.enabled = false;
-            localInput.enabled = false;
+            if (localInput) localInput.enabled = false;
             motor.SetMovementEnabled(false);
             rb.linearVelocity = Vector2.zero;
             rb.angularVelocity = 0f;
             dockedTower = cannon; dockedShield = shield; isDocked = true;
             rb.position = DockPoint.position;
             HideZeppelinVisuals();
-            ShowFocus(cannon != null ? cannon.gameObject : shield.gameObject, true);
+            if (!UsesContext) ShowFocus(cannon != null ? cannon.gameObject : shield.gameObject, true);
             Debug.Log($"[Tower] {owner} docked to {(shield != null ? "Shield" : "Cannon")}.");
         }
 
@@ -253,6 +513,15 @@ namespace PirateGame.Gameplay.Buildings
             return false;
 #endif
         }
-        private void OnDisable() { Undock(); ClearFocus(); RestoreZeppelinVisuals(); }
+        private void OnDisable()
+        {
+            if (!replica && buildingPlacement && buildingPlacement.ShopOpen) LeaveShip();
+            Undock();
+            ClearFocus();
+            RestoreZeppelinVisuals();
+            ResetSale();
+            focus = null;
+            HintCount = 0;
+        }
     }
 }

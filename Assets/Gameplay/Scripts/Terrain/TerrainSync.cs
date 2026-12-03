@@ -88,7 +88,7 @@ namespace PirateGame.Gameplay.Terrain
             manager.ClientManager.Broadcast(new TerrainHello { Match = context.MatchId, Initial = initial }, Channel.Reliable);
         }
 
-        bool Member(NetworkConnection peer, int seat) =>
+        internal bool Member(NetworkConnection peer, int seat) =>
             peer != null && peer.IsActive && peer.IsAuthenticated && peer.ClientId == seat &&
             peer.Scenes.Contains(gameObject.scene) && manager.ServerManager.Clients.TryGetValue(seat, out var current) &&
             ReferenceEquals(peer, current);
@@ -120,7 +120,9 @@ namespace PirateGame.Gameplay.Terrain
                     return Accept(cut, ref hostRequest);
                 return 0;
             }
-            manager.ClientManager.Broadcast(cut, Channel.Reliable);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (GameplayDebugTools.Enabled) manager.ClientManager.Broadcast(cut, Channel.Reliable);
+#endif
             return 0;
         }
 
@@ -134,7 +136,7 @@ namespace PirateGame.Gameplay.Terrain
 
         int Accept(TerrainCut cut, ref int lastRequest)
         {
-            if (closed || !ready || !launch.IsAuthority || cut.Match != context.MatchId ||
+            if (closed || !ready || !launch.IsAuthority || !BattleSessionBootstrap.CanSimulateGameplay(gameObject.scene) || cut.Match != context.MatchId ||
                 cut.Request <= lastRequest || !Valid(cut, out var field)) return 0;
             if (!manager.ServerManager.Clients.TryGetValue(context.RedPlayerId, out var remote) || !Member(remote, context.RedPlayerId)) return 0;
             int removed = TerrainJournal.Commit(field, cut, ref lastRequest, ref sequence, out var message);
@@ -162,7 +164,7 @@ namespace PirateGame.Gameplay.Terrain
         {
             closed = true;
             Debug.LogWarning("[Terrain E1] Terrain verification failed. Leaving match.");
-            launch.RequestLeave();
+            launch.RequestLeave("Terrain synchronization failed. Create or join another lobby.");
         }
 
         void OnDestroy()
