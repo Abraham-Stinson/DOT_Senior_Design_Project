@@ -1,8 +1,13 @@
 
+using System.Collections.Generic;
+using PirateGame.Gameplay.Buildings;
+using PirateGame.Gameplay.Territory;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace PirateGame.Gameplay
 {
+    [DefaultExecutionOrder(-200)]
     public class BattleSessionBootstrap : MonoBehaviour
     {
         [Header("Battle Configuration")]
@@ -21,30 +26,82 @@ namespace PirateGame.Gameplay
         public bool IsOnline =>
             gameMode == BattleMode.OnlinePvP;
 
+        static readonly Dictionary<int,BattleSessionBootstrap> fields = new();
+        BattleLaunchService launch;
+        BattleLaunchContext context;
+        bool standalone, paused;
+        int resumedFrame = -1;
+
+        bool IsBound => !IsOnline && (standalone || (launch && launch.Context == context && context != null));
+        bool IsRunning => IsBound && !paused && resumedFrame != Time.frameCount && !BattleMatch.IsStopped(gameObject.scene) &&
+            (standalone || launch.IsActive);
+
+        internal static bool CanInitializeOffline(Scene scene) =>
+            fields.TryGetValue(scene.handle,out var field) && field.IsBound;
+
+        internal static bool CanSimulateOffline(Scene scene) =>
+            fields.TryGetValue(scene.handle,out var field) && field.IsRunning;
+
+        internal static bool CanControl(Scene scene,TerritoryOwner owner) =>
+            fields.TryGetValue(scene.handle,out var field) && field.IsRunning && field.HumanSeat(owner);
+
+        // Existing online terrain journals and authoritative building support have their own guards.
+        internal static bool AllowsSharedSimulation(Scene scene) =>
+            !fields.TryGetValue(scene.handle,out var field) || field.IsOnline || field.IsRunning;
+
+        internal static bool AllowsLocalMutation(Scene scene) =>
+            !fields.TryGetValue(scene.handle,out var field) || field.IsRunning;
+
+        bool HumanSeat(TerritoryOwner owner) =>
+            (owner == TerritoryOwner.Blue || owner == TerritoryOwner.Red) &&
+            (gameMode == BattleMode.LocalPvP || owner == (context?.LocalTeam ?? TerritoryOwner.Blue));
+
         public Vector3 BluePosition => player1Motor.transform.position;
         public Vector3 RedPosition => player2Motor.transform.position;
-        public void SetOfflinePaused(bool paused)
+        public void SetOfflinePaused(bool value)
         {
-            if (IsOnline) return;
-            player1Input.enabled = !paused;
-            player2Input.enabled = !paused && gameMode == BattleMode.LocalPvP;
+            if (!IsBound || BattleMatch.IsStopped(gameObject.scene)) return;
+            if (paused && !value) resumedFrame = Time.frameCount;
+            paused = value;
+            // A docked player's input stays disabled; the tower will release on pause.
+            player1Input.enabled = !paused && HumanSeat(TerritoryOwner.Blue);
+            player2Input.enabled = !paused && HumanSeat(TerritoryOwner.Red);
             player1Motor.SetMovementEnabled(!paused);
             player2Motor.SetMovementEnabled(!paused);
         }
+
         private void Awake()
         {
-            var launch = FindFirstObjectByType<BattleLaunchService>();
-            if (launch && launch.Context != null) gameMode = launch.Context.Mode;
-            if (IsOnline && launch && launch.Context != null)
-                gameObject.AddComponent<Terrain.TerrainSync>().Bind(launch);
+            launch = FindFirstObjectByType<BattleLaunchService>();
+            if (launch && launch.Context?.MapId == gameObject.scene.name)
+                context = launch.Context;
+            standalone = !launch && Application.isEditor && SceneManager.sceneCount == 1 &&
+                gameObject.scene.name == BattleLaunchContext.DefaultMap;
+            if (context != null) gameMode = context.Mode;
+            fields.Add(gameObject.scene.handle,this);
+
+            if (context != null && !IsOnline)
+                foreach (var root in gameObject.scene.GetRootGameObjects())
+                    foreach (var placement in root.GetComponentsInChildren<BuildingPlacementController>(true))
+                        placement.BindLoadout(context);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-            if (GameplayDebugTools.Enabled && launch && launch.Context != null)
+            if (GameplayDebugTools.Enabled && context != null)
                 foreach (var root in gameObject.scene.GetRootGameObjects())
                     foreach (var marker in root.GetComponentsInChildren<Terrain.BuildingFallTester>(true))
                         marker.gameObject.SetActive(true);
 #endif
             ConfigurePlayers();
+            gameObject.AddComponent<BattleMatch>().Bind(gameMode, context != null ? launch : null);
         }
+
+        void Start()
+        {
+            // Enumerate the online terrain after Unity has finished activating the scene roots.
+            if (IsOnline && context != null)
+                gameObject.AddComponent<Terrain.TerrainSync>().Bind(launch);
+        }
+
+        void OnDestroy() => fields.Remove(gameObject.scene.handle);
 
         private void ConfigurePlayers()
         {
@@ -75,9 +132,10 @@ namespace PirateGame.Gameplay
 
                     player1Motor.enabled = true;
                     player2Motor.enabled = true;
-                    player1Input.enabled = true;
+                    player1Input.enabled = IsBound && HumanSeat(TerritoryOwner.Blue);
+                    player2Input.enabled = IsBound && HumanSeat(TerritoryOwner.Red);
 
-                    // Player 2 will receive AI input later.
+                    // The opponent can receive AI commands in a later milestone.
                     break;
 
                 case BattleMode.LocalPvP:
@@ -85,8 +143,8 @@ namespace PirateGame.Gameplay
                     player1Motor.enabled = true;
                     player2Motor.enabled = true;
 
-                    player1Input.enabled = true;
-                    player2Input.enabled = true;
+                    player1Input.enabled = IsBound;
+                    player2Input.enabled = IsBound;
                     break;
 
                 case BattleMode.OnlinePvP:

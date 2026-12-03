@@ -102,7 +102,7 @@ namespace PirateGame.Gameplay.Combat
 
         public bool ApplyDamage(int amount)
         {
-            if (!initialized ||
+            if (BattleMatch.IsStopped(gameObject.scene) || !BattleSessionBootstrap.AllowsLocalMutation(gameObject.scene) || !initialized ||
                 !isActiveAndEnabled ||
                 isDead ||
                 amount <= 0)
@@ -128,7 +128,7 @@ namespace PirateGame.Gameplay.Combat
 
         public bool Heal(int amount)
         {
-            if (!initialized ||
+            if (BattleMatch.IsStopped(gameObject.scene) || !BattleSessionBootstrap.AllowsLocalMutation(gameObject.scene) || !initialized ||
                 !isActiveAndEnabled ||
                 isDead ||
                 amount <= 0 ||

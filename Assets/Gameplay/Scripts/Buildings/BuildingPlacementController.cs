@@ -3,7 +3,6 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using PirateGame.Gameplay.Combat;
-using UnityEngine.SceneManagement;
 using PirateGame.Gameplay.Territory;
 using PirateGame.Gameplay.Economy;
 using PirateGame.Gameplay.Terrain;
@@ -199,22 +198,26 @@ namespace PirateGame.Gameplay.Buildings
             stagingRoot = staging.transform;
         }
 
-        private bool CanOperate()
+        private BuildingSlot[] matchSlots;
+        private BuildingSlot[] ActiveSlots => matchSlots ?? slots;
+
+        internal void BindLoadout(BattleLaunchContext context)
         {
-            return Application.isEditor &&
-                SceneManager.sceneCount == 1 &&
-                gameObject.scene ==
-                    SceneManager.GetActiveScene() &&
-                gameObject.scene.name == "Level_01" &&
-                Time.timeScale > 0f &&
-                (owner == TerritoryOwner.Blue ||
-                 owner == TerritoryOwner.Red) &&
-                ship != null &&
-                zeppelin != null &&
-                territorySystem != null &&
-                goldEconomy != null &&
-                buildingsRoot != null;
+            ushort hand = owner == TerritoryOwner.Blue ? context.BlueLoadout : context.RedLoadout;
+            matchSlots = new BuildingSlot[BattleCards.SlotCount];
+            for (int i = 0; i < matchSlots.Length; i++)
+            {
+                int card = BattleCards.Card(hand,i);
+                if (card >= 0 && card < slots.Length)
+                    matchSlots[i] = slots[card];
+            }
+            selectedSlot = 0;
         }
+
+        private bool CanOperate() =>
+            isActiveAndEnabled && BattleSessionBootstrap.CanControl(gameObject.scene,owner) &&
+            ship != null && zeppelin != null && territorySystem != null &&
+            goldEconomy != null && buildingsRoot != null;
 
         private void Update()
         {
@@ -252,7 +255,7 @@ namespace PirateGame.Gameplay.Buildings
         {
             if (isCarrying ||
                 index < 0 ||
-                index >= slots.Length)
+                index >= ActiveSlots.Length)
             {
                 return;
             }
@@ -261,7 +264,7 @@ namespace PirateGame.Gameplay.Buildings
 
             Debug.Log(
                 $"[Building] {owner}: " +
-                slots[index].buildingName);
+                ActiveSlots[index]?.buildingName);
         }
 
         public bool TryPurchaseBuilding()
@@ -270,12 +273,12 @@ namespace PirateGame.Gameplay.Buildings
                 return false;
 
             if (selectedSlot < 0 ||
-                selectedSlot >= slots.Length)
+                selectedSlot >= ActiveSlots.Length)
             {
                 return false;
             }
 
-            BuildingSlot slot = slots[selectedSlot];
+            BuildingSlot slot = ActiveSlots[selectedSlot];
 
             if (slot == null || slot.prefab == null)
                 return false;
@@ -418,7 +421,7 @@ namespace PirateGame.Gameplay.Buildings
             {
                 slot = null;
 
-                foreach (var item in slots)
+                foreach (var item in ActiveSlots)
                 {
                     if (item != null &&
                         item.placementMode ==
@@ -997,6 +1000,13 @@ namespace PirateGame.Gameplay.Buildings
             RefreshNodes();
 
             return true;
+        }
+
+        internal void EndMatch()
+        {
+            ClearCarry();
+            foreach (var marker in markers) marker.gameObject.SetActive(false);
+            enabled = false;
         }
 
         public void CancelPurchase()

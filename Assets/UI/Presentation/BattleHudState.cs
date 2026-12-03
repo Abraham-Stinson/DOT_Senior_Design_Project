@@ -4,7 +4,7 @@ using UnityEngine;
 namespace PirateGame.UI
 {
     public enum HudIntent { Interact, SelectCard, Buy, LeaveShop, Pause, SecondaryInteraction, LeaveInteraction }
-    public enum MatchOutcome { InProgress, Victory, Defeat }
+    public enum MatchOutcome { InProgress, Victory, Defeat, Draw }
     [Serializable] public struct ShipVitality
     {
         public int current, maximum;

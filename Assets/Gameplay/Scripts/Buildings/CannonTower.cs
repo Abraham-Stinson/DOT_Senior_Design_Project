@@ -158,7 +158,7 @@ namespace PirateGame.Gameplay.Buildings
             Stats != null ? Stats.explosionRadius : 0f;
 
         public bool CanFire =>
-            isOccupied &&
+            BattleSessionBootstrap.CanSimulateOffline(gameObject.scene) && isOccupied &&
             Stats != null &&
             cooldownRemaining <= 0f &&
             currentProjectileSpeed >= minimumProjectileSpeed;
@@ -171,6 +171,7 @@ namespace PirateGame.Gameplay.Buildings
 
         private void OnEnable()
         {
+            if (!BattleSessionBootstrap.CanInitializeOffline(gameObject.scene)) return;
             footprint = GetComponent<BuildingFootprint>();
             upgrade = GetComponent<BuildingUpgrade>();
 
@@ -224,6 +225,7 @@ namespace PirateGame.Gameplay.Buildings
 
         private void Update()
         {
+            if (!BattleSessionBootstrap.CanSimulateOffline(gameObject.scene)) return;
             cooldownRemaining = Mathf.Max(
                 0f,
                 cooldownRemaining - Time.deltaTime);
@@ -231,7 +233,7 @@ namespace PirateGame.Gameplay.Buildings
 
         private void LateUpdate()
         {
-            if (!isOccupied || !showTrajectory)
+            if (!BattleSessionBootstrap.CanSimulateOffline(gameObject.scene) || !isOccupied || !showTrajectory)
             {
                 HidePreview();
                 return;
@@ -248,7 +250,7 @@ namespace PirateGame.Gameplay.Buildings
 
         public bool TryOccupy(TerritoryOwner playerOwner)
         {
-            if (!isActiveAndEnabled ||
+            if (!BattleSessionBootstrap.CanControl(gameObject.scene,playerOwner) || !isActiveAndEnabled ||
                 isOccupied ||
                 dockPoint == null ||
                 Stats == null ||
@@ -305,7 +307,7 @@ namespace PirateGame.Gameplay.Buildings
             Vector2 input,
             float deltaTime)
         {
-            if (!isOccupied || deltaTime <= 0f)
+            if (!BattleSessionBootstrap.CanSimulateOffline(gameObject.scene) || !isOccupied || deltaTime <= 0f)
                 return;
 
             float x = Mathf.Clamp(input.x, -1f, 1f);

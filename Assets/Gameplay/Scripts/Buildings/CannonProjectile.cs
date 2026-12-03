@@ -1,6 +1,5 @@
 
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using PirateGame.Gameplay.Territory;
 using PirateGame.Gameplay.Terrain;
 
@@ -97,15 +96,10 @@ namespace PirateGame.Gameplay.Buildings
             int newDamage,
             float newExplosionRadius)
         {
-            if (launched || hasExploded)
+            if (BattleMatch.IsStopped(gameObject.scene) || launched || hasExploded)
                 return;
 
-            // Current gameplay prototype is local Editor only.
-            if (!Application.isEditor ||
-                SceneManager.sceneCount != 1 ||
-                gameObject.scene !=
-                    SceneManager.GetActiveScene() ||
-                gameObject.scene.name != "Level_01")
+            if (!BattleSessionBootstrap.CanSimulateOffline(gameObject.scene))
             {
                 Destroy(gameObject);
                 return;
@@ -139,7 +133,7 @@ namespace PirateGame.Gameplay.Buildings
 
         private void FixedUpdate()
         {
-            if (!launched || hasExploded)
+            if (!BattleSessionBootstrap.CanSimulateOffline(gameObject.scene) || !launched || hasExploded)
                 return;
 
             float dt = Time.fixedDeltaTime;

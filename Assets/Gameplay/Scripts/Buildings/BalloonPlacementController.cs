@@ -1,6 +1,5 @@
 
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using PirateGame.Gameplay.Territory;
 using PirateGame.Gameplay.Economy;
 using PirateGame.Gameplay.Terrain;
@@ -100,25 +99,10 @@ namespace PirateGame.Gameplay.Buildings
                     FindObjectsSortMode.None);
         }
 
-        private bool CanOperate()
-        {
-            // Direct Level_01 local development only.
-            // Match-mode authority will be integrated later.
-
-            return Application.isEditor &&
-                   SceneManager.sceneCount == 1 &&
-                   gameObject.scene ==
-                       SceneManager.GetActiveScene() &&
-                   gameObject.scene.name == "Level_01" &&
-                   (owner == TerritoryOwner.Blue ||
-                    owner == TerritoryOwner.Red) &&
-                   ship != null &&
-                   zeppelin != null &&
-                   territorySystem != null &&
-                   goldEconomy != null &&
-                   buildingsRoot != null &&
-                   balloonPrefab != null;
-        }
+        private bool CanOperate() =>
+            isActiveAndEnabled && BattleSessionBootstrap.CanControl(gameObject.scene,owner) &&
+            ship != null && zeppelin != null && territorySystem != null &&
+            goldEconomy != null && balloonPrefab != null && buildingsRoot != null;
 
         private void Update()
         {
@@ -403,6 +387,17 @@ namespace PirateGame.Gameplay.Buildings
                 $"[Balloon] {owner} placed at {position}.");
 
             return true;
+        }
+
+        internal void EndMatch()
+        {
+            if (carriedBalloon)
+            {
+                carriedBalloon.SetActive(false);
+                Destroy(carriedBalloon);
+            }
+            ClearCarriedReferences();
+            enabled = false;
         }
 
         public void CancelPurchase()

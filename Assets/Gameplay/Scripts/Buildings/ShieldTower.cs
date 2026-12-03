@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using PirateGame.Gameplay.Territory;
 using PirateGame.Gameplay.Economy;
 
@@ -55,10 +54,7 @@ namespace PirateGame.Gameplay.Buildings
         public int RemainingLayers => remainingLayers;
         public float CooldownRemaining => cooldownRemaining;
         public float AimAngle => aimAngle;
-        public bool CanFire => registered && isOccupied && cooldownRemaining <= 0f && upgrade.CurrentStats != null;
-
-        private bool IsLocalPrototype => Application.isEditor && SceneManager.sceneCount == 1 &&
-            gameObject.scene == SceneManager.GetActiveScene() && gameObject.scene.name == "Level_01";
+        public bool CanFire => BattleSessionBootstrap.CanSimulateOffline(gameObject.scene) && registered && isOccupied && cooldownRemaining <= 0f && upgrade.CurrentStats != null;
 
         private void Awake()
         {
@@ -68,7 +64,7 @@ namespace PirateGame.Gameplay.Buildings
 
         private void OnEnable()
         {
-            if (!IsLocalPrototype) return;
+            if (!BattleSessionBootstrap.CanInitializeOffline(gameObject.scene)) return;
             if (turretPivot == null || shieldOrigin == null || dockPoint == null || upgrade.CurrentStats == null)
             {
                 Debug.LogError("[Shield] Missing references or upgrade data.", this);
@@ -94,14 +90,14 @@ namespace PirateGame.Gameplay.Buildings
 
         private void Update()
         {
-            if (!registered) return;
+            if (!registered || !BattleSessionBootstrap.CanSimulateOffline(gameObject.scene)) return;
             cooldownRemaining = Mathf.Max(0f, cooldownRemaining - Time.deltaTime);
             RefreshRemainingLayers();
         }
 
         public bool TryOccupy(TerritoryOwner playerOwner)
         {
-            if (!registered || !isActiveAndEnabled || isOccupied || playerOwner == TerritoryOwner.None || playerOwner != Owner)
+            if (!BattleSessionBootstrap.CanControl(gameObject.scene,playerOwner) || !registered || !isActiveAndEnabled || isOccupied || playerOwner == TerritoryOwner.None || playerOwner != Owner)
                 return false;
             isOccupied = true;
             ResetInput();
@@ -119,7 +115,7 @@ namespace PirateGame.Gameplay.Buildings
 
         public void AdjustAim(Vector2 input, float deltaTime)
         {
-            if (!isOccupied || cooldownRemaining > 0f || deltaTime <= 0f || input.sqrMagnitude < 0.001f)
+            if (!BattleSessionBootstrap.CanSimulateOffline(gameObject.scene) || !isOccupied || cooldownRemaining > 0f || deltaTime <= 0f || input.sqrMagnitude < 0.001f)
             {
                 ResetInput();
                 return;

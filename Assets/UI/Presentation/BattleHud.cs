@@ -71,7 +71,7 @@ namespace PirateGame.UI
             enemy.Display(state.opposingShip);
             bool playing = state.outcome == MatchOutcome.InProgress;
             result.gameObject.SetActive(!playing);
-            if (!playing) result.text = state.outcome == MatchOutcome.Victory ? "VICTORY" : "DEFEAT";
+            if (!playing) result.text = state.outcome switch { MatchOutcome.Victory => "VICTORY", MatchOutcome.Draw => "DRAW", _ => "DEFEAT" };
             bool showShop = playing && state.shopOpen;
             shopGroup.SetActive(showShop);
             pause.interactable = playing;

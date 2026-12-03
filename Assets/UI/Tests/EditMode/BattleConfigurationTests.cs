@@ -10,6 +10,28 @@ namespace PirateGame.UI.Tests
     {
         [TestCase(0,false)] [TestCase(1,true)] [TestCase(5,false)] [TestCase(1025,false)] [TestCase(57,true)]
         public void ValidateFiveSlots(int packed,bool valid) => Assert.AreEqual(valid,BattleCards.Valid((ushort)packed));
+
+        [Test]
+        public void OfflineShieldRequiresLevelTwoVictoryAndDoesNotChangeOnlineFormat()
+        {
+            ushort hand = (ushort)(BattleCards.Starters | BattleCards.EncodeSlot(BattleCards.Shield, 3, true));
+            Assert.IsFalse(BattleCards.Valid(hand));
+            Assert.Throws<ArgumentException>(()=>new BattleLaunchContext(BattleMode.LocalPvP,0,0,hand,1,campaignVictory:1));
+            var context = new BattleLaunchContext(BattleMode.LocalPvP,0,0,hand,1,campaignVictory:2);
+            Assert.AreEqual(BattleCards.Shield,BattleCards.Card(context.BlueLoadout,3));
+            Assert.AreEqual(-1,BattleCards.Card(context.BlueLoadout,4));
+            Assert.IsFalse(BattleCards.ValidOffline((ushort)(hand | BattleCards.EncodeSlot(BattleCards.Shield,4,true)),true));
+            Assert.IsFalse(BattleCards.ValidOffline((ushort)(hand | BattleCards.EncodeSlot(1,3,true)),true));
+            Assert.IsFalse(BattleCards.ValidOffline((ushort)(hand | BattleCards.EncodeSlot(BattleCards.Shield,0,true)),true));
+        }
+
+        [Test]
+        public void CampaignEnemyHandDoesNotDependOnPlayerSelection()
+        {
+            var context = new BattleLaunchContext(BattleMode.Campaign,1,0,1,0);
+            Assert.AreEqual(1,context.BlueLoadout);
+            Assert.AreEqual(BattleCards.Starters,context.RedLoadout);
+        }
         [Test]
         public void RequiresTwoDistinctAuthenticatedSeatsAndFrozenValidChoices()
         {

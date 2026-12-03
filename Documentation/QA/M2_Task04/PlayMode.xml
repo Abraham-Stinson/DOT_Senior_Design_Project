@@ -1,0 +1,31 @@
+<?xml version='1.0' encoding='utf-8'?>
+<test-run id="2" testcasecount="6" result="Passed" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-02 13:45:23Z" end-time="2026-12-02 13:45:30Z" duration="7,0092981">
+  <test-suite type="TestSuite" id="1068" name="Untitled Pirate Game" fullname="Untitled Pirate Game" runstate="Runnable" testcasecount="46" result="Passed" start-time="2026-12-02 13:45:23Z" end-time="2026-12-02 13:45:30Z" duration="7.009298" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <test-suite type="Assembly" id="1061" name="PirateGame.UI.PlayMode.Tests.dll" fullname="PirateGame.UI.PlayMode.Tests.dll" runstate="Runnable" testcasecount="44" result="Passed" start-time="2026-12-02 13:45:23Z" end-time="2026-12-02 13:45:30Z" duration="7.000038" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <test-suite type="TestSuite" id="1062" name="PirateGame" fullname="PirateGame" runstate="Runnable" testcasecount="44" result="Passed" start-time="2026-12-02 13:45:23Z" end-time="2026-12-02 13:45:30Z" duration="6.998876" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <test-suite type="TestSuite" id="1063" name="UI" fullname="PirateGame.UI" runstate="Runnable" testcasecount="44" result="Passed" start-time="2026-12-02 13:45:23Z" end-time="2026-12-02 13:45:30Z" duration="6.997988" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <test-suite type="TestSuite" id="1064" name="Tests" fullname="PirateGame.UI.Tests" runstate="Runnable" testcasecount="44" result="Passed" start-time="2026-12-02 13:45:23Z" end-time="2026-12-02 13:45:30Z" duration="6.997091" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <test-suite type="TestFixture" id="1035" name="MatchResultTests" fullname="PirateGame.UI.Tests.MatchResultTests" classname="PirateGame.UI.Tests.MatchResultTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-02 13:45:23Z" end-time="2026-12-02 13:45:28Z" duration="4.903556" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <test-case id="1036" name="ActualProjectilesEndStandaloneMatchAndReplayResetsIt" fullname="PirateGame.UI.Tests.MatchResultTests.ActualProjectilesEndStandaloneMatchAndReplayResetsIt" methodname="ActualProjectilesEndStandaloneMatchAndReplayResetsIt" classname="PirateGame.UI.Tests.MatchResultTests" runstate="Runnable" seed="1166543673" result="Passed" start-time="2026-12-02 13:45:23Z" end-time="2026-12-02 13:45:24Z" duration="1.650533" asserts="0">
+                </test-case>
+              <test-suite type="ParameterizedMethod" id="1040" name="AdditiveResultsReuseNavigationAndRetryContext" fullname="PirateGame.UI.Tests.MatchResultTests.AdditiveResultsReuseNavigationAndRetryContext" classname="PirateGame.UI.Tests.MatchResultTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-02 13:45:24Z" end-time="2026-12-02 13:45:28Z" duration="3.239526" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <test-case id="1037" name="AdditiveResultsReuseNavigationAndRetryContext(LocalPvP)" fullname="PirateGame.UI.Tests.MatchResultTests.AdditiveResultsReuseNavigationAndRetryContext(LocalPvP)" methodname="AdditiveResultsReuseNavigationAndRetryContext" classname="PirateGame.UI.Tests.MatchResultTests" runstate="Runnable" seed="406769781" result="Passed" start-time="2026-12-02 13:45:24Z" end-time="2026-12-02 13:45:26Z" duration="1.112065" asserts="0">
+                  </test-case>
+                <test-case id="1038" name="AdditiveResultsReuseNavigationAndRetryContext(BattleVsAI)" fullname="PirateGame.UI.Tests.MatchResultTests.AdditiveResultsReuseNavigationAndRetryContext(BattleVsAI)" methodname="AdditiveResultsReuseNavigationAndRetryContext" classname="PirateGame.UI.Tests.MatchResultTests" runstate="Runnable" seed="703258138" result="Passed" start-time="2026-12-02 13:45:26Z" end-time="2026-12-02 13:45:27Z" duration="1.049859" asserts="0">
+                  </test-case>
+                <test-case id="1039" name="AdditiveResultsReuseNavigationAndRetryContext(Campaign)" fullname="PirateGame.UI.Tests.MatchResultTests.AdditiveResultsReuseNavigationAndRetryContext(Campaign)" methodname="AdditiveResultsReuseNavigationAndRetryContext" classname="PirateGame.UI.Tests.MatchResultTests" runstate="Runnable" seed="1797850887" result="Passed" start-time="2026-12-02 13:45:27Z" end-time="2026-12-02 13:45:28Z" duration="1.053003" asserts="0">
+                  </test-case>
+              </test-suite>
+            </test-suite>
+            <test-suite type="TestFixture" id="1041" name="NavigationTests" fullname="PirateGame.UI.Tests.NavigationTests" classname="PirateGame.UI.Tests.NavigationTests" runstate="Runnable" testcasecount="14" result="Passed" start-time="2026-12-02 13:45:28Z" end-time="2026-12-02 13:45:30Z" duration="2.090814" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <test-case id="1043" name="CampaignPreviewUnlockIsFirstWinOnlyAndShopIsContextual" fullname="PirateGame.UI.Tests.NavigationTests.CampaignPreviewUnlockIsFirstWinOnlyAndShopIsContextual" methodname="CampaignPreviewUnlockIsFirstWinOnlyAndShopIsContextual" classname="PirateGame.UI.Tests.NavigationTests" runstate="Runnable" seed="739972963" result="Passed" start-time="2026-12-02 13:45:28Z" end-time="2026-12-02 13:45:29Z" duration="1.069779" asserts="0">
+                </test-case>
+              <test-case id="1052" name="StandaloneHudRendersExternalDataAndOnlyEmitsIntent" fullname="PirateGame.UI.Tests.NavigationTests.StandaloneHudRendersExternalDataAndOnlyEmitsIntent" methodname="StandaloneHudRendersExternalDataAndOnlyEmitsIntent" classname="PirateGame.UI.Tests.NavigationTests" runstate="Runnable" seed="1155777233" result="Passed" start-time="2026-12-02 13:45:29Z" end-time="2026-12-02 13:45:30Z" duration="0.991483" asserts="0">
+                </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

@@ -3626,6 +3626,12 @@ MonoBehaviour:
   page: 14
   battleHud: {fileID: 0}
   references:
+  - key: resultTitle
+    target: {fileID: 2265238623143305630}
+  - key: resultBanner
+    target: {fileID: 6911938732016109286}
+  - key: replayCaption
+    target: {fileID: 3993198480115964369}
   - key: resultLevel
     target: {fileID: 4473132615318730280}
   - key: stars

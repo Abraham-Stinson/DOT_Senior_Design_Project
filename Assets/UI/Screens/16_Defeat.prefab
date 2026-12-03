@@ -1202,6 +1202,12 @@ MonoBehaviour:
   page: 15
   battleHud: {fileID: 0}
   references:
+  - key: resultTitle
+    target: {fileID: 4401181897795349038}
+  - key: resultBanner
+    target: {fileID: 2767832566508203255}
+  - key: replayCaption
+    target: {fileID: 834136219288875694}
   - key: resultLevel
     target: {fileID: 3000158570159604581}
   - key: retry

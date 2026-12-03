@@ -48,7 +48,7 @@ namespace PirateGame.Gameplay.Buildings
             TerritoryOwner playerOwner,
             GoldEconomy economy)
         {
-            if (!isActiveAndEnabled ||
+            if (!BattleSessionBootstrap.CanControl(gameObject.scene,playerOwner) || !isActiveAndEnabled ||
                 economy == null ||
                 economy.gameObject.scene != gameObject.scene ||
                 upgradeData == null ||

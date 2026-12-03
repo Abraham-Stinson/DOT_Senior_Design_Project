@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using PirateGame.Gameplay.Territory;
 using PirateGame.Gameplay.Economy;
 #if ENABLE_INPUT_SYSTEM
@@ -46,9 +45,8 @@ namespace PirateGame.Gameplay.Buildings
             localInput = GetComponent<ZeppelinLocalInput>();
             rb = GetComponent<Rigidbody2D>();
         }
-        private bool CanOperate() => Application.isEditor && SceneManager.sceneCount == 1 &&
-            gameObject.scene == SceneManager.GetActiveScene() && gameObject.scene.name == "Level_01" &&
-            buildingPlacement != null && (owner == TerritoryOwner.Blue || owner == TerritoryOwner.Red);
+        private bool CanOperate() => buildingPlacement != null &&
+            BattleSessionBootstrap.CanControl(gameObject.scene,owner);
 
         private void Update()
         {
@@ -186,8 +184,9 @@ namespace PirateGame.Gameplay.Buildings
             dockedTower = null; dockedShield = null; isDocked = false;
             RestoreZeppelinVisuals();
             ClearFocus();
-            if (motor != null) { motor.SetMoveInput(Vector2.zero); motor.SetMovementEnabled(true); }
-            if (localInput != null) localInput.enabled = true;
+            bool canResume = CanOperate();
+            if (motor != null) { motor.SetMoveInput(Vector2.zero); motor.SetMovementEnabled(canResume); }
+            if (localInput != null) localInput.enabled = canResume;
             if (buildingPlacement != null) { buildingPlacement.SuppressActionThisFrame(); buildingPlacement.enabled = true; }
             Debug.Log($"[Tower] {owner} undocked.");
         }

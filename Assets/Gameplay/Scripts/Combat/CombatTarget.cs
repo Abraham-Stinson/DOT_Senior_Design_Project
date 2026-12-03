@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using PirateGame.Gameplay.Terrain;
 
 namespace PirateGame.Gameplay.Combat
@@ -25,6 +24,7 @@ namespace PirateGame.Gameplay.Combat
         private SpriteRenderer barBackground;
         private SpriteRenderer barFill;
 
+        public bool IsShip => isShip;
         public CombatHealth Health { get; private set; }
         public BoxCollider2D Hitbox { get; private set; }
 
@@ -37,12 +37,6 @@ namespace PirateGame.Gameplay.Combat
                 Mathf.Abs(center.y - hullCenter.y) < halfSize.y + Mathf.Abs(horizontal.y) + Mathf.Abs(vertical.y);
         }
 
-        private bool IsLocalPrototype =>
-            Application.isEditor &&
-            SceneManager.sceneCount == 1 &&
-            gameObject.scene == SceneManager.GetActiveScene() &&
-            gameObject.scene.name == "Level_01";
-
         private void Awake()
         {
             Health = GetComponent<CombatHealth>();
@@ -50,7 +44,7 @@ namespace PirateGame.Gameplay.Combat
 
         private void OnEnable()
         {
-            if (!IsLocalPrototype) return;
+            if (!BattleSessionBootstrap.CanInitializeOffline(gameObject.scene)) return;
 
             // This child exists only on the actual runtime building,
             // not on the prefab preview carried by the zeppelin.
@@ -89,14 +83,13 @@ namespace PirateGame.Gameplay.Combat
 
         private void OnDied(CombatHealth health)
         {
-            if (!IsLocalPrototype) return;
+            if (!BattleSessionBootstrap.CanSimulateOffline(gameObject.scene)) return;
             if (Hitbox != null) Hitbox.enabled = false;
             RefreshBar();
 
             if (isShip)
             {
-                // Keep the ship in the scene at 0 HP until
-                // the match-end controller is implemented.
+                // Preserve the defeated ship for the final battlefield view.
                 Debug.Log($"[Combat] Ship defeated: {health.Owner}", this);
                 return;
             }

@@ -159,14 +159,15 @@ namespace PirateGame.Gameplay.Terrain
         internal int MinimumComponentPixels => minimumComponentPixels;
 
         public int ApplyDestruction(int centerX, int centerY, int radius) =>
-            Sync ? Sync.Submit(TerrainId, centerX, centerY, radius) : ExecuteCut(centerX, centerY, radius);
+            BattleMatch.IsStopped(gameObject.scene) || !BattleSessionBootstrap.AllowsSharedSimulation(gameObject.scene) ? 0 :
+                Sync ? Sync.Submit(TerrainId, centerX, centerY, radius) : ExecuteCut(centerX, centerY, radius);
 
         internal int ExecuteCut(
             int centerX,
             int centerY,
             int radius)
         {
-            if (Mask == null)
+            if (Mask == null || BattleMatch.IsStopped(gameObject.scene) || !BattleSessionBootstrap.AllowsSharedSimulation(gameObject.scene))
                 return 0;
 
             int removedPixels = Mask.EraseCircle(

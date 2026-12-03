@@ -1,6 +1,5 @@
 
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using PirateGame.Gameplay.Buildings;
 using PirateGame.Gameplay.Territory;
 using PirateGame.Gameplay.Terrain;
@@ -36,18 +35,9 @@ namespace PirateGame.Gameplay.Economy
         private GoldEconomy economy;
         private DestructibleTerrain[] terrains;
 
-        private bool CanSimulate()
-        {
-            return Application.isEditor &&
-                SceneManager.sceneCount == 1 &&
-                gameObject.scene ==
-                    SceneManager.GetActiveScene() &&
-                gameObject.scene.name == "Level_01";
-        }
-
         private void OnEnable()
         {
-            if (!CanSimulate())
+            if (!BattleSessionBootstrap.CanInitializeOffline(gameObject.scene))
                 return;
 
             footprint = GetComponent<BuildingFootprint>();
@@ -128,7 +118,7 @@ namespace PirateGame.Gameplay.Economy
         private void Update()
         {
             isProducing =
-                CanSimulate() &&
+                BattleSessionBootstrap.CanSimulateOffline(gameObject.scene) &&
                 economy != null &&
                 deposit != null &&
                 deposit.isActiveAndEnabled &&

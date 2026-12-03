@@ -1,7 +1,6 @@
 
 using System;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using PirateGame.Gameplay.Territory;
 
 namespace PirateGame.Gameplay.Economy
@@ -41,16 +40,9 @@ namespace PirateGame.Gameplay.Economy
 
         private void Update()
         {
-            if (!enablePassiveIncome ||
-                goldPerSecond <= 0 ||
-                !Application.isEditor ||
-                SceneManager.sceneCount != 1 ||
-                gameObject.scene !=
-                    SceneManager.GetActiveScene() ||
-                gameObject.scene.name != "Level_01")
-            {
+            if (!enablePassiveIncome || goldPerSecond <= 0 ||
+                !BattleSessionBootstrap.CanSimulateOffline(gameObject.scene))
                 return;
-            }
 
             incomeTimer += Time.deltaTime;
 
@@ -87,7 +79,7 @@ namespace PirateGame.Gameplay.Economy
             TerritoryOwner owner,
             int amount)
         {
-            return IsValidOwner(owner) &&
+            return !BattleMatch.IsStopped(gameObject.scene) && BattleSessionBootstrap.AllowsLocalMutation(gameObject.scene) && IsValidOwner(owner) &&
                    amount >= 0 &&
                    GetGold(owner) >= amount;
         }
@@ -110,7 +102,7 @@ namespace PirateGame.Gameplay.Economy
             TerritoryOwner owner,
             int amount)
         {
-            if (!IsValidOwner(owner) || amount < 0)
+            if (BattleMatch.IsStopped(gameObject.scene) || !BattleSessionBootstrap.AllowsLocalMutation(gameObject.scene) || !IsValidOwner(owner) || amount < 0)
                 return false;
 
             long result =
@@ -127,6 +119,7 @@ namespace PirateGame.Gameplay.Economy
 
         public void ResetEconomy()
         {
+            if (BattleMatch.IsStopped(gameObject.scene)) return;
             incomeTimer = 0f;
 
             SetGold(

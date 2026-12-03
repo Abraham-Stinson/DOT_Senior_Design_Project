@@ -19,7 +19,57 @@ namespace PirateGame.Gameplay
         public bool IsActive => Busy && !exiting && SceneManager.GetSceneByName(Context.MapId).isLoaded
             && (Context.Mode != BattleMode.OnlinePvP || onlineActive);
         public bool IsAuthority => IsActive && (Context.Mode != BattleMode.OnlinePvP || network.Session.IsServer);
+        public BattleMatchResult? Result { get; private set; }
+        public event Action<BattleMatchResult> MatchFinished;
         public event Action Returned;
+        bool prototype;
+
+        internal static void OpenPrototypeResults()
+        {
+            if (!SceneManager.GetSceneByName("MainMenu").isLoaded)
+                SceneManager.LoadSceneAsync("MainMenu", LoadSceneMode.Additive);
+        }
+
+        void Awake()
+        {
+            // The standalone Editor prototype only adds MainMenu after a real result exists.
+            foreach (var match in FindObjectsByType<BattleMatch>(FindObjectsSortMode.None))
+            {
+                if (!match.IsPrototype || match.gameObject.scene == gameObject.scene || !match.Result.HasValue) continue;
+                var result = match.Result.Value;
+                prototype = true;
+                Begin(new BattleLaunchContext(result.Mode, result.Mode == BattleMode.Campaign ? 1 : 0,
+                    0, BattleCards.Starters, BattleCards.Starters, mapId: match.gameObject.scene.name));
+                Result = result;
+                break;
+            }
+        }
+
+        internal void PublishResult(BattleMatchResult result)
+        {
+            if (!IsAuthority || Result.HasValue || Context.Mode == BattleMode.OnlinePvP) return;
+            Result = result;
+            ShowResult(result);
+        }
+
+        void ShowResult(BattleMatchResult result)
+        {
+            menuScreens.SetActive(true);
+            MatchFinished?.Invoke(result);
+        }
+
+        public void Replay()
+        {
+            if (!Busy || exiting || !Result.HasValue || Context.Mode == BattleMode.OnlinePvP) return;
+            menuScreens.SetActive(false);
+            if (prototype)
+            {
+                // Restore the one-scene Editor setup so its existing gameplay guards remain in force.
+                exiting = true;
+                SceneManager.LoadSceneAsync(Context.MapId, LoadSceneMode.Single);
+            }
+            else StartCoroutine(Close(Context));
+        }
         bool onlineActive;
         internal void ActivateOnline(string matchId)
         {
@@ -35,6 +85,7 @@ namespace PirateGame.Gameplay
             scenes.OnLoadEnd += LoadEnded;
             scenes.OnUnloadStart += UnloadStarted;
             scenes.OnUnloadEnd += UnloadEnded;
+            if (prototype && Result.HasValue) ShowResult(Result.Value);
         }
         // FishNet clears its queue on server stop without necessarily raising OnQueueEnd.
         void LoadStarted(SceneLoadStartEventArgs args) => sceneOperation = true;
@@ -75,6 +126,7 @@ namespace PirateGame.Gameplay
         void Begin(BattleLaunchContext context)
         {
             Context = context;
+            Result = null;
             loadDeadline = Time.unscaledTime + 50;
             menuScreens.SetActive(false);
             menuCamera.gameObject.SetActive(false);
@@ -92,7 +144,7 @@ namespace PirateGame.Gameplay
         {
             if (Busy && !exiting) StartCoroutine(Close());
         }
-        IEnumerator Close()
+        IEnumerator Close(BattleLaunchContext replay = null)
         {
             exiting = true;
             if (Context.Mode == BattleMode.OnlinePvP) network.LeaveLobby();
@@ -106,7 +158,13 @@ namespace PirateGame.Gameplay
                 var unload = SceneManager.UnloadSceneAsync(level);
                 if (unload != null) yield return unload;
             }
-            Context = null; onlineActive = false; offlineLoad = null; exiting = leaveRequested = false;
+            Context = null; Result = null; prototype = false;
+            onlineActive = false; offlineLoad = null; exiting = leaveRequested = false;
+            if (replay != null)
+            {
+                LaunchOffline(replay);
+                yield break;
+            }
             menuCamera.gameObject.SetActive(true);
             menuScreens.SetActive(true);
             Returned?.Invoke();

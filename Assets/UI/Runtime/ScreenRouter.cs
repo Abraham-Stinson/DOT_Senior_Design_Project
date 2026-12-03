@@ -27,10 +27,9 @@ namespace PirateGame.UI
         private readonly CampaignPreviewProgress progress = new();
         public int UnlockedLevel => progress.AccessibleLevel;
         private BattlePreviewPresenter battlePreview;
-        private bool DevelopmentPreview => Application.isEditor || Debug.isDebugBuild;
         public bool MapVisible => peeking || held;
         public bool ReadyPreview { get; private set; }
-        private bool showReward, peeking, held, titlePressed, focusedField, previouslyFocused, stagedFullscreen;
+        private bool resultContinue, showReward, peeking, held, titlePressed, focusedField, previouslyFocused, stagedFullscreen;
         private int difficulty, dialogue, shopSlot, tab, switchedFrame;
         private Page settingsBack, pauseBack;
         private ulong observedLobby;
@@ -44,6 +43,7 @@ namespace PirateGame.UI
         {
             online = new LobbyPresenter(network,room);
             launch.Returned += BattleClosed;
+            launch.MatchFinished += ShowMatchResult;
             room.Changed += RoomChanged;
             loadouts = new LoadoutPresenter(catalog);
             battlePreview = new BattlePreviewPresenter(catalog, loadouts);
@@ -70,27 +70,49 @@ namespace PirateGame.UI
                 if (readyChanged) Focus(ReadyPreview ? "edit" : "ready");
             }
         }
-        ushort Hand(int player)
+        ushort Hand(int player, bool offline = false)
         {
-            int packed = 0;
-            for (int i = 0; i < 5; i++) packed |= (loadouts.Equipped(player,i)+1) << (2*i);
-            return (ushort)packed;
+            ushort packed = 0;
+            for (int i = 0; i < BattleCards.SlotCount; i++)
+                packed |= BattleCards.EncodeSlot(loadouts.Equipped(player,i),i,offline);
+            return packed;
         }
         void LaunchField()
         {
             var mode = Mode == PreviewMode.Campaign ? BattleMode.Campaign :
                 Mode == PreviewMode.AI ? BattleMode.BattleVsAI : BattleMode.LocalPvP;
             launch.LaunchOffline(new BattleLaunchContext(mode,mode == BattleMode.Campaign ? SelectedLevel : 0,
-                difficulty,Hand(0),Hand(1)));
+                difficulty,Hand(0,true),Hand(1,true),campaignVictory:progress.LastVictory));
         }
         void BattleClosed()
         {
             observedLobby = 0; ReadyPreview = false;
+            if (resultContinue)
+            {
+                resultContinue = false;
+                ReturnToMode();
+                return;
+            }
             Go(Mode == PreviewMode.Online ? Page.Multiplayer : Page.MainMenu);
         }
+        void ShowMatchResult(BattleMatchResult result)
+        {
+            Mode = result.Mode switch
+            {
+                BattleMode.Campaign => PreviewMode.Campaign,
+                BattleMode.BattleVsAI => PreviewMode.AI,
+                _ => PreviewMode.Local
+            };
+            if (result.CampaignLevel > 0) SelectedLevel = result.CampaignLevel;
+            showReward = progress.RecordResult(result) && result.CampaignLevel == 2;
+            Go(result.Winner == MatchWinner.Draw || result.Won || result.Mode == BattleMode.LocalPvP
+                ? Page.Victory : Page.Defeat);
+        }
+        bool ViewingResult => launch.Result.HasValue && (Current == Page.Victory || Current == Page.Defeat);
         void OnDestroy()
         {
             launch.Returned -= BattleClosed;
+            launch.MatchFinished -= ShowMatchResult;
             room.Changed -= RoomChanged;
             foreach (var screen in screens)
                 if (screen && screen.battleHud) screen.battleHud.Requested -= HandleHudIntent;
@@ -172,7 +194,7 @@ namespace PirateGame.UI
         }
         void LateUpdate()
         {
-            if (launch.Busy) return;
+            if (launch.Busy && !ViewingResult) return;
             if (Current == Page.Title && titlePressed) { titlePressed = false; Execute(Command.Start); return; }
             if (switchedFrame == Time.frameCount || focusedField) return;
             var k = Keyboard.current; var pad = Gamepad.current;
@@ -199,12 +221,22 @@ namespace PirateGame.UI
             int player = arg / 10;
             if (command != Command.Slot && command != Command.Choice) return;
             loadouts.Inspect(player, command == Command.Slot ? loadouts.Equipped(player,arg%10) : arg%10);
-            loadouts.Render(View,player,player == 1 ? 0 : progress.LastVictory,true);
+            loadouts.Render(View,player,progress.LastVictory,true);
         }
 
         public void Execute(Command command, int arg = 0)
         {
-            if (launch.Busy) return;
+            if (launch.Busy)
+            {
+                if (!ViewingResult) return;
+                if (command == Command.Replay) launch.Replay();
+                else if (command == Command.MainMenu || command == Command.ContinueResult)
+                {
+                    resultContinue = command == Command.ContinueResult;
+                    launch.Leave();
+                }
+                return;
+            }
             if (QuitOpen && command != Command.CancelQuit && command != Command.ConfirmQuit && command != Command.Back) return;
             switch (command)
             {
@@ -235,7 +267,7 @@ namespace PirateGame.UI
                 case Command.Slot: loadouts.Slot(arg/10,arg%10); if (Current == Page.Lobby) room.Submit(Hand(0),false); Refresh(); break;
                 case Command.Choice:
                     int player = arg / 10;
-                    if (loadouts.Choice(player, arg % 10, player == 1 ? 0 : progress.LastVictory, out int slot))
+                    if (loadouts.Choice(player, arg % 10, progress.LastVictory, out int slot))
                     {
                         Refresh();
                         if (Current == Page.Lobby) room.Submit(Hand(0),false);
@@ -270,12 +302,6 @@ namespace PirateGame.UI
                     if (online.LobbyId != 0) { observedLobby = 0; online.Leave(); }
                     ReadyPreview = false;
                     Go(Page.MainMenu); break;
-                case Command.Win:
-                    if (Current != Page.Hud || !DevelopmentPreview) break;
-                    showReward = Mode == PreviewMode.Campaign && progress.RecordPreviewWin(SelectedLevel) && SelectedLevel == 2;
-                    Go(Page.Victory); break;
-                case Command.Lose: if (Current == Page.Hud && DevelopmentPreview) Go(Page.Defeat); break;
-                case Command.Replay: if (Mode != PreviewMode.Online) BeginPreview(); break;
                 case Command.Settings:
                     settingsBack=Current; tab=0; stagedFullscreen=Screen.fullScreen;
                     screens[(int)Page.Settings].Item("master").GetComponent<Slider>().SetValueWithoutNotify(AudioListener.volume);
@@ -310,7 +336,15 @@ namespace PirateGame.UI
             if (value < 1 || value > UnlockedLevel) { Focus("fight"); return; }
             SelectedLevel=value; Refresh(); Focus("fight");
         }
-        void BeginPreview() { dialogue=0; if (Mode == PreviewMode.Campaign) Go(Page.Dialogue); else LaunchField(); }
+        void BeginPreview()
+        {
+            dialogue = 0;
+            if (Mode == PreviewMode.Campaign)
+            {
+                if (SelectedLevel == 1) Go(Page.Dialogue);
+            }
+            else LaunchField();
+        }
         void ReturnToMode()
         {
             if (Mode == PreviewMode.Online) Go(online.LobbyId != 0 ? Page.Lobby : Page.Multiplayer);
@@ -318,7 +352,11 @@ namespace PirateGame.UI
         }
         public void Back()
         {
-            if (launch.Busy) return;
+            if (launch.Busy)
+            {
+                if (ViewingResult) launch.Leave();
+                return;
+            }
             if (QuitOpen) { Execute(Command.CancelQuit); return; }
             if (MapVisible) { peeking=held=false; SetPanelsVisible(); Focus("peek"); return; }
             switch (Current)
@@ -351,7 +389,7 @@ namespace PirateGame.UI
                 if (Current == Page.Local)
                 {
                     v.Show("right",!SecondJoined); v.Show("p1panel",SecondJoined); v.Show("localFight",SecondJoined);
-                    if (SecondJoined) loadouts.Render(v,1,0,true);
+                    if (SecondJoined) loadouts.Render(v,1,progress.LastVictory,true);
                 }
             }
             switch (Current)
@@ -376,6 +414,7 @@ namespace PirateGame.UI
                     }
                     goto case Page.Mission;
                 case Page.Mission:
+                    v.Enable("fight",SelectedLevel == 1);
                     var stage = catalog.stages[SelectedLevel - 1];
                     v.Label("level", "LEVEL " + SelectedLevel);
                     v.Label("levelName", stage.title);
@@ -400,7 +439,7 @@ namespace PirateGame.UI
                     v.Show("captainName",dialogue%2!=0);
                     break;
                 case Page.Shop: case Page.Hud:
-                    v.Show("previewResults", DevelopmentPreview);
+                    v.Show("previewResults", false);
                     battlePreview.Display(v.battleHud, Current == Page.Shop, shopSlot, Mode == PreviewMode.Campaign ? SelectedLevel : 0);
                     v.Label("shopNotice","SHIP INTERACTION PREVIEW");
                     break;
@@ -409,10 +448,20 @@ namespace PirateGame.UI
                     v.Label("leaveCaption", Mode == PreviewMode.Online ? "RETURN TO LOBBY" : "LEAVE MATCH");
                     break;
                 case Page.Victory: case Page.Defeat:
-                    v.Label("resultLevel",Mode == PreviewMode.Campaign ? $"LEVEL {SelectedLevel} — {catalog.stages[SelectedLevel-1].title}" : Mode == PreviewMode.Online ? "ONLINE UI PREVIEW" : "SKIRMISH PREVIEW");
-                    v.Show("stars",Mode==PreviewMode.Campaign); v.Show("reward",showReward && Mode==PreviewMode.Campaign);
-                    v.Show("replay", Mode != PreviewMode.Online);
-                    v.Label("destination", Mode == PreviewMode.Online ? "RETURN TO LOBBY" : Current == Page.Victory ? "CONTINUE" : Mode == PreviewMode.Campaign ? "BACK TO MAP" : "BACK TO SKIRMISH");
+                    if (!launch.Result.HasValue) break;
+                    var result = launch.Result.Value;
+                    v.Label("resultTitle", result.Winner == MatchWinner.Draw ? "DRAW" :
+                        result.Mode == BattleMode.LocalPvP ? (result.Winner == MatchWinner.Blue ? "BLUE VICTORY" : "RED VICTORY") :
+                        result.Won ? "VICTORY" : "DEFEAT");
+                    v.Label("resultBanner", "MATCH RESULT");
+                    v.Label("resultLevel", result.CampaignLevel > 0 ?
+                        $"LEVEL {result.CampaignLevel} — {catalog.stages[result.CampaignLevel-1].title}" :
+                        result.Mode == BattleMode.LocalPvP ? "LOCAL PVP" : "SKIRMISH");
+                    v.Show("stars", Mode == PreviewMode.Campaign && result.Won && result.CampaignRewardEligible);
+                    v.Show("reward", showReward);
+                    v.Show("replay", result.Mode != BattleMode.OnlinePvP);
+                    v.Label("replayCaption", result.Mode == BattleMode.Campaign ? "RETRY" : "REPLAY");
+                    v.Label("destination", "CONTINUE");
                     break;
                 case Page.Settings:
                     v.Show("audio",tab==0); v.Show("display",tab==1); v.Show("controls",tab==2);

@@ -84,10 +84,7 @@ namespace PirateGame.Gameplay.Terrain
         public bool InitializeLocalPlacement(DestructibleTerrain source,
             DestructibleTerrain[] others, float gravity = 9.81f, float killY = -6.5f)
         {
-            if (!Application.isEditor ||
-                UnityEngine.SceneManagement.SceneManager.sceneCount != 1 ||
-                gameObject.scene != UnityEngine.SceneManagement.SceneManager.GetActiveScene() ||
-                gameObject.scene.name != "Level_01" ||
+            if (!BattleSessionBootstrap.CanSimulateOffline(gameObject.scene) ||
                 registered || Destruction.HasValue || simulation ||
                 source == null || source.Mask == null || source.Topology == null ||
                 source.gameObject.scene != gameObject.scene)
@@ -178,7 +175,7 @@ namespace PirateGame.Gameplay.Terrain
 
         public bool TryDestroy(DestructionReason reason)
         {
-            if (!registered || Destruction.HasValue || !simulation || !simulation.Initialized ||
+            if (BattleMatch.IsStopped(gameObject.scene) || !registered || Destruction.HasValue || !simulation || !simulation.Initialized ||
                 reason == DestructionReason.None || !System.Enum.IsDefined(typeof(DestructionReason),reason) ||
                 (battle && !battle.IsAuthority) || (online && (!server || !terrain.Verified))) return false;
             var final = new BuildingSnapshot {
