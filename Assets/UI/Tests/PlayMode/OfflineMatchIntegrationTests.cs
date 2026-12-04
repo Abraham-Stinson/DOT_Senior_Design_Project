@@ -273,6 +273,74 @@ namespace PirateGame.UI.Tests
             yield return Until(()=>Economy.GetGold(TerritoryOwner.Red)>redGold,"Opponent passive income");
         }
 
+        [UnityTest] public IEnumerator R1CannonConstructionAndContextUseThePurchasedTeamArt()
+        {
+            yield return Launch(BattleMode.LocalPvP);
+            yield return BuyAndPlace(TerritoryOwner.Blue,Key.Digit1,20,
+                nodes => ClosestToCenter(nodes.Where(node => node.y > -2.4f).ToArray()));
+            yield return BuyAndPlace(TerritoryOwner.Red,Key.Numpad1,20,
+                nodes => ClosestToCenter(nodes.Where(node => node.y > -2.4f).ToArray()));
+            yield return Until(() => TerritorySource.ActiveSources.Count(source =>
+                Mathf.Approximately(source.Radius,2.25f)) == 2,"both territories expanded to flat ground");
+            Vector2 FlatNode(Vector2[] nodes) => ClosestToCenter(nodes.Where(node =>
+                Mathf.Abs(node.y + 1.515625f) < .03f).ToArray());
+            yield return BuyAndPlace(TerritoryOwner.Blue,Key.Digit3,45,FlatNode);
+            yield return BuyAndPlace(TerritoryOwner.Red,Key.Numpad3,45,FlatNode);
+            var blue = CannonTower.ActiveTowers.Single(t => t.Owner == TerritoryOwner.Blue);
+            var red = CannonTower.ActiveTowers.Single(t => t.Owner == TerritoryOwner.Red);
+            var construction = red.GetComponent<BuildingConstruction>();
+            var redBody = red.transform.Find("R1 Body").GetComponent<SpriteRenderer>();
+            Assert.AreEqual("CannonTower_Lv1_Red_Body",redBody.sprite.name);
+            Assert.AreEqual("CannonTower_Lv1_Blue_Body",blue.transform.Find("R1 Body").GetComponent<SpriteRenderer>().sprite.name);
+            Assert.IsFalse(construction.Completed);
+            Assert.Less(redBody.color.a,1);
+            Assert.IsFalse(red.TryOccupy(TerritoryOwner.Red));
+            yield return Until(() => construction.Completed && blue.GetComponent<BuildingConstruction>().Completed,"both R1 towers constructed");
+            Assert.That(redBody.color.a,Is.EqualTo(1).Within(.001));
+            Move(Zeppelin(TerritoryOwner.Blue),blue.DockPoint.position);
+            Move(Zeppelin(TerritoryOwner.Red),red.DockPoint.position);
+            yield return null;
+            var blueControl = Zeppelin(TerritoryOwner.Blue).GetComponent<ZeppelinTowerController>();
+            var redControl = Zeppelin(TerritoryOwner.Red).GetComponent<ZeppelinTowerController>();
+            Assert.AreEqual(blue.transform,blueControl.Focus);
+            Assert.AreEqual(red.transform,redControl.Focus);
+            yield return KeyPress(Key.Space);
+            yield return KeyPress(Key.Enter);
+            Assert.IsTrue(blueControl.IsDocked);
+            Assert.IsTrue(redControl.IsDocked);
+            yield return Until(() => Read<System.Collections.Generic.List<SpriteRenderer>>(blue,"trajectoryArrows")
+                .Any(arrow => arrow.gameObject.activeInHierarchy),"R1 live trajectory");
+            yield return KeyPress(Key.Space);
+            yield return KeyPress(Key.Enter);
+            Assert.IsFalse(blueControl.IsDocked);
+            Assert.IsFalse(redControl.IsDocked);
+
+            Economy.AddGold(TerritoryOwner.Blue,200);
+            Economy.AddGold(TerritoryOwner.Red,200);
+            var blueBody = blue.transform.Find("R1 Body").GetComponent<SpriteRenderer>();
+            for (int level=2; level<=3; level++)
+            {
+                Move(Zeppelin(TerritoryOwner.Blue),blue.DockPoint.position);
+                Move(Zeppelin(TerritoryOwner.Red),red.DockPoint.position);
+                yield return KeyPress(Key.LeftShift);
+                yield return KeyPress(Key.RightShift);
+                Assert.AreEqual(level,blue.CurrentLevel);
+                Assert.AreEqual(level,red.CurrentLevel);
+                Assert.IsTrue(blueBody.enabled && redBody.enabled);
+                Assert.AreEqual("CannonTower_Lv1_Red_Body",redBody.sprite.name);
+                Assert.AreEqual("R1 Muzzle",blue.Muzzle.name);
+                Time.timeScale=6f;
+                yield return Until(() => blue.CooldownRemaining <= 0 && red.CooldownRemaining <= 0,"upgraded cannon cooldowns");
+                Time.timeScale=1f;
+                yield return KeyPress(Key.Space);
+                yield return KeyPress(Key.Enter);
+                Assert.IsTrue(blueControl.IsDocked && redControl.IsDocked);
+                yield return KeyPress(Key.Space);
+                yield return KeyPress(Key.Enter);
+                Assert.IsFalse(blueControl.IsDocked || redControl.IsDocked);
+            }
+        }
+
         [UnityTest] public IEnumerator LocalPvpInputsPlaceSelectedBalloonMineCannonAndUnlockedShield()
         {
             yield return Launch(BattleMode.LocalPvP,true);

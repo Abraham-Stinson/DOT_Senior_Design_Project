@@ -274,6 +274,98 @@ namespace PirateGame.UI.Tests
             yield return null;
         }
 
+        [UnityTest] public IEnumerator PhotoshopCannonMuzzleAndArtFollowEveryAimAcrossLevels()
+        {
+            foreach (var team in new[] { TerritoryOwner.Blue, TerritoryOwner.Red })
+            {
+                var cannon = Spawn("Buildings/CannonTower", new Vector2(team == TerritoryOwner.Blue ? -3 : 3, 2), team)
+                    .GetComponent<CannonTower>();
+                var body = cannon.transform.Find("R1 Body").GetComponent<SpriteRenderer>();
+                var gear = cannon.transform.Find("R1 TurretPivot/R1 Gear").GetComponent<SpriteRenderer>();
+                var bearing = cannon.transform.Find("R1 Bearing");
+                Assert.AreEqual("CannonTower_Lv1_" + team + "_Body", body.sprite.name);
+                Assert.AreEqual("CannonTower_Lv1_BrassGear", gear.sprite.name);
+                Assert.AreEqual(400f, body.sprite.pixelsPerUnit);
+                Assert.That(body.sprite.pivot.y, Is.EqualTo(122).Within(.01));
+                Assert.AreEqual(Color.white, body.color);
+                Assert.IsTrue(body.enabled);
+                Assert.IsFalse(cannon.transform.Find("Body").GetComponent<SpriteRenderer>().enabled);
+                Assert.AreEqual(new Vector3(0, .48f, 0), cannon.Muzzle.parent.localPosition);
+                Assert.AreEqual(new Vector3(.376f, -.004f, 0), cannon.Muzzle.localPosition);
+
+                for (int angle = 0; angle < 360; angle++)
+                {
+                    cannon.PresentReplica(angle, .7f, 0, 0, false);
+                    var expected = cannon.transform.position + new Vector3(0, .48f, 0) +
+                        Quaternion.Euler(0, 0, angle) * new Vector3(.376f, -.004f, 0);
+                    Assert.That(Vector3.Distance(expected, cannon.Muzzle.position), Is.LessThan(.0001f));
+                    Assert.That(Quaternion.Angle(gear.transform.rotation, cannon.Muzzle.rotation), Is.LessThan(.05f));
+                    Assert.AreEqual(Quaternion.identity, body.transform.rotation);
+                    Assert.AreEqual(Quaternion.identity, bearing.rotation);
+                }
+
+                cannon.PresentReplica(team == TerritoryOwner.Blue ? 38 : 142, .7f, 0, 0, false);
+                Assert.IsTrue(cannon.TryOccupy(team));
+                Call(cannon, "UpdateTrajectory");
+                Assert.IsTrue(Read<List<SpriteRenderer>>(cannon,"trajectoryArrows").Any(arrow => arrow.gameObject.activeInHierarchy));
+                var spawn = cannon.Muzzle.position;
+                Assert.IsTrue(cannon.TryFire(null));
+                var projectile = Object.FindObjectsByType<CannonProjectile>(FindObjectsSortMode.None).Single(shot => shot.Owner == team);
+                Assert.That(Vector3.Distance(spawn, projectile.transform.position), Is.LessThan(.0001f));
+                Assert.AreEqual(5, projectile.Damage);
+                Assert.That(projectile.ExplosionRadius, Is.EqualTo(.30f));
+                gold.AddGold(team,150);
+                for (int level = 2; level <= 3; level++)
+                {
+                    Assert.IsTrue(cannon.TryUpgrade(team,gold));
+                    Assert.AreEqual(level,cannon.CurrentLevel);
+                    Assert.AreEqual(new Vector3(0,.48f,0),cannon.Muzzle.parent.localPosition);
+                    Assert.AreEqual(new Vector3(.376f,-.004f,0),cannon.Muzzle.localPosition);
+                    Assert.IsTrue(body.enabled);
+                    Assert.IsTrue(gear.enabled);
+                    Assert.IsFalse(cannon.transform.Find("Body").GetComponent<SpriteRenderer>().enabled);
+                }
+            }
+            yield return null;
+        }
+
+        [UnityTest] public IEnumerator LevelOneFlightArtMatchesTeamAndVelocityWithoutChangingShotGeometry()
+        {
+            foreach (var team in new[] { TerritoryOwner.Blue, TerritoryOwner.Red })
+            {
+                var shell = Fire(new Vector2(0, 3), team == TerritoryOwner.Blue ? Vector2.right : Vector2.left, 1, team);
+                var visual = shell.GetComponentInChildren<SpriteRenderer>();
+                Assert.AreEqual("CannonProjectile_Lv1_" + team, visual.sprite.name);
+                Assert.AreEqual(400f, visual.sprite.pixelsPerUnit);
+                Assert.AreEqual(Vector3.one,visual.transform.localScale);
+                Assert.That(visual.sprite.rect.height,Is.EqualTo(515));
+                Assert.That(visual.sprite.bounds.size.y * shell.transform.localScale.y,Is.EqualTo(.18025f).Within(.0001f));
+                Assert.That(Vector3.Dot(visual.transform.right, team == TerritoryOwner.Blue ? Vector3.right : Vector3.left),
+                    Is.GreaterThan(.999f));
+                Assert.That(shell.transform.localScale.x, Is.EqualTo(.14f).Within(.0001f));
+                Assert.That(CannonProjectile.RadiusForLevel(shell.CollisionRadius, 1), Is.EqualTo(.07f).Within(.0001f));
+                Object.Destroy(shell.gameObject);
+            }
+
+            var replica = Object.Instantiate(Prefab("Projectiles/CannonProjectile")).GetComponent<CannonProjectile>();
+            var renderer = replica.GetComponentInChildren<SpriteRenderer>();
+            replica.PresentShot(new BattleShotView
+            {
+                Phase = BattleShotPhase.Spawn, Level = 2, Team = (byte)TerritoryOwner.Red, Velocity = Vector2.left
+            });
+            Assert.AreEqual("CannonProjectile_Lv1_Red", renderer.sprite.name);
+            Assert.That(replica.transform.localScale.x,Is.EqualTo(.18f).Within(.0001f));
+            replica.PresentShot(new BattleShotView
+            {
+                Phase = BattleShotPhase.ShieldPause, Level = 1, Team = (byte)TerritoryOwner.Red,
+                Velocity = Vector2.down, Pause = .12f
+            });
+            Assert.AreEqual("CannonProjectile_Lv1_Red", renderer.sprite.name);
+            Assert.That(Vector3.Dot(renderer.transform.right, Vector3.down), Is.GreaterThan(.999f));
+            Object.Destroy(replica.gameObject);
+            yield return null;
+        }
+
         [UnityTest] public IEnumerator ShieldMatrixAndPreviewRespectSeparatePhysicalContacts()
         {
             gold.AddGold(TerritoryOwner.Blue,2000);
@@ -315,6 +407,8 @@ namespace PirateGame.UI.Tests
                     Assert.AreEqual(before-1,shell.CurrentLevel);
                     Assert.AreEqual(transitions+broken,layers.Count(l=>!l.IsIntact));
                     if(shell.CurrentLevel==0) break;
+                    if (shell.CurrentLevel == 1)
+                        Assert.AreEqual("CannonProjectile_Lv1_Red", shell.GetComponentInChildren<SpriteRenderer>().sprite.name);
                     int[] damage={0,5,7,10};
                     float[] radius={0,.30f,.45f,.60f};
                     Assert.AreEqual(damage[shell.CurrentLevel],shell.Damage);

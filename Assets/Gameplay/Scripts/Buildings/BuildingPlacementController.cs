@@ -431,6 +431,7 @@ namespace PirateGame.Gameplay.Buildings
             Transform prefabRoot =
                 carriedSlot.prefab.transform;
 
+            var cannon = prefabRoot.GetComponent<CannonTower>();
             int lowestSortingOrder = int.MaxValue;
             foreach (var original in visuals)
             {
@@ -464,7 +465,7 @@ namespace PirateGame.Gameplay.Buildings
                     child.AddComponent<SpriteRenderer>();
 
                 carriedRenderers.Add(visual);
-                visual.sprite = original.sprite;
+                visual.sprite = cannon ? cannon.CarrySprite(original, owner) : original.sprite;
                 visual.color = TeamColorVisual.Resolve(original, OwnerColor);
                 visual.sharedMaterial = original.sharedMaterial;
                 visual.flipX = original.flipX;

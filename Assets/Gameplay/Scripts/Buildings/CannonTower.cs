@@ -21,6 +21,21 @@ namespace PirateGame.Gameplay.Buildings
         [SerializeField] private Transform muzzle;
         [SerializeField] private Transform dockPoint;
 
+        [System.Serializable]
+        private struct LevelOnePart
+        {
+            public SpriteRenderer renderer;
+            public Sprite blue, red;
+            public Sprite For(TerritoryOwner owner) => owner == TerritoryOwner.Red ? red : blue;
+        }
+
+        [Header("Level 1 R1 rig")]
+        [SerializeField] private Transform levelOnePivot, levelOneMuzzle;
+        [SerializeField] private SpriteRenderer[] legacyArt;
+        [SerializeField] private LevelOnePart[] levelOneArt;
+
+        private TerritoryOwner presentedOwner = (TerritoryOwner)(-1);
+
         [Header("Initial Aim")]
         [SerializeField] private float initialAngle = 38f;
 
@@ -129,7 +144,29 @@ namespace PirateGame.Gameplay.Buildings
             isOccupied = occupied;
         }
 
-        public Transform Muzzle => muzzle;
+        private bool UsesR1 => levelOnePivot && levelOneMuzzle;
+        public Transform Muzzle => UsesR1 ? levelOneMuzzle : muzzle;
+
+        internal Sprite CarrySprite(SpriteRenderer renderer, TerritoryOwner team)
+        {
+            if (levelOneArt != null)
+                foreach (var part in levelOneArt)
+                    if (part.renderer == renderer) return part.For(team);
+            return renderer.sprite;
+        }
+
+        private void RefreshArt()
+        {
+            if (levelOneArt == null || levelOneArt.Length == 0 ||
+                presentedOwner == Owner) return;
+            presentedOwner = Owner;
+            foreach (var renderer in legacyArt) renderer.enabled = !UsesR1;
+            foreach (var part in levelOneArt)
+            {
+                part.renderer.enabled = UsesR1;
+                part.renderer.sprite = part.For(Owner);
+            }
+        }
         public Transform DockPoint => dockPoint;
 
         public bool IsOccupied => isOccupied;
@@ -415,6 +452,7 @@ namespace PirateGame.Gameplay.Buildings
 
         private void ApplyAim()
         {
+            RefreshArt();
             launchVelocity =
                 normalizedAim * MaxProjectileSpeed;
 
@@ -431,20 +469,18 @@ namespace PirateGame.Gameplay.Buildings
                 Mathf.Rad2Deg,
                 360f);
 
-            if (turretPivot != null)
-            {
-                turretPivot.rotation =
-                    Quaternion.Euler(
-                        0f, 0f, aimAngle);
-            }
+            var rotation = Quaternion.Euler(0f, 0f, aimAngle);
+            if (turretPivot) turretPivot.rotation = rotation;
+            if (levelOnePivot) levelOnePivot.rotation = rotation;
         }
 
         public bool TryFire(Transform projectilesRoot)
         {
+            var activeMuzzle = Muzzle;
             if (!isActiveAndEnabled ||
                 !CanFire ||
                 projectilePrefab == null ||
-                muzzle == null)
+                activeMuzzle == null)
             {
                 return false;
             }
@@ -459,8 +495,8 @@ namespace PirateGame.Gameplay.Buildings
 
             CannonProjectile projectile = Instantiate(
                 projectilePrefab,
-                muzzle.position,
-                muzzle.rotation,
+                activeMuzzle.position,
+                activeMuzzle.rotation,
                 projectilesRoot);
 
             projectile.Launch(
@@ -483,7 +519,8 @@ namespace PirateGame.Gameplay.Buildings
 
         private void UpdateTrajectory()
         {
-            if (muzzle == null ||
+            var activeMuzzle = Muzzle;
+            if (activeMuzzle == null ||
                 projectilePrefab == null ||
                 currentProjectileSpeed <
                     minimumProjectileSpeed)
@@ -504,7 +541,7 @@ namespace PirateGame.Gameplay.Buildings
             EnsurePreviewSprites();
             Physics2D.SyncTransforms();
 
-            Vector2 position = muzzle.position;
+            Vector2 position = activeMuzzle.position;
             Vector2 velocity = launchVelocity;
 
             Vector2 gravity =

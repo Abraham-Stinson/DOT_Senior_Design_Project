@@ -81,6 +81,8 @@ MonoBehaviour:
   directHitEffectDiameter: 0.25
   explosionColor: {r: 1, g: 0.65, b: 0.15, a: 0.7}
   impactSprite: {fileID: -2413806693520163455, guid: a86470a33a6bf42c4b3595704624658b, type: 3}
+  levelOneBlue: {fileID: 21300000, guid: 6a5e5f020e554a5f99a32316f0cb9b4b, type: 3}
+  levelOneRed: {fileID: 21300000, guid: bc8db90092054d40a227f8fe9760a505, type: 3}
   owner: 0
   sourceLevel: 0
   damage: 0

@@ -45,6 +45,9 @@ namespace PirateGame.Gameplay.Buildings
 
         [SerializeField] private Sprite impactSprite;
 
+        [Header("Level 1 flight art")]
+        [SerializeField] private Sprite levelOneBlue, levelOneRed;
+
         [Header("Runtime State")]
 
         [SerializeField]
@@ -57,6 +60,8 @@ namespace PirateGame.Gameplay.Buildings
 
         private Rigidbody2D rb;
         private SpriteRenderer visual;
+        private Sprite fallbackSprite;
+        private Quaternion fallbackRotation;
 
         private Vector2 position;
         private Vector2 velocity;
@@ -112,11 +117,17 @@ namespace PirateGame.Gameplay.Buildings
             replicaGravity = view.Gravity;
             replicaPause = view.Pause;
             currentLevel = view.Level;
+            owner = (TerritoryOwner)view.Team;
             if (view.Level > 0) transform.localScale = Vector3.one * (2 * RadiusForLevel(collisionRadius,view.Level));
             if (view.Phase == BattleShotPhase.Impact)
             {
                 hasExploded = true;
                 ShowExplosion(view.Effect);
+            }
+            else
+            {
+                ApplyFlightSprite();
+                FaceFlight(replicaVelocity);
             }
         }
 
@@ -136,6 +147,7 @@ namespace PirateGame.Gameplay.Buildings
                 return;
             }
             replicaVelocity += replicaGravity * dt;
+            FaceFlight(replicaVelocity);
             transform.position += (Vector3)(replicaVelocity * dt);
         }
 
@@ -159,6 +171,11 @@ namespace PirateGame.Gameplay.Buildings
         {
             rb = GetComponent<Rigidbody2D>();
             visual = GetComponentInChildren<SpriteRenderer>();
+            if (visual)
+            {
+                fallbackSprite = visual.sprite;
+                fallbackRotation = visual.transform.localRotation;
+            }
 
             remainingLifetime = lifetime;
 
@@ -202,6 +219,7 @@ namespace PirateGame.Gameplay.Buildings
 
             position = rb.position;
             velocity = launchVelocity;
+            FaceFlight(velocity);
 
             gravity =
                 Physics2D.gravity * rb.gravityScale;
@@ -256,6 +274,7 @@ namespace PirateGame.Gameplay.Buildings
                 return;
             }
 
+            FaceFlight(velocity);
             if (impact.Layer != null && currentLevel > 0 && currentLevel < before)
             {
                 rb.position = position;
@@ -286,6 +305,26 @@ namespace PirateGame.Gameplay.Buildings
             explosionRadius = shotRadius[currentLevel];
             float diameter = RadiusForLevel(collisionRadius, currentLevel) * 2f;
             transform.localScale = new Vector3(diameter, diameter, 1f);
+            ApplyFlightSprite();
+        }
+
+        Sprite TeamFlightSprite => currentLevel > 0
+            ? owner == TerritoryOwner.Blue ? levelOneBlue : owner == TerritoryOwner.Red ? levelOneRed : null
+            : null;
+
+        void ApplyFlightSprite()
+        {
+            if (!visual) return;
+            var teamArt = TeamFlightSprite;
+            visual.sprite = teamArt ? teamArt : fallbackSprite;
+            if (!teamArt) visual.transform.localRotation = fallbackRotation;
+        }
+
+        void FaceFlight(Vector2 direction)
+        {
+            if (!visual || !TeamFlightSprite || direction.sqrMagnitude < .000001f) return;
+            var angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
+            visual.transform.rotation = Quaternion.Euler(0f, 0f, angle);
         }
 
         private void Explode(
@@ -385,6 +424,7 @@ namespace PirateGame.Gameplay.Buildings
                     diameter,
                     1f);
 
+                visual.transform.localRotation = fallbackRotation;
                 if (impactSprite != null) visual.sprite = impactSprite;
                 visual.color = explosionColor;
                 visual.sortingOrder = 17;
