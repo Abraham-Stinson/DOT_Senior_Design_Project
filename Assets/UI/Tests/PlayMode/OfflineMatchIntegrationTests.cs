@@ -341,6 +341,47 @@ namespace PirateGame.UI.Tests
             }
         }
 
+        [UnityTest] public IEnumerator PhotoshopShieldsInRealLocalPvpKeepBothTeamsAndActiveUpgrade()
+        {
+            yield return Launch(BattleMode.LocalPvP,true);
+            foreach (var team in new[] { TerritoryOwner.Blue, TerritoryOwner.Red })
+                yield return BuyAndPlace(team,team == TerritoryOwner.Blue ? Key.Digit1 : Key.Numpad1,20,
+                    nodes => ClosestToCenter(nodes.Where(node => node.y > -2.4f).ToArray()));
+            yield return Until(() => TerritorySource.ActiveSources.Count(source =>
+                Mathf.Approximately(source.Radius,2.25f)) == 2,"both territories expanded to flat ground");
+            Vector2 FlatNode(Vector2[] nodes) => ClosestToCenter(nodes.Where(node =>
+                Mathf.Abs(node.y + 1.515625f) < .03f).ToArray());
+            yield return BuyAndPlace(TerritoryOwner.Blue,Key.Digit4,45,FlatNode);
+            yield return BuyAndPlace(TerritoryOwner.Red,Key.Numpad4,45,FlatNode);
+            var towers=ShieldTower.ActiveTowers.OrderBy(tower => tower.Owner).ToArray();
+            Assert.AreEqual(2,towers.Length);
+            yield return Until(() => towers.All(tower => tower.GetComponent<BuildingConstruction>().Completed),"both Shield Towers constructed");
+            foreach (var tower in towers)
+            {
+                var team=tower.Owner;
+                Assert.AreEqual("ShieldTower_Lv1_"+team+"_Base",tower.transform.Find("PS Base").GetComponent<SpriteRenderer>().sprite.name);
+                Move(Zeppelin(team),tower.DockPoint.position);
+                Economy.AddGold(team,150);
+            }
+            yield return KeyPress(Key.Space);
+            yield return KeyPress(Key.Enter);
+            yield return Hold(.22f,Key.W,Key.UpArrow);
+            yield return KeyPress(Key.Space);
+            yield return KeyPress(Key.Enter);
+            Assert.IsTrue(towers.All(tower => tower.RemainingLayers==2));
+            var blueLayers=Read<System.Collections.Generic.List<ShieldLayer>>(towers[0],"layers");
+            Assert.IsTrue(blueLayers[0].TryBreak());
+            for (int level=2;level<=3;level++)
+            {
+                yield return KeyPress(Key.LeftShift);
+                yield return KeyPress(Key.RightShift);
+                Assert.IsTrue(towers.All(tower => tower.CurrentLevel==level));
+                Assert.AreEqual(level,towers[0].RemainingLayers);
+                Assert.AreEqual(level+1,towers[1].RemainingLayers);
+                Assert.IsFalse(blueLayers[0].gameObject.activeSelf);
+            }
+        }
+
         [UnityTest] public IEnumerator LocalPvpInputsPlaceSelectedBalloonMineCannonAndUnlockedShield()
         {
             yield return Launch(BattleMode.LocalPvP,true);
@@ -500,6 +541,63 @@ namespace PirateGame.UI.Tests
             Assert.IsFalse(unfinished.GetComponent<BuildingConstruction>().Completed);
             Assert.IsTrue(unfinished.GetComponent<CombatHealth>().ApplyDamage(30));
             Assert.IsEmpty(CannonTower.ActiveTowers);
+        }
+
+        [UnityTest] public IEnumerator PhotoshopBalloonsCompleteTheRealLifecycleForBothTeams()
+        {
+            yield return Launch(BattleMode.LocalPvP);
+            foreach (var team in new[] { TerritoryOwner.Blue, TerritoryOwner.Red })
+            {
+                var red=team==TerritoryOwner.Red;
+                var action=red ? Key.Enter : Key.Space;
+                var placement=Placement(team);
+                var pilot=Zeppelin(team);
+                Move(pilot,Ship(team).transform.position+Vector3.up*.52f);
+                yield return KeyPress(action);
+                Assert.IsTrue(placement.ShopOpen);
+                int before=Economy.GetGold(team);
+                yield return KeyPress(action);
+                Assert.That(Economy.GetGold(team),Is.InRange(before-20,before-18));
+                Assert.IsTrue(placement.IsCarrying);
+                var preview=Read<GameObject>(placement,"preview");
+                var carried=preview.GetComponentsInChildren<SpriteRenderer>();
+                Assert.AreEqual(4,carried.Length);
+                Assert.IsTrue(carried.All(part => part.sprite.name.StartsWith("TerritoryBalloon_"+team+"_")));
+                Assert.IsFalse(TerritorySource.ActiveSources.Any(source => source.GetComponent<TerritoryBalloonArt>() && source.Owner==team));
+                Move(pilot,ClosestToCenter(Nodes(placement).Where(node=>node.y>-2.4f).ToArray())+Vector2.up*1.1f);
+                yield return KeyPress(action);
+                Assert.IsFalse(placement.IsCarrying);
+                var balloon=TerritorySource.ActiveSources.Single(source=>source.Owner==team && source.GetComponent<TerritoryBalloonArt>());
+                var construction=balloon.GetComponent<BuildingConstruction>();
+                var target=balloon.GetComponent<CombatTarget>();
+                var parts=balloon.transform.Find("ArtRoot").GetComponentsInChildren<SpriteRenderer>();
+                Assert.AreEqual(4,parts.Length);
+                Assert.IsTrue(parts.All(part => part.sprite.name.StartsWith("TerritoryBalloon_"+team+"_") &&
+                    part.sprite.pixelsPerUnit==400 && part.color.a<1));
+                Assert.Less(balloon.Radius,2.25f);
+                Assert.IsFalse(target.AllowsInteraction);
+                Assert.IsNull(balloon.GetComponent<BuildingUpgrade>());
+                Assert.AreEqual(new Vector2(.35f,.45f),target.Hitbox.size);
+                Assert.IsNull(balloon.transform.Find("CombatHealthBar"));
+                yield return Until(()=>construction.Completed,"Balloon construction");
+                Assert.AreEqual(5,target.Health.CurrentHealth);
+                Assert.AreEqual(2.25f,balloon.Radius);
+            }
+            foreach (var team in new[] { TerritoryOwner.Blue, TerritoryOwner.Red })
+                yield return BuyAndPlace(team,team == TerritoryOwner.Blue ? Key.Digit3 : Key.Numpad3,45,ClosestToCenter);
+            foreach (var cannon in CannonTower.ActiveTowers.OrderBy(tower=>tower.Owner).ToArray())
+            {
+                var target=TerritorySource.ActiveSources.Single(source=>source.Owner!=cannon.Owner &&
+                    source.GetComponent<TerritoryBalloonArt>()).GetComponent<CombatTarget>();
+                yield return Until(()=>cannon.GetComponent<BuildingConstruction>().Completed,"Cannon construction");
+                var action=cannon.Owner==TerritoryOwner.Blue ? Key.Space : Key.Enter;
+                Move(Zeppelin(cannon.Owner),cannon.DockPoint.position);
+                yield return KeyPress(action);
+                PlaceTargetInLine(target,cannon);
+                yield return KeyPress(action);
+                yield return Until(()=>!target || !target.isActiveAndEnabled,"Enemy cannon destroyed the balloon");
+            }
+            Assert.IsFalse(TerritorySource.ActiveSources.Any(source=>source.GetComponent<TerritoryBalloonArt>()));
         }
 
         [UnityTest] public IEnumerator BalloonIsNeverInteractiveAndEnemyRoundsStillDestroyIt()

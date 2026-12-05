@@ -16,6 +16,27 @@ namespace PirateGame.Gameplay.Buildings
         [SerializeField] private Transform turretPivot;
         [SerializeField] private Transform shieldOrigin;
         [SerializeField] private Transform dockPoint;
+        [System.Serializable]
+        private struct TeamPart
+        {
+            public SpriteRenderer renderer;
+            public Sprite blue, red;
+            public Sprite For(TerritoryOwner owner) => owner == TerritoryOwner.Red ? red : blue;
+        }
+
+        [Header("Photoshop art")]
+        [SerializeField] private Transform dishVisualPivot;
+        [SerializeField] private Sprite blueArc, redArc;
+        [SerializeField] private TeamPart[] teamArt;
+
+        internal Sprite CarrySprite(SpriteRenderer renderer, TerritoryOwner team)
+        {
+            if (teamArt != null)
+                foreach (var part in teamArt)
+                    if (part.renderer == renderer) return part.For(team);
+            return renderer.sprite;
+        }
+
         [Header("Shield Geometry")]
         [SerializeField, Min(0.5f)] private float outerRadius = 2f;
         [SerializeField, Range(10f, 180f)] private float coverageAngle = 90f;
@@ -108,6 +129,9 @@ namespace PirateGame.Gameplay.Buildings
                 Debug.LogError("[Shield] Missing references or upgrade data.", this);
                 return;
             }
+            if (teamArt != null)
+                foreach (var part in teamArt)
+                    part.renderer.sprite = part.For(Owner);
             aimAngle = Owner == TerritoryOwner.Red ? 180f : 0f;
             ApplyAim();
             registered = true;
@@ -181,7 +205,9 @@ namespace PirateGame.Gameplay.Buildings
 
         private void ApplyAim()
         {
-            if (turretPivot != null) turretPivot.rotation = Quaternion.Euler(0f, 0f, aimAngle);
+            var rotation = Quaternion.Euler(0f, 0f, aimAngle);
+            if (turretPivot) turretPivot.rotation = rotation;
+            if (dishVisualPivot) dishVisualPivot.rotation = rotation;
         }
 
         public bool TryUpgrade(TerritoryOwner playerOwner, GoldEconomy economy)
@@ -242,9 +268,23 @@ namespace PirateGame.Gameplay.Buildings
             var obj = new GameObject($"ShieldLayer_{index+1}");
             obj.transform.SetParent(shieldOrigin, false);
             obj.transform.rotation = Quaternion.Euler(0f, 0f, activeAngle);
-            AddLine(obj, points, Owner == TerritoryOwner.Red
-                ? new Color(1f, .35f, .32f, 1f)
-                : new Color(.3f, .75f, 1f, 1f));
+            var arcSprite = Owner == TerritoryOwner.Red ? redArc : blueArc;
+            if (arcSprite && Mathf.Approximately(coverageAngle, 90f))
+            {
+                // Scale only the sprite. The collider remains at its original world radius.
+                var visual = new GameObject("Energy Arc");
+                visual.transform.SetParent(obj.transform, false);
+                visual.transform.localScale = Vector3.one * (radius / 2f);
+                var renderer = visual.AddComponent<SpriteRenderer>();
+                renderer.sprite = arcSprite;
+                renderer.sortingOrder = sortingOrder;
+            }
+            else
+            {
+                AddLine(obj, points, Owner == TerritoryOwner.Red
+                    ? new Color(1f, .35f, .32f, 1f)
+                    : new Color(.3f, .75f, 1f, 1f));
+            }
             var layer = obj.AddComponent<ShieldLayer>();
             layer.Initialize(Owner, points);
             layers.Add(layer);

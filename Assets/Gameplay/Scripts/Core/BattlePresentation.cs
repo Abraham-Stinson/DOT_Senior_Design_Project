@@ -153,9 +153,8 @@ namespace PirateGame.Gameplay
                 seat.Icons[i].preserveAspect = true;
                 seat.Prices[i] = Label("Price", seat.Tiles[i].rectTransform, 18, new(58, 20), new(0, -21));
                 var slot = input.Placement.GetSlot(i);
-                seat.Icons[i].sprite = slot?.icon;
-                if (slot?.placementMode == BuildingPlacementController.PlacementMode.Floating)
-                    seat.Icons[i].color = accent;
+                seat.Icons[i].sprite = slot?.prefab && slot.prefab.TryGetComponent<TerritoryBalloonArt>(out var balloon)
+                    ? balloon.IconFor(team) : slot?.icon;
                 seat.Icons[i].enabled = seat.Icons[i].sprite != null;
             }
             seat.Gain.gameObject.SetActive(false);

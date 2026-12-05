@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using PirateGame.Gameplay.Buildings;
 using PirateGame.Gameplay.Economy;
+using PirateGame.Gameplay.Territory;
 using PirateGame.Gameplay.Combat;
 
 namespace PirateGame.UI
@@ -154,7 +155,7 @@ namespace PirateGame.UI
                     label.sizeDelta -= new Vector2(99,0);
                 }
             }
-            portrait.sprite = catalog.gameplayCards.Get(card)?.icon;
+            portrait.sprite = CardIcon(card,prefix.StartsWith("p1"));
             portrait.enabled = portrait.sprite != null;
         }
 
@@ -175,6 +176,13 @@ namespace PirateGame.UI
                 ring.enabled = visible && position == i;
             }
         }
+        Sprite CardIcon(int card, bool red)
+        {
+            var entry = catalog.gameplayCards.Get(card);
+            return entry?.prefab && entry.prefab.TryGetComponent<TerritoryBalloonArt>(out var balloon)
+                ? balloon.IconFor(red ? TerritoryOwner.Red : TerritoryOwner.Blue) : entry?.icon;
+        }
+
         void ApplyIcon(GameObject parent, int card, bool locked)
         {
             if (!parent || !catalog.gameplayCards) return;
@@ -189,10 +197,9 @@ namespace PirateGame.UI
                 image.raycastTarget = false;
                 icons.Add(parent, image);
             }
-            image.sprite = catalog.gameplayCards.Get(card)?.icon;
+            image.sprite = CardIcon(card,parent.name.StartsWith("p1"));
             image.enabled = image.sprite && !locked;
-            if (card == 0) image.color = parent.name.StartsWith("p1") ? new(.86f,.38f,.39f) : new(.27f,.60f,.84f);
-            else image.color = Color.white;
+            image.color = Color.white;
         }
 
         public void RenderSlot(ScreenView view, string p, int slot, int card, bool highlight)

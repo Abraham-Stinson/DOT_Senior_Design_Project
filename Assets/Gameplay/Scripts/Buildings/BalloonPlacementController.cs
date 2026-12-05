@@ -182,6 +182,7 @@ namespace PirateGame.Gameplay.Buildings
             source.enabled = false;
 
             source.Configure(owner, balloonRadius);
+            if (instance.TryGetComponent<TerritoryBalloonArt>(out var art)) art.ApplyTeam(owner);
 
             if (!goldEconomy.TrySpendGold(
                 owner, balloonCost))

@@ -435,6 +435,56 @@ namespace PirateGame.UI.Tests
             yield return null;
         }
 
+        [UnityTest] public IEnumerator PhotoshopShieldArtKeepsVisualAndGameplayPivotsAndEachArcTracksItsCollider()
+        {
+            foreach (var team in new[] { TerritoryOwner.Blue, TerritoryOwner.Red })
+            {
+                var tower=Spawn("Buildings/ShieldTower",new Vector2(team == TerritoryOwner.Blue ? -4 : 4,2),team).GetComponent<ShieldTower>();
+                var dishPivot=tower.transform.Find("PS DishPivot");
+                var scissor=tower.transform.Find("PS Scissor");
+                var origin=Read<Transform>(tower,"shieldOrigin");
+                Assert.AreEqual(new Vector3(0,.395f,0),dishPivot.localPosition);
+                Assert.AreEqual(new Vector3(0,.25f,0),origin.localPosition);
+                Assert.AreEqual("ShieldTower_Lv1_" + team + "_Dish",
+                    dishPivot.GetComponentInChildren<SpriteRenderer>().sprite.name);
+                Assert.IsTrue(tower.TryOccupy(team));
+                for (int angle=0;angle<360;angle++)
+                {
+                    var rotation=Quaternion.Euler(0,0,angle);
+                    tower.AdjustAim(rotation * Vector3.right, 6f);
+                    Assert.That(Quaternion.Angle(rotation,dishPivot.rotation),Is.LessThan(.1f));
+                    Assert.AreEqual(new Vector3(0,.395f,0),dishPivot.localPosition);
+                    Assert.AreEqual(Quaternion.identity,scissor.rotation);
+                }
+                Assert.IsTrue(tower.TryFire(null));
+                gold.AddGold(team,200);
+                var layers=Read<List<ShieldLayer>>(tower,"layers");
+                for (int level=1;level<=3;level++)
+                {
+                    Assert.AreEqual(level+1,layers.Count);
+                    for (int i=0;i<layers.Count;i++)
+                    {
+                        var layer=layers[i];
+                        var edge=layer.GetComponent<EdgeCollider2D>();
+                        var arc=layer.GetComponentInChildren<SpriteRenderer>(true);
+                        Assert.AreEqual(origin,layer.transform.parent);
+                        Assert.AreEqual("ShieldLayer_"+team,arc.sprite.name);
+                        Assert.AreEqual(400f,arc.sprite.pixelsPerUnit);
+                        Assert.That(arc.sprite.pivot.x,Is.EqualTo(1f).Within(.005f));
+                        Assert.AreEqual(Vector3.zero,arc.transform.localPosition);
+                        Assert.That(Quaternion.Angle(dishPivot.rotation,arc.transform.rotation),Is.LessThan(.05f));
+                        Assert.That(edge.points[edge.pointCount/2].x,Is.EqualTo(2f-i*.1f).Within(.0001f));
+                        Assert.That(arc.transform.localScale.x*2f,Is.EqualTo(edge.points[edge.pointCount/2].magnitude).Within(.0001f));
+                        Assert.That(Vector2.Angle(edge.points[0],edge.points[edge.pointCount-1]),Is.EqualTo(90f).Within(.01f));
+                    }
+                    if (level==1) Assert.IsTrue(layers[0].TryBreak());
+                    Assert.IsFalse(layers[0].gameObject.activeSelf);
+                    if (level<3) Assert.IsTrue(tower.TryUpgrade(team,gold));
+                }
+            }
+            yield return null;
+        }
+
         [UnityTest] public IEnumerator ActiveShieldUpgradesOnlyAddTheNewInnerLayer()
         {
             var tower=Spawn("Buildings/ShieldTower",new Vector2(0,2.5f),TerritoryOwner.Blue).GetComponent<ShieldTower>();
