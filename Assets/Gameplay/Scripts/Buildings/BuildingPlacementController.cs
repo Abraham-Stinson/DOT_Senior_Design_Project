@@ -40,13 +40,16 @@ namespace PirateGame.Gameplay.Buildings
         private struct PlacementNode
         {
             public Vector2 Position;
+            public Vector2 VisualAnchor;
             public bool Contested;
 
             public PlacementNode(
                 Vector2 position,
+                Vector2 visualAnchor,
                 bool contested)
             {
                 Position = position;
+                VisualAnchor = visualAnchor;
                 Contested = contested;
             }
         }
@@ -119,7 +122,11 @@ namespace PirateGame.Gameplay.Buildings
         [SerializeField] private float animationSpeed = 12f;
 
         [Header("Node Display")]
-        [SerializeField] private float markerSize = 0.28f;
+        [SerializeField] private Sprite airNodeSprite;
+        [SerializeField] private Sprite groundNodeSprite;
+        [SerializeField] private Sprite goldNodeSprite;
+        [SerializeField] private Sprite invalidNodeSprite;
+        [SerializeField] private float goldNodeVisualOffset = .30f;
         [SerializeField] private float refreshInterval = 0.12f;
 
         [Header("Placement Bounds")]
@@ -143,16 +150,17 @@ namespace PirateGame.Gameplay.Buildings
         private GameObject preview;
         private SpriteRenderer rope;
 
-        private Sprite circleSprite;
-        private Sprite crossSprite;
-        private Sprite groundSprite;
-        private Sprite depositSprite;
         private Sprite ropeSprite;
 
-        private readonly List<Texture2D>
-            runtimeTextures = new();
+        private struct NodeMarker
+        {
+            public Transform Anchor;
+            public SpriteRenderer Visual;
+            public float BaseScale;
+            public bool Valid;
+        }
 
-        private readonly List<SpriteRenderer>
+        private readonly List<NodeMarker>
             markers = new();
 
         private readonly List<PlacementNode>
@@ -179,11 +187,6 @@ namespace PirateGame.Gameplay.Buildings
 
             if (ship != null) shipTarget = ship.GetComponent<CombatTarget>();
 
-            circleSprite = CreateMarker(0);
-            crossSprite = CreateMarker(1);
-            groundSprite = CreateMarker(2);
-            depositSprite = CreateMarker(3);
-
             ropeSprite = Sprite.Create(
                 Texture2D.whiteTexture,
                 new Rect(0, 0, 1, 1),
@@ -206,19 +209,22 @@ namespace PirateGame.Gameplay.Buildings
         internal bool NearShip => ship && (shipTarget == null || !shipTarget.Health.IsDead) &&
             Vector2.Distance(ship.position, zeppelin.position) <= purchaseDistance;
         internal bool ShopOpen { get; private set; }
-        [SerializeField, Min(.1f)] float groundNodeVisualScale = 2f;
-        [SerializeField, Min(.1f)] float balloonNodeVisualScale = 1.7f;
         [SerializeField, Min(1f)] float capturedNodeVisualScale = 1.27f;
         [SerializeField] Color capturedNodeTint = new(.55f, 1f, .68f);
         readonly System.Collections.Generic.List<SpriteRenderer> carriedRenderers = new();
-        PlacementMode renderedNodeType;
 
         internal Bounds CarryBounds()
         {
             var bounds = new Bounds(zeppelin.position, new Vector3(1.1f, .5f, 0));
             foreach (var visual in carriedRenderers)
                 if (visual) bounds.Encapsulate(visual.bounds);
-            if (Captured) bounds.Encapsulate(new Bounds(capturedPosition, new Vector3(.86f, .86f, 0)));
+            if (Captured)
+            {
+                bounds.Encapsulate(new Bounds(capturedPosition, new Vector3(.86f, .86f, 0)));
+                foreach (var marker in markers)
+                    if (marker.Anchor.gameObject.activeSelf && IsCapturedMarker(marker))
+                        bounds.Encapsulate(marker.Visual.bounds);
+            }
             return bounds;
         }
 
@@ -431,7 +437,7 @@ namespace PirateGame.Gameplay.Buildings
             Transform prefabRoot =
                 carriedSlot.prefab.transform;
 
-            var balloon = prefabRoot.GetComponent<TerritoryBalloonArt>();
+            var teamArt = prefabRoot.GetComponent<TeamBuildingArt>();
             var cannon = prefabRoot.GetComponent<CannonTower>();
             var shield = prefabRoot.GetComponent<ShieldTower>();
             int lowestSortingOrder = int.MaxValue;
@@ -467,7 +473,7 @@ namespace PirateGame.Gameplay.Buildings
                     child.AddComponent<SpriteRenderer>();
 
                 carriedRenderers.Add(visual);
-                visual.sprite = balloon ? balloon.CarrySprite(original, owner) :
+                visual.sprite = teamArt ? teamArt.CarrySprite(original, owner) :
                     cannon ? cannon.CarrySprite(original, owner) :
                     shield ? shield.CarrySprite(original, owner) : original.sprite;
                 visual.color = TeamColorVisual.Resolve(original, OwnerColor);
@@ -708,14 +714,15 @@ namespace PirateGame.Gameplay.Buildings
                         slot,
                         new Vector2(
                             p.x,
-                            bestY + slot.halfSize.y));
+                            bestY + slot.halfSize.y), p);
                 }
             }
         }
 
         private void TryAddNode(
             BuildingSlot slot,
-            Vector2 point)
+            Vector2 point,
+            Vector2? visualAnchor = null)
         {
             if (point.x < minimum.x ||
                 point.x > maximum.x ||
@@ -792,7 +799,7 @@ namespace PirateGame.Gameplay.Buildings
                 return;
 
             nodes.Add(
-                new PlacementNode(point, contested));
+                new PlacementNode(point, visualAnchor ?? point, contested));
         }
 
         private bool ValidTerrain(
@@ -1079,7 +1086,7 @@ namespace PirateGame.Gameplay.Buildings
         internal void EndMatch()
         {
             ClearCarry();
-            foreach (var marker in markers) marker.gameObject.SetActive(false);
+            foreach (var marker in markers) marker.Anchor.gameObject.SetActive(false);
             enabled = false;
         }
 
@@ -1113,172 +1120,65 @@ namespace PirateGame.Gameplay.Buildings
             nodeCaptured = false;
         }
 
+        private bool IsCapturedMarker(NodeMarker marker) =>
+            marker.Valid && Captured &&
+            Mathf.Abs(marker.Anchor.position.x - capturedPosition.x) < .01f &&
+            Mathf.Abs(marker.Anchor.position.y - capturedPosition.y) < .01f;
+
         private void PulseMarkers()
         {
             if (matchSlots == null) return;
+
             float pulse = .95f + .07f * Mathf.Sin(Time.time * 4f);
-            float size = markerSize * (renderedNodeType == PlacementMode.Floating ? balloonNodeVisualScale : groundNodeVisualScale);
-            float offset = carriedSlot?.placementMode == PlacementMode.Deposit ? carriedSlot.halfSize.y + .2f : 0;
             foreach (var marker in markers)
             {
-                if (!marker.gameObject.activeSelf) break;
-                bool captured = Captured && Mathf.Abs(marker.transform.position.x - capturedPosition.x) < .01f &&
-                    Mathf.Abs(marker.transform.position.y - capturedPosition.y - offset) < .01f;
-                marker.transform.localScale = Vector3.one * size * (captured ? capturedNodeVisualScale : pulse);
-                var color = captured ? capturedNodeTint : renderedNodeType == PlacementMode.Deposit ? new Color(1f,.86f,.48f) : new Color(.93f,.98f,1f);
-                color.a = captured ? 1f : .84f;
-                marker.color = color;
+                if (!marker.Anchor.gameObject.activeSelf) break;
+
+                bool captured = IsCapturedMarker(marker);
+                marker.Visual.transform.localScale = Vector3.one *
+                    (marker.BaseScale * (captured ? capturedNodeVisualScale : pulse));
+                marker.Visual.color = captured ? capturedNodeTint : new Color(1f, 1f, 1f, .84f);
             }
         }
 
         private void RenderNodes(BuildingSlot slot)
         {
             if (online && !online.IsLocal(owner)) return;
-            if (slot != null) renderedNodeType = slot.placementMode;
-            int index = 0;
 
+            int index = 0;
             foreach (var node in nodes)
             {
-                if (node.Contested && matchSlots != null) continue;
                 if (index >= markers.Count)
                 {
-                    GameObject obj =
-                        new GameObject("PlacementNode");
+                    var anchor = new GameObject("PlacementNode").transform;
+                    anchor.SetParent(transform, false);
 
-                    obj.transform.SetParent(
-                        transform, false);
-
-                    markers.Add(
-                        obj.AddComponent<SpriteRenderer>());
+                    var visual = new GameObject("Visual").AddComponent<SpriteRenderer>();
+                    visual.transform.SetParent(anchor, false);
+                    visual.sortingOrder = 12;
+                    markers.Add(new NodeMarker { Anchor = anchor, Visual = visual });
                 }
 
-                SpriteRenderer marker = markers[index++];
+                bool air = slot.placementMode == PlacementMode.Floating;
+                bool gold = slot.placementMode == PlacementMode.Deposit;
+                var marker = markers[index];
+                marker.Valid = !node.Contested;
+                marker.BaseScale = air ? (marker.Valid ? .476f / .475f : .85f) : 1f;
+                markers[index++] = marker;
 
-                marker.gameObject.SetActive(true);
-
-                marker.sprite = node.Contested
-                    ? crossSprite
-                    : slot.placementMode ==
-                        PlacementMode.Floating
-                        ? circleSprite
-                        : slot.placementMode ==
-                            PlacementMode.Deposit
-                            ? depositSprite
-                            : groundSprite;
-
-                marker.color = node.Contested
-                    ? Color.white
-                    : slot.placementMode ==
-                        PlacementMode.Deposit
-                        ? new Color32(255, 224, 100, 255)
-                        : new Color32(235, 250, 255, 230);
-
-                Vector2 p = node.Position;
-
-                if (slot.placementMode ==
-                    PlacementMode.Deposit)
-                {
-                    p.y += slot.halfSize.y + 0.2f;
-                }
-
-                marker.transform.position =
-                    new Vector3(p.x, p.y, 0f);
-
-                marker.transform.localScale =
-                    Vector3.one * markerSize;
-
-                marker.sortingOrder = 12;
+                marker.Anchor.position = node.Position;
+                marker.Visual.sprite = marker.Valid
+                    ? (air ? airNodeSprite : gold ? goldNodeSprite : groundNodeSprite)
+                    : invalidNodeSprite;
+                float offsetY = (gold ? goldNodeVisualOffset : 0f) + (!marker.Valid && !air ? .25f : 0f);
+                marker.Visual.transform.position = (Vector3)node.VisualAnchor + Vector3.up * offsetY;
+                marker.Visual.transform.localScale = Vector3.one * marker.BaseScale;
+                marker.Visual.color = Color.white;
+                marker.Anchor.gameObject.SetActive(true);
             }
 
-            for (int i = index;
-                 i < markers.Count;
-                 i++)
-            {
-                markers[i].gameObject.SetActive(false);
-            }
-        }
-
-        private Sprite CreateMarker(int shape)
-        {
-            const int size = 32;
-
-            Texture2D texture = new Texture2D(
-                size, size, TextureFormat.RGBA32, false);
-
-            texture.filterMode = FilterMode.Bilinear;
-            texture.wrapMode = TextureWrapMode.Clamp;
-
-            Color32[] pixels = new Color32[size * size];
-
-            for (int y = 0; y < size; y++)
-            {
-                for (int x = 0; x < size; x++)
-                {
-                    float nx =
-                        (x + 0.5f) / size * 2f - 1f;
-
-                    float ny =
-                        (y + 0.5f) / size * 2f - 1f;
-
-                    float d = Mathf.Sqrt(nx * nx + ny * ny);
-
-                    bool visible;
-
-                    switch (shape)
-                    {
-                        case 1:
-                            visible =
-                                (Mathf.Abs(nx - ny) < 0.23f ||
-                                 Mathf.Abs(nx + ny) < 0.23f) &&
-                                Mathf.Abs(nx) < 0.85f &&
-                                Mathf.Abs(ny) < 0.85f;
-                            break;
-
-                        case 2:
-                            float box = Mathf.Max(
-                                Mathf.Abs(nx),
-                                Mathf.Abs(ny));
-
-                            visible = box < .76f && ny > -.28f && (ny < .35f || Mathf.Abs(nx) > .35f || Mathf.Abs(nx) < .14f);
-                            visible |= ny < -.35f && ny > -.86f && Mathf.Abs(nx) < (ny + .86f) * .9f;
-                            break;
-
-                        case 3:
-                            float diamond =
-                                Mathf.Abs(nx) + Mathf.Abs(ny);
-
-                            visible = (d < .65f && d > .44f && ny > -.33f) ||
-                                (Mathf.Abs(nx) < .095f && ny > -.24f && ny < .64f ||
-                                Mathf.Abs(ny - (-.12f + .5f * nx)) < .075f && Mathf.Abs(nx) < .31f ||
-                                Mathf.Abs(ny - (.32f + .5f * nx)) < .075f && Mathf.Abs(nx) < .31f) ||
-                                (ny < -.38f && ny > -.88f && Mathf.Abs(nx) < (ny + .88f) * .9f);
-                            break;
-
-                        default:
-                            float envelope = new Vector2(nx, (ny - .22f) * .9f).magnitude;
-                            visible = envelope < .61f && envelope > .44f ||
-                                ny < -.35f && ny > -.78f && Mathf.Abs(nx) < .2f ||
-                                ny < -.13f && ny >= -.35f && Mathf.Abs(Mathf.Abs(nx) - .22f) < .06f;
-                            break;
-                    }
-
-                    pixels[y * size + x] =
-                        new Color32(
-                            255, 255, 255,
-                            visible ? (byte)255 : (byte)0);
-                }
-            }
-
-            texture.SetPixels32(pixels);
-            texture.Apply();
-
-            runtimeTextures.Add(texture);
-
-            return Sprite.Create(
-                texture,
-                new Rect(0, 0, size, size),
-                new Vector2(0.5f, 0.5f),
-                size);
+            for (int i = index; i < markers.Count; i++)
+                markers[i].Anchor.gameObject.SetActive(false);
         }
 
         private void ReadSlotSelection()
@@ -1375,16 +1275,6 @@ namespace PirateGame.Gameplay.Buildings
 #endif
         }
 
-        private void OnDestroy()
-        {
-            Destroy(circleSprite);
-            Destroy(crossSprite);
-            Destroy(groundSprite);
-            Destroy(depositSprite);
-            Destroy(ropeSprite);
-
-            foreach (var texture in runtimeTextures)
-                Destroy(texture);
-        }
+        private void OnDestroy() => Destroy(ropeSprite);
     }
 }

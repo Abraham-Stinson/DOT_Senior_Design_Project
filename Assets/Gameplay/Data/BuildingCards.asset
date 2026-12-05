@@ -18,7 +18,7 @@ MonoBehaviour:
     icon: {fileID: 21300000, guid: 03107bd68a4d4e66bbc22dbe6c5120f1, type: 3}
   - prefab: {fileID: 1517663027772515428, guid: 744ad35218e63424788479a808caabfd, type: 3}
     cost: 15
-    icon: {fileID: 21300000, guid: 735b8f2cccd145438246211215278a47, type: 3}
+    icon: {fileID: 21300000, guid: 044212329eeb42c3b0c5ea0fc3c3b5be, type: 3}
   - prefab: {fileID: 2878191106000213506, guid: f489d927c5d3d0c4ea77a739b43ea175, type: 3}
     cost: 45
     icon: {fileID: 21300000, guid: 7b90facaf1b44c76999f4e92f68ff8df, type: 3}

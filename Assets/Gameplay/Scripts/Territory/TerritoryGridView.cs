@@ -34,13 +34,20 @@ namespace PirateGame.Gameplay.Territory
         [SerializeField]
         private int gridSortingOrder = 11;
 
+        [Header("Territory Appearance")]
         [SerializeField]
         private Color blueColor =
-            new Color(0.15f, 0.55f, 1f, 1f);
+            new Color(0.06f, 0.52f, 1f, 1f);
 
         [SerializeField]
         private Color redColor =
-            new Color(1f, 0.25f, 0.3f, 1f);
+            new Color(1f, 0.23f, 0.42f, 1f);
+
+        [SerializeField, Range(0f, 1f)] private float fillOpacity = .22f;
+        [SerializeField, Range(.02f, .2f)] private float contourWidth = .065f;
+        [SerializeField, Range(0f, 1f)] private float contourOpacity = .72f;
+        [SerializeField, Range(0f, .33f)] private float glowWidth = .16f;
+        [SerializeField, Range(0f, 1f)] private float glowOpacity = .15f;
 
         [SerializeField, Min(0.05f)]
         private float refreshInterval = 0.15f;
@@ -50,7 +57,7 @@ namespace PirateGame.Gameplay.Territory
         TerritoryUnionMask blueMask, redMask;
         readonly Dictionary<TerritorySource, (Vector2 center, float radius, TerritoryOwner team)> rendered = new();
         readonly List<TerritorySource> removed = new();
-        bool dirty = true;
+        bool blueDirty = true, redDirty = true;
 
         private readonly List<SpriteRenderer>
             gridRenderers = new();
@@ -74,6 +81,8 @@ namespace PirateGame.Gameplay.Territory
             contestedSprite = CreateSprite(
                 32, 2, out contestedTexture);
         }
+
+        private void OnValidate() => blueDirty = redDirty = true;
 
         private void Update()
         {
@@ -115,22 +124,39 @@ namespace PirateGame.Gameplay.Territory
             {
                 if (!territorySystem.IsRelevantSource(source) || source.Radius <= 0f) continue;
                 var state = (source.Center, source.Radius, source.Owner);
-                if (!rendered.TryGetValue(source, out var before) || !before.Equals(state)) dirty = true;
+                if (rendered.TryGetValue(source, out var before))
+                {
+                    if (before.Equals(state)) continue;
+                    MarkDirty(before.team);
+                }
+                MarkDirty(state.Owner);
                 rendered[source] = state;
             }
             foreach (var entry in rendered)
                 if (!territorySystem.IsRelevantSource(entry.Key) || entry.Key.Radius <= 0f) removed.Add(entry.Key);
-            foreach (var source in removed) rendered.Remove(source);
-            dirty |= removed.Count > 0;
+            foreach (var source in removed)
+            {
+                MarkDirty(rendered[source].team);
+                rendered.Remove(source);
+            }
             removed.Clear();
-            if (!dirty) return;
-            dirty = false;
-            blueMask.Clear();
-            redMask.Clear();
+            if (blueDirty) RebuildMask(blueMask, TerritoryOwner.Blue, blueColor);
+            if (redDirty) RebuildMask(redMask, TerritoryOwner.Red, redColor);
+            blueDirty = redDirty = false;
+        }
+
+        private void MarkDirty(TerritoryOwner team)
+        {
+            if (team == TerritoryOwner.Blue) blueDirty = true;
+            else redDirty = true;
+        }
+
+        private void RebuildMask(TerritoryUnionMask mask, TerritoryOwner team, Color color)
+        {
+            mask.Clear();
             foreach (var disk in rendered.Values)
-                (disk.team == TerritoryOwner.Blue ? blueMask : redMask).Include(disk.center, disk.radius);
-            blueMask.Render(blueColor, territorySortingOrder);
-            redMask.Render(redColor, territorySortingOrder);
+                if (disk.team == team) mask.Include(disk.center, disk.radius);
+            mask.Render(color, territorySortingOrder, fillOpacity, contourWidth, contourOpacity, glowWidth, glowOpacity);
         }
 
         private void RefreshGrid()

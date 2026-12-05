@@ -179,7 +179,7 @@ namespace PirateGame.UI
         Sprite CardIcon(int card, bool red)
         {
             var entry = catalog.gameplayCards.Get(card);
-            return entry?.prefab && entry.prefab.TryGetComponent<TerritoryBalloonArt>(out var balloon)
+            return entry?.prefab && entry.prefab.TryGetComponent<TeamBuildingArt>(out var balloon)
                 ? balloon.IconFor(red ? TerritoryOwner.Red : TerritoryOwner.Blue) : entry?.icon;
         }
 

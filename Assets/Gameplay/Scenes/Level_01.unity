@@ -288,8 +288,8 @@ MonoBehaviour:
   markerSize: 0.22
   territorySortingOrder: -12
   gridSortingOrder: 11
-  blueColor: {r: 0.15, g: 0.55, b: 1, a: 1}
-  redColor: {r: 1, g: 0.25, b: 0.3, a: 1}
+  blueColor: {r: 0.06, g: 0.52, b: 1, a: 1}
+  redColor: {r: 1, g: 0.23, b: 0.42, a: 1}
   refreshInterval: 0.07
 --- !u!114 &67821103
 MonoBehaviour:
@@ -643,7 +643,10 @@ MonoBehaviour:
   horizontalCapture: 0.55
   maximumReach: 2
   animationSpeed: 12
-  markerSize: 0.28
+  airNodeSprite: {fileID: 21300000, guid: 9d13f79fa40e4e31960c2a837034d731, type: 3}
+  groundNodeSprite: {fileID: 21300000, guid: aaaf944b854c4cdf8917aedd505d02c7, type: 3}
+  goldNodeSprite: {fileID: 21300000, guid: 928520034f3f451aa30e0f1f35be1c35, type: 3}
+  invalidNodeSprite: {fileID: 21300000, guid: cf29d365d6b94c3f909f066a428e4981, type: 3}
   refreshInterval: 0.12
   minimum: {x: -9.6, y: -3.1}
   maximum: {x: 9.6, y: 4.8}
@@ -1465,7 +1468,10 @@ MonoBehaviour:
   horizontalCapture: 0.55
   maximumReach: 2
   animationSpeed: 12
-  markerSize: 0.28
+  airNodeSprite: {fileID: 21300000, guid: 9d13f79fa40e4e31960c2a837034d731, type: 3}
+  groundNodeSprite: {fileID: 21300000, guid: aaaf944b854c4cdf8917aedd505d02c7, type: 3}
+  goldNodeSprite: {fileID: 21300000, guid: 928520034f3f451aa30e0f1f35be1c35, type: 3}
+  invalidNodeSprite: {fileID: 21300000, guid: cf29d365d6b94c3f909f066a428e4981, type: 3}
   refreshInterval: 0.12
   minimum: {x: -9.6, y: -3.1}
   maximum: {x: 9.6, y: 4.8}

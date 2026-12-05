@@ -726,7 +726,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f09bb1fd9b4d4ad0ab71d462050a5c9a, type: 3}
   m_Name:
-  m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.Buildings.TerritoryBalloonArt
+  m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.Buildings.TeamBuildingArt
   parts:
   - renderer: {fileID: 6859000000000000008}
     blue: {fileID: 21300000, guid: 701b18ae814e4ab8b182d34587bfbad7, type: 3}

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace PirateGame.Gameplay.Buildings
 {
-    public sealed class TerritoryBalloonArt : MonoBehaviour
+    public sealed class TeamBuildingArt : MonoBehaviour
     {
         [System.Serializable]
         private struct TeamPart
@@ -16,7 +16,11 @@ namespace PirateGame.Gameplay.Buildings
         [SerializeField] private TeamPart[] parts;
         [SerializeField] private Sprite blueIcon, redIcon;
 
-        private void OnEnable() => ApplyTeam(GetComponent<TerritorySource>().Owner);
+        private void OnEnable()
+        {
+            if (TryGetComponent<TerritorySource>(out var source)) ApplyTeam(source.Owner);
+            else if (TryGetComponent<BuildingFootprint>(out var footprint)) ApplyTeam(footprint.Owner);
+        }
 
         internal void ApplyTeam(TerritoryOwner team)
         {

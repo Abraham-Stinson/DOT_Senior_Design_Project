@@ -144,7 +144,10 @@ namespace PirateGame.UI.Tests
             Call(placement,"AnimateCarry");
             var preview=Read<GameObject>(placement,"preview");
             Assert.Less(preview.transform.localScale.x,1f);
-            Assert.AreEqual(2,preview.GetComponentsInChildren<SpriteRenderer>().Length);
+            var balloonArt=Prefab("Buildings/TerritoryBalloon").GetComponentsInChildren<SpriteRenderer>()
+                .Where(renderer=>renderer.enabled && renderer.sprite).Select(renderer=>renderer.sprite.name);
+            CollectionAssert.AreEquivalent(balloonArt,preview.GetComponentsInChildren<SpriteRenderer>()
+                .Select(renderer=>renderer.sprite.name));
             placement.CancelPurchase();
             placement.CancelPurchase();
             Assert.AreEqual(blue,gold.GetGold(TerritoryOwner.Blue));
@@ -253,7 +256,8 @@ namespace PirateGame.UI.Tests
             Purchase();
             var point=AvailableNodes(placement).Single(p=>Mathf.Abs(p.x-deposit.Position.x)<.001f);
             Assert.IsTrue(AvailableNodes(placement).All(p=>GoldDeposit.ActiveDeposits.Any(d=>Mathf.Abs(d.Position.x-p.x)<.001f)));
-            Assert.IsTrue(Read<List<SpriteRenderer>>(placement,"markers").Any(m=>m.gameObject.activeInHierarchy));
+            Assert.IsTrue(placement.GetComponentsInChildren<SpriteRenderer>()
+                .Any(marker=>marker.sprite && marker.sprite.name=="PlacementNode_Gold"));
             var preview=Read<GameObject>(placement,"preview");
             Assert.Less(preview.transform.localScale.x,1f);
             AtNode(placement,point);
