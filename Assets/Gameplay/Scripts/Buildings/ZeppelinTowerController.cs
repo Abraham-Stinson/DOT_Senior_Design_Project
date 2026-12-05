@@ -21,6 +21,14 @@ namespace PirateGame.Gameplay.Buildings
         [SerializeField] private Transform projectilesRoot;
         [Header("Docking")]
         [SerializeField, Min(.1f)] private float dockDistance = 1.2f;
+        [Header("Ship Dock Motion")]
+        [SerializeField, Min(.02f)] private float shipDockSeconds = .40f;
+        [SerializeField, Min(.02f)] private float shipDepartureSeconds = .30f;
+        [SerializeField, Min(0f)] private float shipDepartureDistance = .55f;
+        [SerializeField] private AnimationCurve shipDockCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
+        [SerializeField] private AnimationCurve shipDepartureCurve =
+            new(new Keyframe(0f, 0f, 2f, 2f), new Keyframe(1f, 1f, 0f, 0f));
+
         [Header("Runtime State")]
         [SerializeField] private bool isDocked;
         [SerializeField] private CannonTower dockedTower;
@@ -28,6 +36,18 @@ namespace PirateGame.Gameplay.Buildings
         private ZeppelinMotor motor;
         private ZeppelinLocalInput localInput;
         private Rigidbody2D rb;
+        private ClassicPirateArt tenderArt, shipArt;
+        private enum ShipTransit { None, Docking, Departing }
+        private ShipTransit shipTransit;
+        private Vector2 transitStart, departureTarget;
+        private float transitElapsed;
+        private int transitCompletedFrame = -1;
+        private bool shipDocked;
+        private bool pendingReplicaCargo;
+        private int pendingReplicaSlot;
+        public bool IsShipDocked => shipDocked;
+        public bool IsShipTransitioning => shipTransit != ShipTransit.None;
+        internal bool FacingRight => tenderArt && tenderArt.FacingRight;
         private CannonTower nearbyCannon;
         private ShieldTower nearbyShield;
         private TowerInteractionView shownView;
@@ -74,6 +94,13 @@ namespace PirateGame.Gameplay.Buildings
             projectilesRoot = authored.projectilesRoot;
             dockDistance = authored.dockDistance;
             sellSeconds = authored.sellSeconds;
+            shipDockSeconds = authored.shipDockSeconds;
+            shipDepartureSeconds = authored.shipDepartureSeconds;
+            shipDepartureDistance = authored.shipDepartureDistance;
+            shipDockCurve = authored.shipDockCurve;
+            shipDepartureCurve = authored.shipDepartureCurve;
+            BindShipArt();
+            if (battle.Host) StartShipDock();
             if (localInput) localInput.enabled = false;
         }
 
@@ -86,19 +113,26 @@ namespace PirateGame.Gameplay.Buildings
             if (HintCount > 1) SetHint(1,view.Second);
             if (HintCount > 2) SetHint(2,view.Third);
             sellHeld = view.SellProgress * sellSeconds;
-            PresentPilot(view.Carry,view.Slot,view.Dock,view.Shop);
+
         }
 
         void SetHint(int index, BattleHintView hint) =>
             hints[index] = new CommandHint(hint.Key,hint.Label,hint.Cost,hint.Available);
 
-        internal void PresentPilot(bool carry, int slot, bool dock, bool shop)
+        internal void PresentPilot(BattlePilotView view, bool local)
         {
             if (!replica) return;
-            buildingPlacement.PresentReplica(carry,slot,shop);
-            if (dock == hidesPilot) return;
-            hidesPilot = dock;
-            if (dock) HideZeppelinVisuals(); else RestoreZeppelinVisuals();
+            if (view.Dock != hidesPilot)
+            {
+                hidesPilot = view.Dock;
+                if (hidesPilot) HideZeppelinVisuals(); else RestoreZeppelinVisuals();
+            }
+            if (tenderArt) tenderArt.Face(view.FacingRight);
+            SetShipDockPose(view.ShipDock);
+            // The reliable pilot snapshot can arrive ahead of the interpolated NetworkTransform.
+            pendingReplicaCargo = view.Carry && !buildingPlacement.IsCarrying && NearShipBerth();
+            pendingReplicaSlot = view.Slot;
+            buildingPlacement.PresentReplica(view.Carry && !pendingReplicaCargo,view.Slot,local && view.Shop);
         }
 
         internal void PreviewAim(Vector2 aim)
@@ -119,18 +153,44 @@ namespace PirateGame.Gameplay.Buildings
             motor = GetComponent<ZeppelinMotor>();
             localInput = GetComponent<ZeppelinLocalInput>();
             rb = GetComponent<Rigidbody2D>();
+            tenderArt = GetComponent<ClassicPirateArt>();
         }
+
+        private void Start()
+        {
+            if (online || !buildingPlacement) return;
+            BindShipArt();
+            if (BattleSessionBootstrap.IsOfflineMatch(gameObject.scene)) StartShipDock();
+        }
+
+        private void BindShipArt()
+        {
+            shipArt = buildingPlacement.Ship.GetComponent<ClassicPirateArt>();
+            if (tenderArt) tenderArt.SetTeam(owner);
+            if (shipArt) shipArt.SetTeam(owner);
+        }
+
         private bool CanOperate() => buildingPlacement != null &&
             BattleSessionBootstrap.CanControl(gameObject.scene,owner);
 
         private void Update()
         {
-            if (replica) return;
+            if (replica)
+            {
+                if (pendingReplicaCargo && !NearShipBerth())
+                {
+                    pendingReplicaCargo = false;
+                    buildingPlacement.PresentReplica(true,pendingReplicaSlot,false);
+                }
+                return;
+            }
             if (!CanOperate())
             {
                 ClearFocus();
                 if (isDocked) Undock();
-                if (buildingPlacement != null && buildingPlacement.ShopOpen) LeaveShip();
+                if (buildingPlacement && (shipDocked || IsShipTransitioning) &&
+                    BattleMatch.IsStopped(gameObject.scene)) AbortShipTransit();
+                else if (shipDocked && buildingPlacement.ShopOpen) AbortShipTransit();
                 ResetSale();
                 focus = null;
                 HintCount = 0;
@@ -205,6 +265,7 @@ namespace PirateGame.Gameplay.Buildings
             string cancelKey = StandardKeys ? "X" : "BACKSPACE";
             HintCount = 0;
             if (!input.CancelHeld) { ResetSale(); maySell = true; }
+            if (IsShipTransitioning || transitCompletedFrame == Time.frameCount) return;
 
             if (isDocked)
             {
@@ -239,6 +300,16 @@ namespace PirateGame.Gameplay.Buildings
                 return;
             }
 
+            if (shipDocked)
+            {
+                focus = buildingPlacement.Ship;
+                AddHint(actionKey, "OPEN SHOP");
+                AddHint(cancelKey, "LEAVE");
+                if (input.Has(BattleButtons.Action)) OpenShipShop();
+                else if (input.Has(BattleButtons.Cancel) || input.Aim.sqrMagnitude > 0f) LeaveShip();
+                return;
+            }
+
             if (buildingPlacement.IsCarrying)
             {
                 focus = transform;
@@ -256,7 +327,7 @@ namespace PirateGame.Gameplay.Buildings
                 if (sellTarget) maySell = false;
                 ResetSale();
                 AddHint(actionKey, "DOCK");
-                if (input.Has(BattleButtons.Action)) DockShip();
+                if (input.Has(BattleButtons.Action)) BeginShipDock();
                 return;
             }
 
@@ -328,22 +399,115 @@ namespace PirateGame.Gameplay.Buildings
             AddHint(key, "UPGRADE", price, goldEconomy.CanAfford(owner, price));
         }
 
-        private void DockShip()
+        private void SetShipDockPose(bool docked)
+        {
+            shipDocked = docked;
+            if (tenderArt) tenderArt.SetDockPose(docked);
+            if (shipArt) shipArt.SetDockPose(docked);
+        }
+
+        private void LockFlight()
         {
             if (localInput) localInput.enabled = false;
             motor.SetMovementEnabled(false);
             rb.linearVelocity = Vector2.zero;
-            rb.position = buildingPlacement.Ship.position + Vector3.up * .62f;
+            rb.angularVelocity = 0f;
+        }
+
+        private void StartShipDock()
+        {
+            LockFlight();
+            if (tenderArt) tenderArt.Face(owner == TerritoryOwner.Blue);
+            SetShipPosition(ShipDockPosition());
+            SetShipDockPose(true);
+        }
+
+        private void BeginShipDock()
+        {
+            LockFlight();
+            if (tenderArt) tenderArt.Face(owner == TerritoryOwner.Blue);
+            BeginShipTransit(ShipTransit.Docking);
+        }
+
+        private Vector3 ShipDockPosition() => shipArt && tenderArt
+            ? shipArt.DockPoint - (tenderArt.DockPoint - transform.position)
+            : buildingPlacement.Ship.position + Vector3.up * .62f;
+
+        private bool NearShipBerth()
+        {
+            float clearance = Mathf.Min(.35f, shipDepartureDistance * .75f);
+            return ((Vector2)(transform.position - ShipDockPosition())).sqrMagnitude < clearance * clearance;
+        }
+
+        private void OpenShipShop()
+        {
+            focus = buildingPlacement.Ship;
             buildingPlacement.SelectSlot(0);
             buildingPlacement.OpenShop(true);
         }
 
         private void LeaveShip()
         {
+            LockFlight();
+            departureTarget = rb.position + Vector2.up * shipDepartureDistance;
+            BeginShipTransit(ShipTransit.Departing);
+            SetShipDockPose(false);
             buildingPlacement.OpenShop(false);
-            bool resume = CanOperate();
-            if (localInput) localInput.enabled = resume;
-            motor.SetMovementEnabled(resume);
+        }
+
+        private void BeginShipTransit(ShipTransit transit)
+        {
+            shipTransit = transit;
+            transitStart = rb.position;
+            transitElapsed = 0f;
+            focus = null;
+            HintCount = 0;
+            buildingPlacement.SetShipTransit(true);
+        }
+
+        private void AdvanceShipTransit()
+        {
+            bool docking = shipTransit == ShipTransit.Docking;
+            Vector2 destination = docking ? (Vector2)ShipDockPosition() : departureTarget;
+            float duration = docking ? shipDockSeconds : shipDepartureSeconds;
+            AnimationCurve curve = docking ? shipDockCurve : shipDepartureCurve;
+            transitElapsed += Time.fixedDeltaTime;
+            float progress = transitElapsed / Mathf.Max(Time.fixedDeltaTime, duration);
+            if (progress < 1f - .0001f)
+            {
+                rb.MovePosition(Vector2.Lerp(transitStart, destination, curve == null ? progress : curve.Evaluate(progress)));
+                return;
+            }
+
+            SetShipPosition(destination);
+            shipTransit = ShipTransit.None;
+            transitCompletedFrame = Time.frameCount;
+            buildingPlacement.SetShipTransit(false);
+            if (docking)
+            {
+                SetShipDockPose(true);
+                OpenShipShop();
+                return;
+            }
+
+            motor.SetMoveInput(Vector2.zero);
+            motor.SetMovementEnabled(true);
+            if (localInput && !online) localInput.enabled = true;
+        }
+
+        private void SetShipPosition(Vector3 position)
+        {
+            rb.position = position;
+            transform.position = new Vector3(position.x,position.y,transform.position.z);
+        }
+
+        private void AbortShipTransit()
+        {
+            shipTransit = ShipTransit.None;
+            transitElapsed = 0f;
+            SetShipDockPose(false);
+            if (buildingPlacement.ShopOpen) buildingPlacement.OpenShop(false);
+            buildingPlacement.SetShipTransit(false);
         }
 
         private void ResetSale()
@@ -394,7 +558,14 @@ namespace PirateGame.Gameplay.Buildings
 
         private void FixedUpdate()
         {
-            if (CanOperate() && isDocked && ValidDock && DockPoint != null)
+            if (!CanOperate()) return;
+            if (IsShipTransitioning) AdvanceShipTransit();
+            else if (shipDocked)
+            {
+                Vector2 position = ShipDockPosition();
+                if ((position - rb.position).sqrMagnitude > .000001f) rb.MovePosition(position);
+            }
+            else if (isDocked && ValidDock && DockPoint != null)
                 rb.MovePosition((Vector2)DockPoint.position);
         }
 
@@ -515,7 +686,8 @@ namespace PirateGame.Gameplay.Buildings
         }
         private void OnDisable()
         {
-            if (!replica && buildingPlacement && buildingPlacement.ShopOpen) LeaveShip();
+            pendingReplicaCargo = false;
+            if (buildingPlacement && (shipDocked || IsShipTransitioning)) AbortShipTransit();
             Undock();
             ClearFocus();
             RestoreZeppelinVisuals();

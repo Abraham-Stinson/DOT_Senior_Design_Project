@@ -104,7 +104,7 @@ namespace PirateGame.Gameplay
     public struct BattlePilotView : IBroadcast
     {
         public string Match;
-        public bool Carry, Dock;
+        public bool Carry, Dock, ShipDock, FacingRight, Shop;
         public byte Team, Slot;
     }
 

@@ -135,7 +135,7 @@ namespace PirateGame.Gameplay
             controller.BindOnline(this,seat.Placement,seat.Template);
             seat.Controller = controller;
             if (!Host && seat.SentPilot)
-                controller.PresentPilot(seat.LastPilot.Carry,seat.LastPilot.Slot,seat.LastPilot.Dock,false);
+                controller.PresentPilot(seat.LastPilot,seat.Team == context.LocalTeam);
         }
 
         void Update()
@@ -260,10 +260,17 @@ namespace PirateGame.Gameplay
 
         void PublishPilot(Seat seat)
         {
-            if (seat.Team != TerritoryOwner.Blue) return; // The guest's own pilot is part of its private view.
-            var view = new BattlePilotView { Match=context.MatchId, Team=(byte)seat.Team,
-                Carry=seat.Placement.IsCarrying, Slot=(byte)seat.Placement.SelectedSlot, Dock=seat.Controller.PilotHidden };
-            if (seat.SentPilot && seat.LastPilot.Carry == view.Carry && seat.LastPilot.Dock == view.Dock && seat.LastPilot.Slot == view.Slot) return;
+            var control = seat.Controller;
+            var view = new BattlePilotView
+            {
+                Match = context.MatchId, Team = (byte)seat.Team,
+                Carry = seat.Placement.IsCarrying && !control.IsShipTransitioning, Slot = (byte)seat.Placement.SelectedSlot,
+                Dock = control.PilotHidden, ShipDock = control.IsShipDocked,
+                FacingRight = control.FacingRight, Shop = seat.Placement.ShopOpen
+            };
+            var last = seat.LastPilot;
+            if (seat.SentPilot && last.Carry == view.Carry && last.Dock == view.Dock && last.Slot == view.Slot &&
+                last.ShipDock == view.ShipDock && last.FacingRight == view.FacingRight && last.Shop == view.Shop) return;
             seat.LastPilot = view;
             seat.SentPilot = true;
             Guest(view);
@@ -271,9 +278,12 @@ namespace PirateGame.Gameplay
 
         void PilotReceived(BattlePilotView view, Channel channel)
         {
-            if (!ReceiveLive(view.Match) || view.Team != (byte)TerritoryOwner.Blue) return;
-            if (seats[0].Controller) seats[0].Controller.PresentPilot(view.Carry,view.Slot,view.Dock,false);
-            else { seats[0].LastPilot = view; seats[0].SentPilot = true; }
+            if (!ReceiveLive(view.Match)) return;
+            var seat = Find((TerritoryOwner)view.Team);
+            if (seat == null) return;
+            seat.LastPilot = view;
+            seat.SentPilot = true;
+            if (seat.Controller) seat.Controller.PresentPilot(view,seat.Team == context.LocalTeam);
         }
 
         internal int NextBuildingId() => ++buildingId;

@@ -1,5 +1,6 @@
 using System.Linq;
 using NUnit.Framework;
+using PirateGame.Gameplay;
 using PirateGame.Gameplay.Buildings;
 using PirateGame.Gameplay.Combat;
 using PirateGame.Gameplay.Economy;
@@ -75,7 +76,7 @@ namespace PirateGame.UI.Tests
         }
 
         [Test]
-        public void PlaceholderPrefabsAndNetworkZeppelinVariantsResolve()
+        public void GameplayArtAndNetworkZeppelinVariantsResolve()
         {
             string[] prefabs = {
                 "Players/Ship", "Players/Zeppelin", "Players/NetworkZeppelin", "Players/NetworkZeppelinBlue",
@@ -91,7 +92,7 @@ namespace PirateGame.UI.Tests
                 foreach (var renderer in entry.Value.GetComponentsInChildren<SpriteRenderer>())
                 {
                     Assert.IsNotNull(renderer.sprite,entry.Key+"/"+renderer.name);
-                    Assert.That(AssetDatabase.GetAssetPath(renderer.sprite),Does.StartWith("Assets/Gameplay/Art/Placeholders/"));
+                    Assert.That(AssetDatabase.GetAssetPath(renderer.sprite),Does.StartWith("Assets/Gameplay/Art/"));
                 }
             }
             var zeppelin=assets["Players/Zeppelin"];
@@ -99,18 +100,18 @@ namespace PirateGame.UI.Tests
             var registered=AssetDatabase.LoadAllAssetsAtPath("Assets/DefaultPrefabObjects.asset")
                 .Single(asset=>asset.GetType().Name=="DefaultPrefabObjects");
             var spawnables=new SerializedObject(registered).FindProperty("_prefabs");
-            var baseRenderer=zeppelin.transform.Find("ZeppelinVisual").GetComponent<SpriteRenderer>();
-            Assert.That(baseRenderer.sprite.bounds.size.x,Is.EqualTo(.85f).Within(.001));
-            Assert.That(baseRenderer.sprite.bounds.size.y,Is.EqualTo(.4f).Within(.001));
+            var baseRenderer=zeppelin.transform.Find("AirTenderVisualRoot/Envelope").GetComponent<SpriteRenderer>();
+            Assert.AreEqual(400,baseRenderer.sprite.pixelsPerUnit);
             foreach (var path in prefabs.Where(p=>p.StartsWith("Players/NetworkZeppelin")))
             {
                 var variant=assets[path];
                 Assert.AreEqual(PrefabAssetType.Variant,PrefabUtility.GetPrefabAssetType(variant));
                 Assert.AreSame(variant==inherited ? zeppelin : inherited,PrefabUtility.GetCorrespondingObjectFromSource(variant));
-                var renderer=variant.transform.Find("ZeppelinVisual").GetComponent<SpriteRenderer>();
+                var renderer=variant.transform.Find("AirTenderVisualRoot/Envelope").GetComponent<SpriteRenderer>();
                 Assert.AreSame(baseRenderer.sprite,renderer.sprite);
-                Assert.IsTrue(path.EndsWith("Red") ? renderer.color.r>renderer.color.b : renderer.color.b>renderer.color.r);
-                Assert.IsNotNull(variant.transform.Find("ZeppelinRig").GetComponent<SpriteRenderer>().sprite);
+                Assert.IsTrue(new SerializedObject(variant.GetComponent<ClassicPirateArt>())
+                    .FindProperty("redByDefault").boolValue==path.EndsWith("Red"));
+                Assert.IsNotNull(variant.transform.Find("AirTenderVisualRoot/DockSocket"));
                 var components=variant.GetComponents<MonoBehaviour>();
                 var networkObject=components.Single(component=>component.GetType().Name=="NetworkObject");
                 var transform=components.Single(component=>component.GetType().Name=="NetworkTransform");

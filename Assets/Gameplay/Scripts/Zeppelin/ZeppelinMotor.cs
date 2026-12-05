@@ -14,12 +14,14 @@ public class ZeppelinMotor : MonoBehaviour
     [SerializeField] private float maxY = 5.1f;
 
     private Rigidbody2D rb;
+    private PirateGame.Gameplay.ClassicPirateArt art;
     private Vector2 moveInput;
     private bool movementEnabled = true;
 
     private void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
+        art = GetComponent<PirateGame.Gameplay.ClassicPirateArt>();
     }
 
     public void SetMoveInput(Vector2 input)
@@ -49,6 +51,8 @@ public class ZeppelinMotor : MonoBehaviour
         targetPosition.y = Mathf.Clamp(
             targetPosition.y, minY, maxY);
 
+        float horizontal = targetPosition.x - rb.position.x;
+        if (art && Mathf.Abs(horizontal) > .0001f) art.Face(horizontal > 0f);
         rb.MovePosition(targetPosition);
     }
 }

@@ -87,7 +87,7 @@ namespace PirateGame.UI.Tests
         }
 
         [UnityTest]
-        public IEnumerator SeparateClientExchangesVersionThreeContractsOverInstalledFishNet()
+        public IEnumerator SeparateClientExchangesGameplayContractsOverInstalledFishNet()
         {
             ushort port;
             using (var portProbe = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0)))
@@ -108,6 +108,7 @@ namespace PirateGame.UI.Tests
                 var input = new BattleInputAction { Match = "local-wire", Sequence = 12, Button = (byte)BattleButtons.Action };
                 int first = 0, second = 0, final = 0;
                 bool seatReceived = false, heldReceived = false;
+                int pilotStages = 0;
                 host.ServerManager.RegisterBroadcast<BattleInputAction>(Respond);
                 guest.ClientManager.RegisterBroadcast<BattleShotView>(ObserveShot);
                 guest.ClientManager.RegisterBroadcast<BattleOutcomeView>(ObserveResult);
@@ -119,6 +120,18 @@ namespace PirateGame.UI.Tests
                     Assert.AreEqual("SPACE", view.First.Key);
                     Assert.AreEqual("BUILD", view.First.Label);
                     seatReceived = true;
+                });
+                guest.ClientManager.RegisterBroadcast<BattlePilotView>((view, channel) =>
+                {
+                    Assert.AreEqual(Channel.Reliable, channel);
+                    Assert.AreEqual(input.Match, view.Match);
+                    Assert.AreEqual(2, view.Team);
+                    Assert.AreEqual(pilotStages == 0, view.ShipDock);
+                    Assert.AreEqual(pilotStages == 0, view.Shop);
+                    Assert.AreEqual(pilotStages == 1, view.Carry);
+                    Assert.AreEqual(pilotStages == 1, view.FacingRight);
+                    Assert.IsFalse(view.Dock);
+                    pilotStages++;
                 });
                 host.ServerManager.RegisterBroadcast<BattleInputHeld>((peer, view, channel) =>
                 {
@@ -134,10 +147,11 @@ namespace PirateGame.UI.Tests
                 guest.ClientManager.Broadcast(new BattleInputHeld
                     { Match = input.Match, Sequence = 7, X = -1, Y = 1, Cancel = true }, Channel.Unreliable);
                 deadline = Time.realtimeSinceStartup + 8;
-                while ((!seatReceived || !heldReceived || final == 0) && Time.realtimeSinceStartup < deadline)
+                while ((!seatReceived || !heldReceived || final == 0 || pilotStages < 2) && Time.realtimeSinceStartup < deadline)
                     yield return null;
                 Assert.IsTrue(seatReceived);
                 Assert.IsTrue(heldReceived);
+                Assert.AreEqual(2, pilotStages);
                 Assert.AreEqual(1, first);
                 Assert.AreEqual(1, second);
                 Assert.AreEqual(1, final);
@@ -155,6 +169,10 @@ namespace PirateGame.UI.Tests
                         Match = request.Match, Gold = 100, HintCount = 1,
                         First = new BattleHintView { Key = "SPACE", Label = "BUILD", Available = true }
                     }, true, Channel.Reliable);
+                    host.ServerManager.Broadcast(peer, new BattlePilotView
+                        { Match = request.Match, Team = 2, ShipDock = true, Shop = true }, true, Channel.Reliable);
+                    host.ServerManager.Broadcast(peer, new BattlePilotView
+                        { Match = request.Match, Team = 2, Carry = true, FacingRight = true, Slot = 2 }, true, Channel.Reliable);
                     host.ServerManager.Broadcast(peer, new BattleShotView
                     {
                         Match = request.Match, Id = 11, Sequence = 40, Revision = 2, Phase = BattleShotPhase.ShieldPause, Level = 2,

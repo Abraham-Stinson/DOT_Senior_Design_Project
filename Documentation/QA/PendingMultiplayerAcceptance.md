@@ -73,3 +73,13 @@ Host ve konuk loglarını aynı maç kimliğiyle saklayın. Her geçilen satıra
 3 Aralık 2026 · EditMode 59/59 ve PlayMode 55/55 geçti. Tek-host gerçek Steam/FishySteamworks ve ayrı yerel FishNet istemcisi doğrulandı. Windows x64 Development çıktısı `Builds/WindowsGameplay_M2_Final/` altında hazır. Üretim akışındaki iki makineli Steam 1v1 çalıştırılmadı ve E1–E3/06B kabul satırları bekliyor.
 
 Host/guest ayrı adımlarını, log gereksinimlerini, build kimliğini ve Shield Tower için izole QA koşulunu kullanın. [Görev 07 final raporu](M2_Task07_IntegratedAcceptance_Report.md)
+
+## M3.3.1–M3.3.2 · Classic Pirate ve Air Tender
+
+5 Aralık 2026 · İki fiziksel bilgisayarlı Steam denemesi **bekliyor**. Her iki bilgisayarda aynı protokol 4 sürümünü kullanın. Önceki protokol 3 istemcileri bu oynanış oturumuna katılamaz.
+
+| Kayıt | Kabul işlemi ve beklenen sonuç | Durum |
+|---|---|---|
+| M33-01 | Yeni maçta host ve konuk kendi gemisinin kıçında kilitli başlar. İki uçta filika soketleri ve kapalı mandallar aynı görünür. Yerel mağaza kendiliğinden açılmaz. | Bekliyor |
+| M33-02 | Her iki oyuncu ayrı ayrı kalkar, sağa/sola döner, dikey uçar, yeniden yanaşır ve satın almadan ayrılır. Konuk ve host aynı yön, kanca ve mandal durumlarını görür. Mağaza yalnızca ilgili oyuncuda açılır. | Bekliyor |
+| M33-03 | Dört yük satın alınır ve düğüme bırakılır. Rakip ekranda taşıma görünür, özel düğümler görünmez. Geminin yıkımı ve yeni maçtan sonra eski yanaşma durumu kalmaz. | Bekliyor |

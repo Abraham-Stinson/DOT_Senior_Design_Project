@@ -52,17 +52,9 @@ PrefabInstance:
       propertyPath: m_Name
       value: NetworkZeppelinRed
       objectReference: {fileID: 0}
-    - target: {fileID: 7351223359502625843, guid: ae42c9d4e9b9b554f89db401fd3a3397, type: 3}
-      propertyPath: m_Color.b
-      value: 0.2627451
-      objectReference: {fileID: 0}
-    - target: {fileID: 7351223359502625843, guid: ae42c9d4e9b9b554f89db401fd3a3397, type: 3}
-      propertyPath: m_Color.g
-      value: 0.2627451
-      objectReference: {fileID: 0}
-    - target: {fileID: 7351223359502625843, guid: ae42c9d4e9b9b554f89db401fd3a3397, type: 3}
-      propertyPath: m_Color.r
-      value: 0.8352941
+    - target: {fileID: 6707028010716025462, guid: ae42c9d4e9b9b554f89db401fd3a3397, type: 3}
+      propertyPath: redByDefault
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 8558866834806177357, guid: ae42c9d4e9b9b554f89db401fd3a3397, type: 3}
       propertyPath: <AssetPathHash>k__BackingField

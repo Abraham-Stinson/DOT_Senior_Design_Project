@@ -200,6 +200,7 @@ namespace PirateGame.UI.Tests
             var action=team==TerritoryOwner.Blue?Key.Space:Key.Enter;
             int before=Economy.GetGold(team);
             yield return KeyPress(action);
+            yield return Until(()=>placement.ShopOpen,"Tender docks and opens the shop");
             Assert.IsFalse(placement.IsCarrying,"Dock must not buy");
             Assert.GreaterOrEqual(Economy.GetGold(team),before);
             int index = team == TerritoryOwner.Blue ? (int)slot - (int)Key.Digit1 : (int)slot - (int)Key.Numpad1;
@@ -209,6 +210,7 @@ namespace PirateGame.UI.Tests
             yield return KeyPress(action);
             Assert.IsTrue(placement.IsCarrying,$"{team} {slot} purchase");
             Assert.That(Economy.GetGold(team),Is.InRange(before-cost,before-cost+2));
+            yield return WaitForShipDeparture(zeppelin);
             Assert.IsNotEmpty(Nodes(placement),$"{team} {slot} valid nodes");
             Vector2 point=choose(Nodes(placement));
             if (inspectCarry != null) yield return inspectCarry(placement,point);
@@ -247,12 +249,14 @@ namespace PirateGame.UI.Tests
         [UnityTest] public IEnumerator SoloModesPlayThroughMainMenuWithOneHuman([ValueSource(nameof(soloModes))] BattleMode mode)
         {
             yield return Launch(mode,emptyMine:mode==BattleMode.Campaign);
-            Assert.IsTrue(Zeppelin(TerritoryOwner.Blue).GetComponent<ZeppelinLocalInput>().enabled);
-            Assert.IsFalse(Zeppelin(TerritoryOwner.Red).GetComponent<ZeppelinLocalInput>().enabled);
+            CheckBerth(TerritoryOwner.Blue,false);
+            CheckBerth(TerritoryOwner.Red,false);
             var redSpawn=Zeppelin(TerritoryOwner.Red).position;
             var blueSpawn=Zeppelin(TerritoryOwner.Blue).position;
-            yield return Hold(.16f,Key.D,Key.RightArrow);
+            yield return Hold(.48f,Key.D,Key.RightArrow);
             Assert.Greater(Zeppelin(TerritoryOwner.Blue).position.x,blueSpawn.x);
+            Assert.IsTrue(Zeppelin(TerritoryOwner.Blue).GetComponent<ZeppelinLocalInput>().enabled);
+            Assert.IsFalse(Zeppelin(TerritoryOwner.Red).GetComponent<ZeppelinLocalInput>().enabled);
             Assert.Less(Vector3.Distance(redSpawn,Zeppelin(TerritoryOwner.Red).position),.001f);
 
             int redGold=Economy.GetGold(TerritoryOwner.Red);
@@ -573,13 +577,244 @@ namespace PirateGame.UI.Tests
             yield return Until(()=>TerritoryAlpha(team,moved)==0,"Destruction clears the previous area");
         }
 
+        static IEnumerator WaitForShipDeparture(Transform pilot) =>
+            Until(()=>!pilot.GetComponent<ZeppelinTowerController>().IsShipTransitioning,"Tender completes departure");
+
+        [UnityTest] public IEnumerator BothTendersEaseIntoBerthAndDepartWithOrWithoutPurchase()
+        {
+            yield return Launch(BattleMode.LocalPvP);
+            foreach (var team in new[]{TerritoryOwner.Blue,TerritoryOwner.Red})
+            {
+                bool blue=team==TerritoryOwner.Blue;
+                var action=blue?Key.Space:Key.Enter;
+                var cancel=blue?Key.X:Key.Backspace;
+                var tender=Zeppelin(team);
+                var controller=tender.GetComponent<ZeppelinTowerController>();
+                var movement=tender.GetComponent<ZeppelinLocalInput>();
+                var art=tender.GetComponent<ClassicPirateArt>();
+                var ship=Ship(team).transform;
+                var shipArt=ship.GetComponent<ClassicPirateArt>();
+                var openLock=ship.Find("ShipVisualRoot/DockLockLeftOpen").gameObject;
+                var placement=Placement(team);
+                CheckBerth(team,false);
+
+                var seatPosition=tender.position;
+                float start=Time.fixedTime;
+                yield return KeyPress(cancel);
+                Assert.IsTrue(controller.IsShipTransitioning);
+                Assert.IsFalse(controller.IsShipDocked || placement.ShopOpen || movement.enabled);
+                Assert.IsTrue(openLock.activeSelf);
+                yield return Until(()=>tender.position.y>seatPosition.y+.14f,"Departure reaches an intermediate position");
+                Assert.That(tender.position.y,Is.LessThan(seatPosition.y+.55f));
+                Assert.IsTrue(controller.IsShipTransitioning);
+                yield return WaitForShipDeparture(tender);
+                Assert.That(Time.fixedTime-start,Is.InRange(.26f,.40f));
+                Assert.That(tender.position.y,Is.EqualTo(seatPosition.y+.55f).Within(.015f));
+                Assert.IsTrue(movement.enabled);
+
+                Move(tender,ship.position+new Vector3(blue?.4f:-.4f,1.3f,0));
+                Vector3 approach=tender.position;
+                start=Time.fixedTime;
+                yield return KeyPress(action);
+                Assert.IsTrue(controller.IsShipTransitioning);
+                Assert.IsFalse(controller.IsShipDocked || placement.ShopOpen || movement.enabled);
+                Assert.IsTrue(openLock.activeSelf);
+                yield return KeyPress(action,blue?Key.W:Key.UpArrow);
+                Assert.Greater(Vector3.Distance(tender.position,approach),.03f);
+                Assert.Greater(Vector3.Distance(art.DockPoint,shipArt.DockPoint),.03f);
+                Assert.IsFalse(placement.ShopOpen || placement.IsCarrying || movement.enabled);
+                yield return Until(()=>placement.ShopOpen,"Shop opens after socket alignment");
+                Assert.That(Time.fixedTime-start,Is.InRange(.36f,.52f));
+                CheckBerth(team,true);
+
+                int gold=Economy.GetGold(team);
+                yield return KeyPress(cancel);
+                Assert.IsTrue(controller.IsShipTransitioning);
+                Assert.IsFalse(placement.ShopOpen || placement.IsCarrying || movement.enabled);
+                yield return KeyPress(action);
+                Assert.IsFalse(placement.ShopOpen || placement.IsCarrying);
+                yield return WaitForShipDeparture(tender);
+                Assert.That(Economy.GetGold(team),Is.InRange(gold,gold+2));
+                Assert.IsTrue(movement.enabled);
+
+                Move(tender,ship.position+Vector3.up*1.15f);
+                yield return KeyPress(action);
+                yield return Until(()=>placement.ShopOpen,"Tender returns to the shop");
+                gold=Economy.GetGold(team);
+                yield return KeyPress(action);
+                Assert.IsTrue(controller.IsShipTransitioning && placement.IsCarrying);
+                Assert.IsFalse(placement.ShopOpen || movement.enabled);
+                Assert.IsTrue(openLock.activeSelf);
+                Assert.IsFalse(Read<GameObject>(placement,"preview").activeSelf);
+                Assert.IsFalse(placement.TryPlaceBuilding());
+                Assert.IsFalse(placement.TryPurchaseBuilding());
+                yield return KeyPress(action);
+                Assert.That(Economy.GetGold(team),Is.InRange(gold-20,gold-18));
+                yield return WaitForShipDeparture(tender);
+                Assert.IsTrue(movement.enabled);
+                var preview=Read<GameObject>(placement,"preview");
+                Assert.IsTrue(preview.activeSelf);
+                Assert.That(preview.transform.localScale.x,Is.EqualTo(.45f).Within(.01f));
+                Vector3 socket=preview.transform.TransformPoint(0,.2225f,0);
+                Assert.That(Vector3.Distance(socket,art.CargoPoint+Vector3.down*.09f),Is.LessThan(.015f));
+                Assert.Greater(preview.transform.position.y,Ship(team).GetComponent<CombatTarget>().Hitbox.bounds.max.y);
+                Assert.That(Economy.GetGold(team),Is.InRange(gold-20,gold-18));
+            }
+        }
+
+        [UnityTest] public IEnumerator MatchEndCancelsBothShipTransitionsAndReplayStartsDocked()
+        {
+            yield return Launch(BattleMode.LocalPvP);
+            var oldScene=Zeppelin(TerritoryOwner.Blue).gameObject.scene;
+            var blue=Zeppelin(TerritoryOwner.Blue).GetComponent<ZeppelinTowerController>();
+            var red=Zeppelin(TerritoryOwner.Red).GetComponent<ZeppelinTowerController>();
+            yield return KeyPress(Key.Enter,Key.X);
+            yield return WaitForShipDeparture(blue.transform);
+            Assert.IsTrue(Placement(TerritoryOwner.Red).ShopOpen);
+            Move(blue.transform,Ship(TerritoryOwner.Blue).transform.position+Vector3.up*1.15f);
+            yield return KeyPress(Key.Space,Key.Enter);
+            Assert.IsTrue(blue.IsShipTransitioning && red.IsShipTransitioning);
+            Assert.IsTrue(Placement(TerritoryOwner.Red).IsCarrying);
+
+            Ship(TerritoryOwner.Red).ApplyDamage(30);
+            yield return Until(()=>ui.launch.Result.HasValue,"Match ends during the two transitions");
+            Assert.IsFalse(blue.IsShipTransitioning || red.IsShipTransitioning);
+            Assert.IsFalse(Placement(TerritoryOwner.Red).IsCarrying);
+            Assert.IsFalse(Placement(TerritoryOwner.Red).ShopOpen);
+            Assert.IsFalse(blue.GetComponent<ZeppelinLocalInput>().enabled || red.GetComponent<ZeppelinLocalInput>().enabled);
+
+            Click("replay");
+            yield return Until(()=>!oldScene.isLoaded && ui.launch.IsActive && !ui.launch.Result.HasValue,"Replay loads a fresh berth");
+            yield return null;
+            CheckBerth(TerritoryOwner.Blue,false);
+            CheckBerth(TerritoryOwner.Red,false);
+        }
+
+        [UnityTest] public IEnumerator ClassicPirateSeatsBothTendersAndKeepsCargoAndViewportAligned()
+        {
+            yield return Launch(BattleMode.LocalPvP,true);
+            var blue=Zeppelin(TerritoryOwner.Blue);
+            var red=Zeppelin(TerritoryOwner.Red);
+            var bluePilot=blue.GetComponent<ZeppelinTowerController>();
+            var redPilot=red.GetComponent<ZeppelinTowerController>();
+            var blueArt=blue.GetComponent<ClassicPirateArt>();
+            var redArt=red.GetComponent<ClassicPirateArt>();
+            CheckBerth(TerritoryOwner.Blue,false);
+            CheckBerth(TerritoryOwner.Red,false);
+
+            var camera=Camera.main;
+            var viewport=camera.GetComponent<BattleViewport>();
+            var resize=typeof(BattleViewport).GetMethod("Resize",Private);
+            var content=(RectTransform)GameObject.Find("Battle viewport content").transform;
+            foreach (var screen in new[]{new Vector2Int(1920,1080),new Vector2Int(1280,720),
+                new Vector2Int(1024,768),new Vector2Int(2560,1080)})
+            {
+                resize.Invoke(viewport,new object[]{screen.x,screen.y});
+                var fit=BattleViewport.Fit(screen.x,screen.y);
+                Assert.That(fit.width*screen.x/(fit.height*screen.y),Is.EqualTo(16f/9f).Within(.0001));
+                Assert.AreEqual(fit,camera.rect);
+                Assert.AreEqual(fit.min,content.anchorMin);
+                Assert.AreEqual(fit.max,content.anchorMax);
+                var bounds=camera.ViewportToWorldPoint(new Vector3(1,1,10))-
+                    camera.ViewportToWorldPoint(new Vector3(0,0,10));
+                Assert.That(bounds.x,Is.EqualTo(20f).Within(.001));
+                Assert.That(bounds.y,Is.EqualTo(11.25f).Within(.001));
+            }
+            resize.Invoke(viewport,new object[]{Screen.width,Screen.height});
+
+            yield return Hold(.48f,Key.D,Key.LeftArrow);
+            Assert.IsFalse(bluePilot.IsShipDocked || redPilot.IsShipDocked);
+            Assert.IsTrue(blueArt.FacingRight);
+            Assert.IsFalse(redArt.FacingRight);
+            yield return Hold(.18f,Key.A,Key.RightArrow);
+            Assert.IsFalse(blueArt.FacingRight);
+            Assert.IsTrue(redArt.FacingRight);
+            yield return Hold(.12f,Key.W,Key.UpArrow);
+            Assert.IsFalse(blueArt.FacingRight);
+            Assert.IsTrue(redArt.FacingRight);
+
+            foreach (var team in new[]{TerritoryOwner.Blue,TerritoryOwner.Red})
+            {
+                bool isBlue=team==TerritoryOwner.Blue;
+                var ship=Ship(team).transform;
+                Move(Zeppelin(team),ship.position+Vector3.up*.8f);
+                yield return KeyPress(isBlue?Key.Space:Key.Enter);
+                yield return Until(()=>Placement(team).ShopOpen,"Returned to berth");
+                CheckBerth(team,true);
+                int gold=Economy.GetGold(team);
+                yield return KeyPress(isBlue?Key.X:Key.Backspace);
+                yield return WaitForShipDeparture(Zeppelin(team));
+                Assert.IsFalse(Zeppelin(team).GetComponent<ZeppelinTowerController>().IsShipDocked);
+                Assert.That(Economy.GetGold(team),Is.InRange(gold,gold+1));
+                Assert.IsTrue(ship.Find("ShipVisualRoot/DockLockLeftOpen").gameObject.activeSelf);
+            }
+
+            yield return BuyAndPlace(TerritoryOwner.Blue,Key.Digit1,20,
+                nodes=>ClosestToCenter(nodes.Where(point=>point.y>-2.4f).ToArray()),
+                (p,n)=>CheckCargo(p,n,new Vector2(0,.2225f)));
+            yield return Until(()=>TerritorySource.ActiveSources.Any(source=>source.Owner==TerritoryOwner.Blue &&
+                Mathf.Approximately(source.Radius,2.25f)),"Balloon construction for mine territory");
+            yield return BuyAndPlace(TerritoryOwner.Blue,Key.Digit2,15,ClosestToCenter,
+                (p,n)=>CheckCargo(p,n,new Vector2(.02f,.43f)));
+            yield return BuyAndPlace(TerritoryOwner.Blue,Key.Digit3,45,ClosestToCenter,
+                (p,n)=>CheckCargo(p,n,new Vector2(0,.635f)));
+            yield return BuyAndPlace(TerritoryOwner.Red,Key.Numpad4,45,ClosestToCenter,
+                (p,n)=>CheckCargo(p,n,new Vector2(0,.5525f)));
+        }
+
+        static void CheckBerth(TerritoryOwner team,bool shop)
+        {
+            bool blue=team==TerritoryOwner.Blue;
+            var ship=Ship(team);
+            var shipArt=ship.GetComponent<ClassicPirateArt>();
+            var tender=Zeppelin(team);
+            var art=tender.GetComponent<ClassicPirateArt>();
+            Assert.IsTrue(tender.GetComponent<ZeppelinTowerController>().IsShipDocked);
+            Assert.AreEqual(shop,Placement(team).GetType().GetProperty("ShopOpen",Private).GetValue(Placement(team)));
+            Assert.That(Vector3.Distance(shipArt.DockPoint,art.DockPoint),Is.LessThan(.002f));
+            Assert.That(Vector3.Distance(tender.position,tender.GetComponent<Rigidbody2D>().position),Is.LessThan(.002f));
+            Assert.That(tender.position.x-ship.transform.position.x,Is.EqualTo(blue?-1.095f:1.095f).Within(.002f));
+            Assert.That(tender.position.y-ship.transform.position.y,Is.EqualTo(.705f).Within(.002f));
+            Assert.AreEqual(blue,shipArt.FacingRight);
+            Assert.AreEqual(blue,art.FacingRight);
+            Assert.AreEqual(Vector3.one,tender.localScale);
+            Assert.That(ship.transform.position.y,Is.EqualTo(-3.4f).Within(.001f));
+            Assert.AreEqual(ship.transform.position,ship.transform.Find("ShipVisualRoot/WaterlineAnchor").position);
+            Assert.IsTrue(ship.transform.Find("ShipVisualRoot/DockLockRightClosed").gameObject.activeSelf);
+            Assert.IsFalse(ship.transform.Find("ShipVisualRoot/DockLockRightOpen").gameObject.activeSelf);
+            Assert.That(tender.Find("AirTenderVisualRoot/HookPivot").localPosition.y,Is.EqualTo(-.1475f).Within(.001f));
+            var hitbox=ship.GetComponent<CombatTarget>().Hitbox;
+            Assert.AreEqual(new Vector2(2.4f,.6f),hitbox.size);
+        }
+
+        IEnumerator CheckCargo(BuildingPlacementController placement,Vector2 point,Vector2 socket)
+        {
+            var tender=Read<Transform>(placement,"zeppelin");
+            var art=tender.GetComponent<ClassicPirateArt>();
+            var preview=Read<GameObject>(placement,"preview").transform;
+            var rope=Read<SpriteRenderer>(placement,"rope").transform;
+            Assert.IsFalse(tender.GetComponent<ZeppelinTowerController>().IsShipDocked);
+            Assert.That(tender.Find("AirTenderVisualRoot/HookPivot").localPosition.y,Is.EqualTo(-.3025f).Within(.001f));
+            var team=ReferenceEquals(placement,Placement(TerritoryOwner.Blue))?TerritoryOwner.Blue:TerritoryOwner.Red;
+            Move(tender,new Vector2(team==TerritoryOwner.Blue?-4:4,3.8f));
+            yield return Until(()=>Vector2.Distance(preview.TransformPoint(socket),
+                art.CargoPoint+Vector3.down*.09f)<.025f,"Compact cargo settles under the hook");
+            Assert.That(preview.localScale.x,Is.EqualTo(.45f).Within(.025f));
+            Move(tender,point+Vector2.up*1.1f);
+            yield return Until(()=>preview.localScale.x>.98f && Vector2.Distance(preview.position,point)<.04f,
+                "Captured cargo keeps the gameplay anchor");
+            Assert.That(Vector2.Distance(rope.TransformPoint(Vector3.up*.5f),
+                preview.TransformPoint(socket)),Is.LessThan(.005f));
+            Assert.That(Vector2.Distance(rope.TransformPoint(Vector3.down*.5f),art.CargoPoint),Is.LessThan(.005f));
+        }
+
         [UnityTest] public IEnumerator LocalPvpInputsPlaceSelectedBalloonMineCannonAndUnlockedShield()
         {
             yield return Launch(BattleMode.LocalPvP,true);
             Assert.AreEqual(BattleCards.Shield,BattleCards.Card(ui.launch.Context.RedLoadout,3));
             var blueStart=Zeppelin(TerritoryOwner.Blue).position;
             var redStart=Zeppelin(TerritoryOwner.Red).position;
-            yield return Hold(.16f,Key.D,Key.LeftArrow);
+            yield return Hold(.48f,Key.D,Key.LeftArrow);
             Assert.Greater(Zeppelin(TerritoryOwner.Blue).position.x,blueStart.x);
             Assert.Less(Zeppelin(TerritoryOwner.Red).position.x,redStart.x);
             var hud=Object.FindFirstObjectByType<BattleFieldHud>();
@@ -752,12 +987,13 @@ namespace PirateGame.UI.Tests
                 var action=red ? Key.Enter : Key.Space;
                 Move(pilot,Ship(team).transform.position+Vector3.up*.52f);
                 yield return KeyPress(action);
-                Assert.IsTrue(placement.ShopOpen);
+                yield return Until(()=>placement.ShopOpen,"Tender docks and opens the shop");
                 yield return KeyPress(red ? Key.RightArrow : Key.D);
                 int before=Economy.GetGold(team);
                 yield return KeyPress(action);
                 Assert.IsTrue(placement.IsCarrying);
                 Assert.That(Economy.GetGold(team),Is.InRange(before-15,before-13));
+                yield return WaitForShipDeparture(pilot);
                 var preview=Read<GameObject>(placement,"preview");
                 var visual=preview.GetComponentsInChildren<SpriteRenderer>();
                 Assert.AreEqual(12,visual.Length);
@@ -848,11 +1084,12 @@ namespace PirateGame.UI.Tests
                 var pilot=Zeppelin(team);
                 Move(pilot,Ship(team).transform.position+Vector3.up*.52f);
                 yield return KeyPress(action);
-                Assert.IsTrue(placement.ShopOpen);
+                yield return Until(()=>placement.ShopOpen,"Tender docks and opens the shop");
                 int before=Economy.GetGold(team);
                 yield return KeyPress(action);
                 Assert.That(Economy.GetGold(team),Is.InRange(before-20,before-18));
                 Assert.IsTrue(placement.IsCarrying);
+                yield return WaitForShipDeparture(pilot);
                 var preview=Read<GameObject>(placement,"preview");
                 var carried=preview.GetComponentsInChildren<SpriteRenderer>();
                 Assert.AreEqual(4,carried.Length);
@@ -981,6 +1218,8 @@ namespace PirateGame.UI.Tests
             yield return Until(()=>!scene.isLoaded && ui.launch.IsActive && !ui.launch.Result.HasValue,"Replay");
             yield return null;
             Assert.AreSame(context,ui.launch.Context);
+            CheckBerth(TerritoryOwner.Blue,false);
+            CheckBerth(TerritoryOwner.Red,false);
             Assert.AreEqual(30,Ship(TerritoryOwner.Red).CurrentHealth);
             Assert.AreEqual(intact,Object.FindFirstObjectByType<DestructibleTerrain>().Mask.Checksum());
             Assert.AreEqual(100,Economy.GetGold(TerritoryOwner.Blue));

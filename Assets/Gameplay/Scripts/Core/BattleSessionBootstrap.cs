@@ -74,11 +74,16 @@ namespace PirateGame.Gameplay
             if (!IsBound || BattleMatch.IsStopped(gameObject.scene)) return;
             if (paused && !value) resumedFrame = Time.frameCount;
             paused = value;
-            // A docked player's input stays disabled; the tower will release on pause.
-            player1Input.enabled = !paused && HumanSeat(TerritoryOwner.Blue);
-            player2Input.enabled = !paused && HumanSeat(TerritoryOwner.Red);
-            player1Motor.SetMovementEnabled(!paused);
-            player2Motor.SetMovementEnabled(!paused);
+            UpdatePilotPause(player1Motor,player1Input,TerritoryOwner.Blue);
+            UpdatePilotPause(player2Motor,player2Input,TerritoryOwner.Red);
+        }
+
+        void UpdatePilotPause(ZeppelinMotor motor, ZeppelinLocalInput input, TerritoryOwner owner)
+        {
+            var pilot = motor.GetComponent<ZeppelinTowerController>();
+            bool free = !paused && (!pilot || !pilot.IsShipDocked && !pilot.IsShipTransitioning && !pilot.IsDocked);
+            input.enabled = free && HumanSeat(owner);
+            motor.SetMovementEnabled(free);
         }
 
         private void Awake()

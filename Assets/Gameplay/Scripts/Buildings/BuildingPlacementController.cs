@@ -149,6 +149,8 @@ namespace PirateGame.Gameplay.Buildings
 
         private GameObject preview;
         private SpriteRenderer rope;
+        private ClassicPirateArt tenderArt;
+        private Vector3 cargoSocket;
 
         private Sprite ropeSprite;
 
@@ -185,6 +187,7 @@ namespace PirateGame.Gameplay.Buildings
                 FindObjectsByType<DestructibleTerrain>(
                     FindObjectsSortMode.None);
 
+            if (zeppelin) tenderArt = zeppelin.GetComponent<ClassicPirateArt>();
             if (ship != null) shipTarget = ship.GetComponent<CombatTarget>();
 
             ropeSprite = Sprite.Create(
@@ -218,6 +221,8 @@ namespace PirateGame.Gameplay.Buildings
             var bounds = new Bounds(zeppelin.position, new Vector3(1.1f, .5f, 0));
             foreach (var visual in carriedRenderers)
                 if (visual) bounds.Encapsulate(visual.bounds);
+            if (rope) bounds.Encapsulate(rope.bounds);
+            if (tenderArt) bounds.Encapsulate(tenderArt.CargoPoint);
             if (Captured)
             {
                 bounds.Encapsulate(new Bounds(capturedPosition, new Vector3(.86f, .86f, 0)));
@@ -240,6 +245,7 @@ namespace PirateGame.Gameplay.Buildings
         {
             online = battle;
             zeppelin = pilot;
+            tenderArt = pilot.GetComponent<ClassicPirateArt>();
         }
 
         internal void PresentReplica(bool carrying, int slot, bool shop)
@@ -300,8 +306,10 @@ namespace PirateGame.Gameplay.Buildings
             selectedSlot = 0;
         }
 
+        private bool shipTransit;
+
         private bool CanOperate() =>
-            isActiveAndEnabled && BattleSessionBootstrap.CanControl(gameObject.scene,owner) &&
+            !shipTransit && isActiveAndEnabled && BattleSessionBootstrap.CanControl(gameObject.scene,owner) &&
             ship != null && zeppelin != null && territorySystem != null &&
             goldEconomy != null && buildingsRoot != null;
 
@@ -440,6 +448,8 @@ namespace PirateGame.Gameplay.Buildings
             var teamArt = prefabRoot.GetComponent<TeamBuildingArt>();
             var cannon = prefabRoot.GetComponent<CannonTower>();
             var shield = prefabRoot.GetComponent<ShieldTower>();
+            var socket = prefabRoot.Find("CargoSocket");
+            cargoSocket = socket ? socket.localPosition : Vector3.up * carriedSlot.halfSize.y;
             int lowestSortingOrder = int.MaxValue;
             foreach (var original in visuals)
             {
@@ -484,12 +494,8 @@ namespace PirateGame.Gameplay.Buildings
                 visual.sortingOrder = 14 + (original.sortingOrder - lowestSortingOrder);
             }
 
-            preview.transform.position =
-                zeppelin.position +
-                Vector3.down * carryDistance;
-
-            preview.transform.localScale =
-                Vector3.one * carryScale;
+            preview.transform.position = SuspendedPosition(carryScale);
+            preview.transform.localScale = Vector3.one * carryScale;
 
             GameObject ropeObject =
                 new GameObject("CarryRope");
@@ -503,10 +509,13 @@ namespace PirateGame.Gameplay.Buildings
             rope.sprite = ropeSprite;
             rope.color = new Color32(105, 83, 53, 255);
             rope.sortingOrder = 13;
+            UpdateRope();
         }
 
         private void RefreshNodes()
         {
+            if (shipTransit) return;
+
             nextRefresh =
                 Time.time + refreshInterval;
 
@@ -911,17 +920,11 @@ namespace PirateGame.Gameplay.Buildings
             if (preview == null)
                 return;
 
-            Vector3 compactPosition =
-                zeppelin.position +
-                Vector3.down * carryDistance;
-
-            compactPosition.z = 0f;
-
             Vector3 target = nodeCaptured
                 ? new Vector3(
                     capturedPosition.x,
                     capturedPosition.y, 0f)
-                : compactPosition;
+                : SuspendedPosition(carryScale);
 
             float scale = nodeCaptured
                 ? 1f
@@ -944,20 +947,46 @@ namespace PirateGame.Gameplay.Buildings
             UpdateRope();
         }
 
+        internal void SetShipTransit(bool active)
+        {
+            if (shipTransit == active) return;
+            shipTransit = active;
+            if (active)
+            {
+                nodeCaptured = false;
+                foreach (var marker in markers) marker.Anchor.gameObject.SetActive(false);
+            }
+            if (preview)
+            {
+                if (!active)
+                {
+                    preview.transform.position = SuspendedPosition(carryScale);
+                    preview.transform.localScale = Vector3.one * carryScale;
+                    UpdateRope();
+                }
+                preview.SetActive(!active);
+                rope.gameObject.SetActive(!active);
+            }
+            if (!active && CanOperate()) RefreshNodes();
+        }
+
+        private Vector3 CargoPoint =>
+            tenderArt ? tenderArt.CargoPoint : zeppelin.position + Vector3.down * .12f;
+
+        private Vector3 SuspendedPosition(float scale)
+        {
+            if (!tenderArt) return zeppelin.position + Vector3.down * carryDistance;
+            return CargoPoint + Vector3.down * Mathf.Lerp(.09f,.135f,Mathf.InverseLerp(carryScale,1f,scale)) -
+                cargoSocket * scale;
+        }
+
         private void UpdateRope()
         {
             if (rope == null || preview == null)
                 return;
 
-            Vector2 start =
-                (Vector2)zeppelin.position +
-                Vector2.down * 0.12f;
-
-            Vector2 end =
-                (Vector2)preview.transform.position +
-                Vector2.up *
-                carriedSlot.halfSize.y *
-                preview.transform.localScale.y;
+            Vector2 start = CargoPoint;
+            Vector2 end = preview.transform.TransformPoint(cargoSocket);
 
             Vector2 delta = end - start;
             Vector2 center = (start + end) * 0.5f;

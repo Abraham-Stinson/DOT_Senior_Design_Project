@@ -66,6 +66,8 @@ namespace PirateGame.Gameplay.Terrain
             return;
 #endif
 
+            if (!battleCamera.pixelRect.Contains(mousePosition)) return;
+
             Ray ray = battleCamera.ScreenPointToRay(
                 mousePosition);
 
