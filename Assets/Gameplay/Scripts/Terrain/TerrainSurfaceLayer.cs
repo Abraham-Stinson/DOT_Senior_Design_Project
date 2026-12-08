@@ -41,9 +41,9 @@ namespace PirateGame.Gameplay.Terrain
 
             if (mask == null ||
                 pixelX < 0 ||
-                pixelX >= TerrainMask.Width ||
+                pixelX >= mask.PixelWidth ||
                 firstProbeY < 0 ||
-                firstProbeY > TerrainMask.Height ||
+                firstProbeY > mask.PixelHeight ||
                 probePixels <= 0)
             {
                 return false;
@@ -79,7 +79,7 @@ namespace PirateGame.Gameplay.Terrain
             }
 
             // Find the top of this continuous layer.
-            while (topY < TerrainMask.Height - 1 &&
+            while (topY < mask.PixelHeight - 1 &&
                    mask.IsSolid(pixelX, topY + 1))
             {
                 topY++;

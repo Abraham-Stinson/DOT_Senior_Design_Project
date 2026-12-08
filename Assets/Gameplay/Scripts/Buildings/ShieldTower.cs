@@ -105,6 +105,7 @@ namespace PirateGame.Gameplay.Buildings
 
         public TerritoryOwner Owner => footprint != null ? footprint.Owner : TerritoryOwner.None;
         public Transform DockPoint => dockPoint;
+        internal Transform PreviewPivot => dishVisualPivot ? dishVisualPivot : turretPivot;
         public bool IsOccupied => isOccupied;
         public int CurrentLevel => upgrade != null ? upgrade.CurrentLevel : 1;
         public static int LayersForLevel(int level) => Mathf.Clamp(level, 1, 3) + 1;
@@ -203,11 +204,16 @@ namespace PirateGame.Gameplay.Buildings
             ApplyAim();
         }
 
-        private void ApplyAim()
+        private void ApplyAim() => RefreshWorldAim();
+
+        internal void RefreshWorldAim()
         {
             var rotation = Quaternion.Euler(0f, 0f, aimAngle);
             if (turretPivot) turretPivot.rotation = rotation;
             if (dishVisualPivot) dishVisualPivot.rotation = rotation;
+            var shieldRotation = Quaternion.Euler(0f, 0f, activeAngle);
+            foreach (var layer in layers)
+                if (layer) layer.transform.rotation = shieldRotation;
         }
 
         public bool TryUpgrade(TerritoryOwner playerOwner, GoldEconomy economy)

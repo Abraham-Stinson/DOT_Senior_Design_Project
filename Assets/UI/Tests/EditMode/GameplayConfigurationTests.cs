@@ -5,6 +5,7 @@ using PirateGame.Gameplay.Buildings;
 using PirateGame.Gameplay.Combat;
 using PirateGame.Gameplay.Economy;
 using PirateGame.Gameplay.Territory;
+using PirateGame.Gameplay.Terrain;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -14,6 +15,45 @@ namespace PirateGame.UI.Tests
     public class GameplayConfigurationTests
     {
         const string Prefabs = "Assets/Gameplay/Prefabs/";
+
+        [Test]
+        public void GoldDepositsHaveStableLevel01IdsAndResourceGroundingDefaults()
+        {
+            var scene = EditorSceneManager.OpenPreviewScene("Assets/Gameplay/Scenes/Level_01.unity");
+            try
+            {
+                var deposits = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<GoldDeposit>(true))
+                    .OrderBy(deposit => deposit.transform.position.x).ToArray();
+                CollectionAssert.AreEqual(new[] { 1, 2, 3 }, deposits.Select(deposit => deposit.DepositId).ToArray());
+                foreach (var deposit in deposits)
+                {
+                    var contact = new SerializedObject(deposit.GetComponent<TerrainDepositContact>());
+                    Assert.That(contact.FindProperty("maximumSlope").floatValue, Is.EqualTo(60f));
+                    Assert.That(contact.FindProperty("visualEmbedDepth").floatValue, Is.EqualTo(.03f));
+                    Assert.That(contact.FindProperty("settlingSeconds").floatValue, Is.EqualTo(.20f));
+                    Assert.IsNull(deposit.GetComponent<Rigidbody2D>());
+                    Assert.IsNull(deposit.GetComponent<CombatTarget>());
+                }
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); }
+        }
+
+        [TestCase("CannonTower", 40f)]
+        [TestCase("ShieldTower", 40f)]
+        [TestCase("MiningCamp", 35f)]
+        public void GroundedPrefabAuthorsSlopeLimitsAndArtOnlyEmbedding(string name, float maxSlope)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "Buildings/" + name + ".prefab");
+            var data = new SerializedObject(prefab.GetComponent<BuildingFootprint>());
+            Assert.That(data.FindProperty("maximumSlope").floatValue, Is.EqualTo(maxSlope));
+            Assert.That(data.FindProperty("minimumGroundSupport").floatValue, Is.EqualTo(.65f));
+            Assert.That(data.FindProperty("settlingSeconds").floatValue, Is.EqualTo(.20f));
+            Assert.That(data.FindProperty("visualEmbedDepth").floatValue, Is.InRange(.03f, .06f));
+            var baseArt = (SpriteRenderer)data.FindProperty("groundBaseVisual").objectReferenceValue;
+            Assert.IsNotNull(baseArt);
+            Assert.AreNotSame(prefab.transform, baseArt.transform);
+            Assert.IsNull(prefab.GetComponent<TerrainFootingVisual>());
+        }
 
         [Test]
         public void Level01SerializesBothPlayersPurchaseAndTerritorySettings()

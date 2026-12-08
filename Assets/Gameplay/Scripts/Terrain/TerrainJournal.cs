@@ -5,7 +5,7 @@ namespace PirateGame.Gameplay.Terrain
     {
         internal static bool Valid(DestructibleTerrain field, TerrainCut cut) =>
             cut.Terrain == field.TerrainId && field.Mask.IsInside(cut.X, cut.Y) &&
-            cut.Radius > 0 && cut.Radius <= 2 * TerrainMask.PixelsPerUnit;
+            cut.Radius > 0 && cut.Radius <= 2 * field.Mask.Resolution;
 
         internal static int Commit(DestructibleTerrain field, TerrainCut cut, ref int lastRequest, ref int sequence, out TerrainCommit message)
         {

@@ -146,6 +146,8 @@ namespace PirateGame.Gameplay.Buildings
 
         private bool UsesR1 => levelOnePivot && levelOneMuzzle;
         public Transform Muzzle => UsesR1 ? levelOneMuzzle : muzzle;
+        internal Transform PreviewPivot => UsesR1 ? levelOnePivot : turretPivot;
+        internal float InitialAim(TerritoryOwner team) => team == TerritoryOwner.Red ? 180f - initialAngle : initialAngle;
 
         internal Sprite CarrySprite(SpriteRenderer renderer, TerritoryOwner team)
         {
@@ -229,15 +231,11 @@ namespace PirateGame.Gameplay.Buildings
 
             ResetAimInput();
 
-            float radians =
-                initialAngle * Mathf.Deg2Rad;
+            float radians = InitialAim(Owner) * Mathf.Deg2Rad;
 
             Vector2 direction = new Vector2(
                 Mathf.Cos(radians),
                 Mathf.Sin(radians));
-
-            if (Owner == TerritoryOwner.Red)
-                direction.x *= -1f;
 
             normalizedAim =
                 direction * Mathf.Clamp01(initialPower);
@@ -469,6 +467,11 @@ namespace PirateGame.Gameplay.Buildings
                 Mathf.Rad2Deg,
                 360f);
 
+            RefreshWorldAim();
+        }
+
+        internal void RefreshWorldAim()
+        {
             var rotation = Quaternion.Euler(0f, 0f, aimAngle);
             if (turretPivot) turretPivot.rotation = rotation;
             if (levelOnePivot) levelOnePivot.rotation = rotation;

@@ -5,6 +5,17 @@ namespace PirateGame.Gameplay.Terrain
 {
     public static class TerrainLandingUtility
     {
+        internal const float WorldKillY = -6.5f;
+
+        internal static float Drop(float height, float dt, float gravity, float maxSpeed, float boundary,
+            ref float speed)
+        {
+            speed = Mathf.Min(maxSpeed, speed + gravity * dt);
+            return Mathf.Max(boundary, height - speed * dt);
+        }
+
+        internal static float EaseOut(float t) => t * (2f - t);
+
         public readonly struct FloorHit
         {
             public DestructibleTerrain Terrain { get; }
@@ -38,6 +49,34 @@ namespace PirateGame.Gameplay.Terrain
         {
             hit = default;
 
+            if (!TryGetSearchWindow(terrain, left, right, fromY, toY,
+                    out int firstX, out int lastX, out int firstY, out int lastY))
+                return false;
+
+            float originY = terrain.transform.position.y;
+            float ppu = terrain.Mask.Resolution;
+
+            for (int y = firstY; y >= lastY; y--)
+            {
+                for (int x = firstX; x <= lastX; x++)
+                {
+                    if (!terrain.Mask.IsSolid(x, y))
+                        continue;
+
+                    float surfaceY = originY + (y + 1) / ppu;
+                    hit = new FloorHit(terrain, y, firstX, lastX, surfaceY);
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        internal static bool TryGetSearchWindow(
+            DestructibleTerrain terrain, float left, float right, float fromY, float toY,
+            out int firstX, out int lastX, out int firstY, out int lastY)
+        {
+            firstX = lastX = firstY = lastY = 0;
             if (terrain == null ||
                 terrain.Mask == null ||
                 toY > fromY ||
@@ -48,55 +87,31 @@ namespace PirateGame.Gameplay.Terrain
 
             Vector3 origin = terrain.transform.position;
 
-            float ppu = TerrainMask.PixelsPerUnit;
+            float ppu = terrain.Mask.Resolution;
 
             const float epsilon = 0.001f;
 
-            int firstX = Mathf.Max(
+            firstX = Mathf.Max(
                 0,
                 Mathf.FloorToInt(
                     (left - origin.x) * ppu + epsilon));
 
-            int lastX = Mathf.Min(
-                TerrainMask.Width - 1,
+            lastX = Mathf.Min(
+                terrain.Mask.PixelWidth - 1,
                 Mathf.CeilToInt(
                     (right - origin.x) * ppu - epsilon) - 1);
 
-            int firstY = Mathf.Min(
-                TerrainMask.Height - 1,
+            firstY = Mathf.Min(
+                terrain.Mask.PixelHeight - 1,
                 Mathf.FloorToInt(
                     (fromY - origin.y) * ppu - epsilon));
 
-            int lastY = Mathf.Max(
+            lastY = Mathf.Max(
                 0,
                 Mathf.CeilToInt(
                     (toY - origin.y) * ppu - 1f - epsilon));
 
-            if (firstX > lastX || firstY < lastY)
-                return false;
-
-            for (int y = firstY; y >= lastY; y--)
-            {
-                for (int x = firstX; x <= lastX; x++)
-                {
-                    if (!terrain.Mask.IsSolid(x, y))
-                        continue;
-
-                    float surfaceY =
-                        origin.y + (y + 1) / ppu;
-
-                    hit = new FloorHit(
-                        terrain,
-                        y,
-                        firstX,
-                        lastX,
-                        surfaceY);
-
-                    return true;
-                }
-            }
-
-            return false;
+            return firstX <= lastX && firstY >= lastY;
         }
     }
 }

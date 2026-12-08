@@ -17,6 +17,7 @@ namespace PirateGame.Gameplay.Buildings
         Transform interactionPoint;
         SpriteRenderer[] visuals;
         Color[] originalColors;
+        Vector3[] artPositions, artScales;
         float duration, elapsed, targetRadius, refundRatio;
         int grantedHealth, spent;
         public float Progress => Mathf.Clamp01(elapsed / duration);
@@ -46,7 +47,18 @@ namespace PirateGame.Gameplay.Buildings
             if (source) source.Configure(footprint.Owner, 0);
             visuals = GetComponentsInChildren<SpriteRenderer>(true);
             originalColors = new Color[visuals.Length];
-            for (int i = 0; i < visuals.Length; i++) originalColors[i] = visuals[i].color;
+            if (slot.placementMode != BuildingPlacementController.PlacementMode.Floating)
+            {
+                artPositions = new Vector3[visuals.Length];
+                artScales = new Vector3[visuals.Length];
+            }
+            for (int i = 0; i < visuals.Length; i++)
+            {
+                originalColors[i] = visuals[i].color;
+                if (artPositions == null) continue;
+                artPositions[i] = visuals[i].transform.localPosition;
+                artScales[i] = visuals[i].transform.localScale;
+            }
             Fade(0);
             if (upgrade) upgrade.LevelChanged += OnUpgrade;
         }
@@ -85,12 +97,19 @@ namespace PirateGame.Gameplay.Buildings
 
         void Fade(float progress)
         {
+            float scale = Mathf.SmoothStep(.65f, 1f, progress);
+            Vector2 anchor = footprint.GroundAnchor;
             for (int i = 0; i < visuals.Length; i++)
             {
                 if (!visuals[i]) continue;
                 Color color = originalColors[i];
                 color.a *= Mathf.SmoothStep(.3f, 1f, progress);
                 visuals[i].color = color;
+                var part = visuals[i].transform;
+                if (artPositions == null || part == transform || !visuals[i].enabled) continue;
+                Vector3 pivot = part.parent.InverseTransformPoint(new Vector3(anchor.x, anchor.y, transform.position.z));
+                part.localPosition = Vector3.Lerp(pivot, artPositions[i], scale);
+                part.localScale = artScales[i] * scale;
             }
         }
 

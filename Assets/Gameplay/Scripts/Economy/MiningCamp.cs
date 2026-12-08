@@ -40,6 +40,8 @@ namespace PirateGame.Gameplay.Economy
         private BuildingFootprint footprint;
         private GoldEconomy economy;
         private DestructibleTerrain[] terrains;
+        private BuildingSupport support;
+        internal GoldDeposit Deposit => deposit;
 
         private void OnEnable()
         {
@@ -47,6 +49,7 @@ namespace PirateGame.Gameplay.Economy
                 return;
 
             footprint = GetComponent<BuildingFootprint>();
+            support = GetComponent<BuildingSupport>();
 
             owner = footprint.Owner;
 
@@ -66,7 +69,7 @@ namespace PirateGame.Gameplay.Economy
                 FindObjectsByType<DestructibleTerrain>(
                     FindObjectsSortMode.None);
 
-            FindDeposit();
+            if (!deposit && !BattleSessionBootstrap.IsReplica(gameObject.scene)) FindDeposit();
             Active.Add(this);
         }
 
@@ -77,10 +80,7 @@ namespace PirateGame.Gameplay.Economy
             float bestDistance =
                 float.PositiveInfinity;
 
-            Vector2 footPosition = new Vector2(
-                transform.position.x,
-                transform.position.y -
-                    footprint.HalfSize.y);
+            Vector2 footPosition = footprint.GroundAnchor;
 
             foreach (var source in
                      GoldDeposit.ActiveDeposits)
@@ -111,15 +111,14 @@ namespace PirateGame.Gameplay.Economy
                 bestDistance = distance;
             }
 
-            if (candidate != null &&
-                candidate.TryClaim(this))
-            {
-                deposit = candidate;
+            if (candidate) BindDeposit(candidate, false);
+        }
 
-                Debug.Log(
-                    $"[Mining Camp] {owner} claimed " +
-                    $"{deposit.name}");
-            }
+        internal bool BindDeposit(GoldDeposit source, bool replica)
+        {
+            if (!source || (!replica && !source.TryClaim(this))) return false;
+            deposit = source;
+            return true;
         }
 
         private void Update()
@@ -157,6 +156,9 @@ namespace PirateGame.Gameplay.Economy
         {
             if (footprint == null || terrains == null)
                 return false;
+
+            if (support && support.UsesGroundPose)
+                return support.Phase == BuildingPhase.Grounded && deposit.IsClaimedBy(this);
 
             float x = transform.position.x;
 
@@ -203,7 +205,7 @@ namespace PirateGame.Gameplay.Economy
         private void OnDisable()
         {
             Active.Remove(this);
-            if (deposit != null)
+            if (deposit != null && !BattleSessionBootstrap.IsReplica(gameObject.scene))
                 deposit.Release(this);
 
             deposit = null;

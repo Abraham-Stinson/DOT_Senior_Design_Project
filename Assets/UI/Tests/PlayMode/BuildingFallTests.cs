@@ -1,7 +1,9 @@
 #if UNITY_EDITOR
 using System.Collections;
 using NUnit.Framework;
+using PirateGame.Gameplay.Buildings;
 using PirateGame.Gameplay.Terrain;
+using PirateGame.Gameplay.Territory;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -44,6 +46,21 @@ namespace PirateGame.UI.Tests
             origin = go.transform.position;
             rotation = go.transform.rotation;
             Assert.AreEqual(BuildingPhase.Grounded,support.Phase);
+        }
+        void PlaceAligned(params DestructibleTerrain[] others)
+        {
+            var go = new GameObject("Aligned falling building");
+            go.transform.SetParent(root.transform);
+            var footprint = go.AddComponent<BuildingFootprint>();
+            footprint.Configure(TerritoryOwner.Blue, new Vector2(.3f, .3f));
+            Assert.IsTrue(BuildingGroundPose.TrySolve(source, 0f, 4f, 2f, footprint.HalfSize, footprint, out var pose));
+            go.transform.SetPositionAndRotation(pose.Position, pose.Rotation);
+            actor = go.AddComponent<BuildingActor>();
+            actor.Initialize(1, source, others, 9.81f, -6.5f, null, pose);
+            support = go.GetComponent<BuildingSupport>();
+            Assert.IsTrue(support.Initialized);
+            origin = go.transform.position;
+            rotation = go.transform.rotation;
         }
         [TearDown] public void Cleanup() => Object.DestroyImmediate(root);
         void Finish(BuildingPhase expected)
@@ -91,21 +108,34 @@ namespace PirateGame.UI.Tests
             Assert.IsNull(actor.Destruction);
             Assert.Less(actor.transform.position.y,origin.y);
         }
-        [Test] public void SeparatedComponentRejected()
+        [TestCase(false)] [TestCase(true)]
+        public void SeparatedComponentRejected(bool aligned)
         {
-            Place();
+            if (aligned) PlaceAligned();
+            else Place();
             for(int x=0;x<800;x+=32) source.ApplyDestruction(x,165,32);
             Assert.AreEqual(2,source.Topology.ComponentCount);
             source.ApplyDestruction(400,220,64);
             Finish(BuildingPhase.Destroyed);
             Assert.AreEqual(DestructionReason.DifferentTerrainComponent,actor.Destruction.Value.Reason);
         }
-        [Test] public void DifferentIslandRejected()
+        [TestCase(false)] [TestCase(true)]
+        public void DifferentIslandRejected(bool aligned)
         {
-            Place(Field(-.2f));
+            if (aligned) PlaceAligned(Field(-.2f));
+            else Place(Field(-.2f));
             source.ApplyDestruction(400,236,65);
             Finish(BuildingPhase.Destroyed);
             Assert.AreEqual(DestructionReason.DifferentTerrain,actor.Destruction.Value.Reason);
+        }
+
+        [Test]
+        public void AlignedBuildingTerminatesAtTheExistingWorldBoundary()
+        {
+            PlaceAligned();
+            source.ApplyDestruction(400,120,140);
+            Finish(BuildingPhase.Destroyed);
+            Assert.AreEqual(DestructionReason.WorldKillBoundary, actor.Destruction.Value.Reason);
         }
         [UnityTest] public IEnumerator KillBoundaryIsTerminalAndClearsPresentation()
         {
@@ -136,6 +166,17 @@ namespace PirateGame.UI.Tests
             view.PresentReplica(3);
             Assert.AreEqual(snapshot.Position,root.transform.position);
             Assert.Less(Quaternion.Angle(snapshot.Rotation,root.transform.rotation),.001f);
+            var previous = root.transform.rotation;
+            snapshot.Serial++;
+            snapshot.Phase = BuildingPhase.Settling;
+            snapshot.Rotation = Quaternion.Euler(0, 0, -23f);
+            snapshot.TerrainSequence = 4;
+            view.Receive(snapshot,FishNet.Transporting.Channel.Reliable);
+            view.PresentReplica(3);
+            Assert.That(Quaternion.Angle(previous,root.transform.rotation), Is.LessThan(.001f));
+            view.PresentReplica(4);
+            Assert.AreEqual(BuildingPhase.Settling,view.Phase);
+            Assert.That(Quaternion.Angle(snapshot.Rotation,root.transform.rotation), Is.LessThan(.001f));
             snapshot.Serial++; snapshot.Phase=BuildingPhase.Destroyed; snapshot.Reason=DestructionReason.WorldKillBoundary;
             snapshot.TerrainSequence = 5;
             int delivered=0;

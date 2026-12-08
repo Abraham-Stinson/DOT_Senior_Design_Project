@@ -36,13 +36,13 @@ namespace PirateGame.Gameplay.Terrain
             currentRow.Clear();
             shapes.Clear();
 
-            for (int y = 0; y < TerrainMask.Height; y++)
+            for (int y = 0; y < mask.PixelHeight; y++)
             {
                 currentRow.Clear();
 
                 int x = 0;
 
-                while (x < TerrainMask.Width)
+                while (x < mask.PixelWidth)
                 {
                     if (!mask.IsSolid(x, y))
                     {
@@ -52,7 +52,7 @@ namespace PirateGame.Gameplay.Terrain
 
                     int startX = x;
 
-                    while (x < TerrainMask.Width &&
+                    while (x < mask.PixelWidth &&
                            mask.IsSolid(x, y))
                     {
                         x++;
@@ -88,7 +88,7 @@ namespace PirateGame.Gameplay.Terrain
                 currentRow = temporary;
             }
 
-            float pixelSize = 1f / TerrainMask.PixelsPerUnit;
+            float pixelSize = 1f / mask.Resolution;
 
             foreach (RectInt rect in rectangles)
             {

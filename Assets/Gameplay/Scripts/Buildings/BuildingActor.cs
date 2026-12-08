@@ -7,7 +7,7 @@ using PirateGame.Gameplay.Buildings;
 
 namespace PirateGame.Gameplay.Terrain
 {
-    public enum BuildingPhase : byte { Grounded, Falling, Destroyed }
+    public enum BuildingPhase : byte { Grounded, Falling, Destroyed, Settling }
 
     public struct BuildingSnapshot : IBroadcast
     {
@@ -74,6 +74,7 @@ namespace PirateGame.Gameplay.Terrain
         int guestId, serial, sentTerrain;
         BuildingPhase sentPhase;
         Vector3 sentPosition;
+        Quaternion sentRotation;
         float nextSample;
         bool online, server, floatingLocal;
         readonly BuildingReplica replica = new();
@@ -94,6 +95,10 @@ namespace PirateGame.Gameplay.Terrain
 
         public bool InitializeLocalPlacement(DestructibleTerrain source,
             DestructibleTerrain[] others, float gravity = 9.81f, float killY = -6.5f)
+            => InitializeGroundPlacement(source, others, null, gravity, killY);
+
+        internal bool InitializeGroundPlacement(DestructibleTerrain source, DestructibleTerrain[] others,
+            BuildingGroundPose? pose, float gravity = 9.81f, float killY = -6.5f)
         {
             if (!BattleSessionBootstrap.CanSimulateGameplay(gameObject.scene) ||
                 registered || Destruction.HasValue || simulation ||
@@ -106,18 +111,19 @@ namespace PirateGame.Gameplay.Terrain
                    retired.Contains((scene, nextLocalId)))
                 nextLocalId++;
 
-            Initialize(nextLocalId++, source, others, gravity, killY, null);
+            Initialize(nextLocalId++, source, others, gravity, killY, null, pose);
             return registered && simulation != null && simulation.Initialized;
         }
 
-        internal bool InitializeOnlinePlacement(int id, DestructibleTerrain source, DestructibleTerrain[] others, BattleLaunchService launch)
+        internal bool InitializeOnlinePlacement(int id, DestructibleTerrain source,
+            DestructibleTerrain[] others, BattleLaunchService launch, BuildingGroundPose? pose)
         {
-            Initialize(id,source,others,9.81f,-6.5f,launch);
+            Initialize(id,source,others,9.81f,-6.5f,launch,pose);
             return registered && (!server || floatingLocal || simulation && simulation.Initialized);
         }
 
         internal void Initialize(int id, DestructibleTerrain source, DestructibleTerrain[] others,
-            float gravity, float killY, BattleLaunchService session)
+            float gravity, float killY, BattleLaunchService session, BuildingGroundPose? pose = null)
         {
             sourceField = source;
             battle = session;
@@ -142,7 +148,7 @@ namespace PirateGame.Gameplay.Terrain
             if (!online) match = $"scene-{key.scene}";
             if (!source && online) { floatingLocal = true; return; }
             simulation = gameObject.AddComponent<BuildingSupport>();
-            simulation.Initialize(source, others, gravity, killY);
+            simulation.Initialize(source, others, gravity, killY, pose);
         }
 
         internal void InitializeReplica(int id, string matchId)
@@ -187,7 +193,7 @@ namespace PirateGame.Gameplay.Terrain
             var pos = pose.Position;
             if (Phase == BuildingPhase.Falling)
                 pos.y = Mathf.Lerp(transform.position.y, pos.y, 1f - Mathf.Exp(-24f * Time.deltaTime));
-            transform.SetPositionAndRotation(pos, pose.Rotation);
+            BuildingGroundPose.Apply(transform, pos, pose.Rotation);
             GetComponent<SpriteRenderer>().enabled = true;
         }
 
@@ -236,20 +242,24 @@ namespace PirateGame.Gameplay.Terrain
         void Publish()
         {
             var pos = transform.position;
+            var rotation = transform.rotation;
             int revision = terrain.AppliedSequence;
             if (serial > 0 && Phase == sentPhase && revision == sentTerrain &&
-                (pos.Equals(sentPosition) || Time.unscaledTime < nextSample)) return;
+                (pos.Equals(sentPosition) && rotation.Equals(sentRotation) || Time.unscaledTime < nextSample)) return;
             if (!manager.ServerManager.Clients.TryGetValue(guestId, out var guest) ||
                 !guest.IsAuthenticated || !guest.IsActive || !guest.Scenes.Contains(gameObject.scene)) return;
             var snapshot = new BuildingSnapshot {
                 Match = match, Building = BuildingId, Serial = ++serial, TerrainSequence = revision,
-                Position = pos, Rotation = transform.rotation, Phase = Phase
+                Position = pos, Rotation = rotation, Phase = Phase,
+                SourceTerrain = sourceField ? sourceField.TerrainId : 0,
+                SourceRevision = sourceField ? sourceField.Topology.Revision : 0
             };
             TraceTransition(snapshot);
             manager.ServerManager.Broadcast(guest, snapshot, true, Channel.Reliable);
             nextSample = Time.unscaledTime + .05f;
             sentPhase = Phase;
             sentPosition = pos;
+            sentRotation = rotation;
             sentTerrain = revision;
         }
 

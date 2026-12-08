@@ -167,6 +167,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 6938226589336034971, guid: d0164c891b418a14788dc256e158b60c, type: 3}
+      propertyPath: depositId
+      value: 3
+      objectReference: {fileID: 0}
     - target: {fileID: 4109190897750140864, guid: d0164c891b418a14788dc256e158b60c, type: 3}
       propertyPath: m_Name
       value: GoldDeposits_03
@@ -1119,6 +1123,8 @@ GameObject:
   - component: {fileID: 550157461}
   - component: {fileID: 550157460}
   - component: {fileID: 550157459}
+  - component: {fileID: 550157490}
+  - component: {fileID: 550157491}
   m_Layer: 6
   m_Name: DestructibleIsland
   m_TagString: Untagged
@@ -1153,6 +1159,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a488fd2e9064b4940b746d478c4e2e7c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.Terrain.DestructibleTerrain
+  surfaceAppearance: {fileID: 550157490}
+  artwork: {fileID: 11400000, guid: f4fc37cb37504e0cb408dfd15c67c70f, type: 2}
+  roundLevel01Corners: 1
   groundColor:
     serializedVersion: 2
     rgba: 4283924650
@@ -1162,6 +1171,45 @@ MonoBehaviour:
   grassThickness: 6
   terrainId: 1
   minimumComponentPixels: 16
+--- !u!114 &550157490
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 550157454}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d0bc8ddb6a9d41138329cdc69281ae8e, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  surfaceShader: {fileID: 4800000, guid: 3f176e62910e4e57ade20c330e2f6aa1, type: 3}
+  contactShader: {fileID: 4800000, guid: 82b0a96363c0446b887a18e13e68d6b2, type: 3}
+--- !u!114 &550157491
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 550157454}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2eb86a703cd445d58bd2f92075d5eba6, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  vines:
+  - start: {x: 2.38, y: 2.16}
+    end: {x: 3.28, y: 2.49}
+    sag: 0.49
+    bend: -0.067
+  - start: {x: 8.35, y: 3.21}
+    end: {x: 9.55, y: 2.24}
+    sag: 0.58
+    bend: 0.092
+  - start: {x: 7.20, y: 3.56}
+    end: {x: 7.62, y: 3.48}
+    sag: 0.25
+    bend: 0.036
 --- !u!212 &550157457
 SpriteRenderer:
   serializedVersion: 2
@@ -2202,6 +2250,10 @@ PrefabInstance:
     - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6938226589336034971, guid: d0164c891b418a14788dc256e158b60c, type: 3}
+      propertyPath: depositId
+      value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 4109190897750140864, guid: d0164c891b418a14788dc256e158b60c, type: 3}
       propertyPath: m_Name
@@ -3361,6 +3413,10 @@ PrefabInstance:
     - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6938226589336034971, guid: d0164c891b418a14788dc256e158b60c, type: 3}
+      propertyPath: depositId
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4109190897750140864, guid: d0164c891b418a14788dc256e158b60c, type: 3}
       propertyPath: m_Name

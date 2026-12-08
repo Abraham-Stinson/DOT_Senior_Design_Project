@@ -83,3 +83,39 @@ Host/guest ayrı adımlarını, log gereksinimlerini, build kimliğini ve Shield
 | M33-01 | Yeni maçta host ve konuk kendi gemisinin kıçında kilitli başlar. İki uçta filika soketleri ve kapalı mandallar aynı görünür. Yerel mağaza kendiliğinden açılmaz. | Bekliyor |
 | M33-02 | Her iki oyuncu ayrı ayrı kalkar, sağa/sola döner, dikey uçar, yeniden yanaşır ve satın almadan ayrılır. Konuk ve host aynı yön, kanca ve mandal durumlarını görür. Mağaza yalnızca ilgili oyuncuda açılır. | Bekliyor |
 | M33-03 | Dört yük satın alınır ve düğüme bırakılır. Rakip ekranda taşıma görünür, özel düğümler görünmez. Geminin yıkımı ve yeni maçtan sonra eski yanaşma durumu kalmaz. | Bekliyor |
+
+## M3.4 · Terrain görseli ve destek
+
+7 Aralık 2026 · İki bilgisayarlı Steam kabulü **bekliyor**. Her iki uçta aynı M3.4 kaynak sürümü kullanılmalı. Level_01’in yuvarlatılmış maskesi yeni başlangıç checksum’ı taşır.
+
+| Kayıt | Kabul işlemi ve beklenen sonuç | Durum |
+|---|---|---|
+| M34-01 | Host ve konuk ayrı ayrı tek krater, üst üste kesikler ve terrain ayrılması oluştursun. İki ekranda aynı boşluk, kalan parçalarda aynı hasar bandı ve yeni kesitte çimen bulunmaması doğrulansın. | Bekliyor |
+| M34-02 | Eğimde bina kurun, desteğini kesin ve bağlantılı zemine tekrar düşürün. İki uçta görsel taban düşerken kaybolmalı. Ayrık parça üzerine inişte mevcut yıkım kuralı görünmeli. Yeni maçta kesit izi ve eski parçalar kalmamalı. | Bekliyor |
+
+## M3.4-B · Bina oturma pozu
+
+İki bilgisayarlı Steam kabulü **bekliyor**. Poz ve terrain sırası içeren bina oluşturma mesajı için iki uçta aynı **protokol 5** sürümünü kullanın.
+
+| Kayıt | Kabul işlemi ve beklenen sonuç | Durum |
+|---|---|---|
+| M34B-01 | Host ve konuk düz ve eğimli yüzeye yapı kurar. Önizleme ile son konum ve açı eşleşir. Rakipte bina, ilgili terrain kesimi uygulandıktan sonra aynı pozda görünür. Eğimli Cannon ve Shield ile namlu, mermi ve yay hizası kontrol edilir. | Bekliyor |
+| M34B-02 | Eğimli binaya kısmi ve tam destek kaybı yaşatın. Kontrol edilen düşüşü, bağlı terrain’e oturmayı ve oturma ortasında yeni kesikten sonraki yeni pozu iki uçta karşılaştırın. Ayrık parçaya düşüşte tek yıkım, yeni maçta temiz poz ve terrain durumu görülür. | Bekliyor |
+
+## M3.4-C · Dinamik Gold Deposit
+
+İki bilgisayarlı Steam kabulü **bekliyor**. Her iki bilgisayarda aynı **protokol 6** sürümünü kullanın.
+
+| Kayıt | Kabul işlemi ve beklenen sonuç | Durum |
+|---|---|---|
+| M34C-01 | Host ve konuk ayrı ayrı cevher desteğini kessin. Düşüş ve kayma sırasında eski düğüm ile parıltı kaybolur. İki uçta yeni poz aynı terrain sırasından sonra görünür ve hâkimiyete göre yerleştirme açılır. | Bekliyor |
+| M34C-02 | Yer değiştiren cevheri sahiplenin, kampı düşürün ve ardından satın veya yıkın. Kaynak kampın son bağlantısından bir kez açılır. Yeni maçta üç başlangıç kimliği, pozları ve kullanılabilirlik sıfırlanır. | Bekliyor |
+
+## M3.4-D · Artwork terrain
+
+İki bilgisayarlı Steam kabulü **protokol 6** ile bekliyor. İki uçta aynı Level_01 artwork tanımı ve Collision Mask kullanılmalı.
+
+| Kayıt | Kabul işlemi ve beklenen sonuç | Durum |
+|---|---|---|
+| M34D-01 | Host ve konuk sırayla aynı terrain’e iki örtüşen kesik uygulasın. Her iki uçta collider, gövde ve kesik içindeki bitki pikselleri aynı konumda güncellenir. E1 sıra ve checksum eşleşir. | Bekliyor |
+| M34D-02 | Kesikle destek kaybı oluşturun. İki uç aynı bina ve cevher sonucunu görür. Yeni maç başlangıcında orijinal fiziksel ve görsel maskeler geri gelir. | Bekliyor |

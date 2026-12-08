@@ -42,15 +42,22 @@ namespace PirateGame.Gameplay.Buildings
             public Vector2 Position;
             public Vector2 VisualAnchor;
             public bool Contested;
+            public BuildingGroundPose? GroundPose;
+            public GoldDeposit Deposit;
+            public Vector2 DepositPosition;
 
             public PlacementNode(
                 Vector2 position,
                 Vector2 visualAnchor,
-                bool contested)
+                bool contested,
+                BuildingGroundPose? groundPose, GoldDeposit deposit)
             {
                 Position = position;
                 VisualAnchor = visualAnchor;
                 Contested = contested;
+                GroundPose = groundPose;
+                Deposit = deposit;
+                DepositPosition = deposit ? deposit.Position : default;
             }
         }
 
@@ -143,6 +150,8 @@ namespace PirateGame.Gameplay.Buildings
         [SerializeField] private bool isCarrying;
         [SerializeField] private bool nodeCaptured;
         [SerializeField] private Vector2 capturedPosition;
+        private BuildingGroundPose? capturedGroundPose;
+        private GoldDeposit capturedDeposit;
 
         private BuildingSlot carriedSlot;
         private int paidCost;
@@ -151,6 +160,12 @@ namespace PirateGame.Gameplay.Buildings
         private SpriteRenderer rope;
         private ClassicPirateArt tenderArt;
         private Vector3 cargoSocket;
+        private Transform previewAimPivot;
+        private Quaternion previewRestAim, previewWorldAim;
+        private SpriteRenderer previewBase;
+        private BuildingFootprint previewFootprint;
+        private Vector3 previewBasePosition, previewBaseScale;
+        private bool previewGrounded;
 
         private Sprite ropeSprite;
 
@@ -160,6 +175,8 @@ namespace PirateGame.Gameplay.Buildings
             public SpriteRenderer Visual;
             public float BaseScale;
             public bool Valid;
+            public GoldDeposit Deposit;
+            public Vector2 DepositPosition;
         }
 
         private readonly List<NodeMarker>
@@ -448,6 +465,17 @@ namespace PirateGame.Gameplay.Buildings
             var teamArt = prefabRoot.GetComponent<TeamBuildingArt>();
             var cannon = prefabRoot.GetComponent<CannonTower>();
             var shield = prefabRoot.GetComponent<ShieldTower>();
+            var aiming = cannon ? cannon.PreviewPivot : shield ? shield.PreviewPivot : null;
+            if (aiming)
+            {
+                previewAimPivot = new GameObject("Preview tower pivot").transform;
+                previewAimPivot.SetParent(preview.transform, false);
+                previewAimPivot.localPosition = prefabRoot.InverseTransformPoint(aiming.position);
+                previewAimPivot.localRotation = previewRestAim = Quaternion.Inverse(prefabRoot.rotation) * aiming.rotation;
+                previewWorldAim = Quaternion.Euler(0f, 0f, cannon ? cannon.InitialAim(owner) :
+                    owner == TerritoryOwner.Red ? 180f : 0f);
+            }
+            previewFootprint = prefabRoot.GetComponent<BuildingFootprint>();
             var socket = prefabRoot.Find("CargoSocket");
             cargoSocket = socket ? socket.localPosition : Vector3.up * carriedSlot.halfSize.y;
             int lowestSortingOrder = int.MaxValue;
@@ -465,16 +493,11 @@ namespace PirateGame.Gameplay.Buildings
                 GameObject child =
                     new GameObject("Visual");
 
-                child.transform.SetParent(
-                    preview.transform, false);
-
-                child.transform.localPosition =
-                    prefabRoot.InverseTransformPoint(
-                        original.transform.position);
-
-                child.transform.localRotation =
-                    Quaternion.Inverse(prefabRoot.rotation) *
-                    original.transform.rotation;
+                bool aimed = aiming && original.transform.IsChildOf(aiming);
+                Transform sourceParent = aimed ? aiming : prefabRoot;
+                child.transform.SetParent(aimed ? previewAimPivot : preview.transform, false);
+                child.transform.localPosition = sourceParent.InverseTransformPoint(original.transform.position);
+                child.transform.localRotation = Quaternion.Inverse(sourceParent.rotation) * original.transform.rotation;
 
                 child.transform.localScale =
                     original.transform.lossyScale;
@@ -492,6 +515,12 @@ namespace PirateGame.Gameplay.Buildings
                 visual.flipY = original.flipY;
                 visual.sortingLayerID = original.sortingLayerID;
                 visual.sortingOrder = 14 + (original.sortingOrder - lowestSortingOrder);
+                if (previewFootprint && original == previewFootprint.GroundBaseVisual)
+                {
+                    previewBase = visual;
+                    previewBaseScale = child.transform.localScale;
+                    previewBasePosition = child.transform.localPosition;
+                }
             }
 
             preview.transform.position = SuspendedPosition(carryScale);
@@ -610,13 +639,12 @@ namespace PirateGame.Gameplay.Buildings
             int maxX = Mathf.FloorToInt(
                 (maximum.x - originX) / spacing);
 
-            float ppu = TerrainMask.PixelsPerUnit;
-
             foreach (var terrain in terrains)
             {
                 if (!ValidTerrain(terrain))
                     continue;
 
+                float ppu = terrain.Mask.Resolution;
                 Vector3 origin = terrain.transform.position;
 
                 for (int i = minX; i <= maxX; i++)
@@ -630,7 +658,7 @@ namespace PirateGame.Gameplay.Buildings
                             origin.x) * ppu + Epsilon));
 
                     int lastX = Mathf.Min(
-                        TerrainMask.Width - 1,
+                        terrain.Mask.PixelWidth - 1,
                         Mathf.CeilToInt(
                             (x + slot.halfSize.x -
                             origin.x) * ppu - Epsilon) - 1);
@@ -640,7 +668,7 @@ namespace PirateGame.Gameplay.Buildings
 
                     bool aboveSolid = false;
 
-                    for (int row = TerrainMask.Height - 1;
+                    for (int row = terrain.Mask.PixelHeight - 1;
                          row >= 0;
                          row--)
                     {
@@ -662,11 +690,7 @@ namespace PirateGame.Gameplay.Buildings
                             float surfaceY =
                                 origin.y + (row + 1) / ppu;
 
-                            Vector2 point = new Vector2(
-                                x,
-                                surfaceY + slot.halfSize.y);
-
-                            TryAddNode(slot, point);
+                            AddGroundNode(slot, terrain, x, surfaceY);
                         }
 
                         aboveSolid = solid;
@@ -681,7 +705,7 @@ namespace PirateGame.Gameplay.Buildings
             foreach (var deposit in
                      GoldDeposit.ActiveDeposits)
             {
-                if (deposit == null ||
+                if (deposit == null || !deposit.IsAvailable ||
                     deposit.gameObject.scene !=
                         gameObject.scene)
                 {
@@ -691,47 +715,53 @@ namespace PirateGame.Gameplay.Buildings
                 Vector2 p = deposit.Position;
                 if (matchSlots != null && !territorySystem.CanBuildInTerritory(owner, p)) continue;
 
-                bool found = false;
-                float bestY = float.NegativeInfinity;
-
+                SurfaceResult best = default;
+                var query = new SurfaceQuery(p + Vector2.up * .15f, 0f, .65f);
                 foreach (var terrain in terrains)
                 {
-                    if (!ValidTerrain(terrain))
-                        continue;
-
-                    if (!TerrainLandingUtility.TryFindFloor(
-                        terrain,
-                        p.x - slot.halfSize.x,
-                        p.x + slot.halfSize.x,
-                        p.y + 0.15f,
-                        p.y - 0.5f,
-                        out var hit))
-                    {
-                        continue;
-                    }
-
-                    if (!found || hit.WorldY > bestY)
-                    {
-                        found = true;
-                        bestY = hit.WorldY;
-                    }
+                    if (!ValidTerrain(terrain)) continue;
+                    var surface = DynamicSurfaceSolver.FindBelow(terrain, query);
+                    if (surface.Found && (!best.Found || surface.Contact.y > best.Contact.y ||
+                        (surface.Contact.y == best.Contact.y && surface.TerrainId < best.TerrainId)))
+                        best = surface;
                 }
 
-                if (found)
-                {
-                    TryAddNode(
-                        slot,
-                        new Vector2(
-                            p.x,
-                            bestY + slot.halfSize.y), p);
-                }
+                if (best.Found) AddGroundNode(slot, best.Terrain, p.x, best.Contact.y, best, deposit);
+                else TryAddNode(slot, p + Vector2.up * slot.halfSize.y, p, invalidGround: true, resource: deposit);
             }
+        }
+
+        private void AddGroundNode(BuildingSlot slot, DestructibleTerrain terrain, float x, float surfaceY,
+            SurfaceResult deposit = default, GoldDeposit resource = null)
+        {
+            var visual = new Vector2(x, surfaceY);
+            var position = visual + Vector2.up * slot.halfSize.y;
+            var settings = slot.prefab.GetComponent<BuildingFootprint>();
+            float top = surfaceY + (deposit.Found ? slot.halfSize.x + .002f : .002f);
+            if (settings && BuildingGroundPose.TrySolve(terrain, x, top, surfaceY - 1f,
+                    slot.halfSize, settings, out var pose) &&
+                (!deposit.Found || pose.Surface.ComponentId == deposit.ComponentId) &&
+                FitsOtherTerrain(pose, slot.halfSize, settings.GroundContactTolerance))
+                TryAddNode(slot, pose.Position, pose.Anchor, pose, resource: resource);
+            else
+                TryAddNode(slot, position, visual, invalidGround: true, resource: resource);
+        }
+
+        private bool FitsOtherTerrain(BuildingGroundPose pose, Vector2 halfSize, float tolerance)
+        {
+            foreach (var terrain in terrains)
+                if (ValidTerrain(terrain) && terrain != pose.Surface.Terrain &&
+                    !pose.HasClearance(terrain, halfSize, tolerance))
+                    return false;
+            return true;
         }
 
         private void TryAddNode(
             BuildingSlot slot,
             Vector2 point,
-            Vector2? visualAnchor = null)
+            Vector2? visualAnchor = null,
+            BuildingGroundPose? pose = null,
+            bool invalidGround = false, GoldDeposit resource = null)
         {
             if (point.x < minimum.x ||
                 point.x > maximum.x ||
@@ -757,7 +787,7 @@ namespace PirateGame.Gameplay.Buildings
                 return;
             }
 
-            if (OverlapsTerrain(point, slot.halfSize))
+            if (slot.placementMode == PlacementMode.Floating && OverlapsTerrain(point, slot.halfSize))
                 return;
 
             foreach (var building in
@@ -770,8 +800,7 @@ namespace PirateGame.Gameplay.Buildings
                     continue;
                 }
 
-                if (building.Overlaps(
-                    point, slot.halfSize))
+                if (building.Overlaps(point, slot.halfSize, pose?.Rotation ?? Quaternion.identity))
                 {
                     return;
                 }
@@ -808,7 +837,7 @@ namespace PirateGame.Gameplay.Buildings
                 return;
 
             nodes.Add(
-                new PlacementNode(point, visualAnchor ?? point, contested));
+                new PlacementNode(point, visualAnchor ?? point, contested || invalidGround, pose, resource));
         }
 
         private bool ValidTerrain(
@@ -825,13 +854,12 @@ namespace PirateGame.Gameplay.Buildings
             Vector2 point,
             Vector2 halfSize)
         {
-            float ppu = TerrainMask.PixelsPerUnit;
-
             foreach (var terrain in terrains)
             {
                 if (!ValidTerrain(terrain))
                     continue;
 
+                float ppu = terrain.Mask.Resolution;
                 Vector2 p =
                     terrain.transform.InverseTransformPoint(
                         point);
@@ -842,7 +870,7 @@ namespace PirateGame.Gameplay.Buildings
                         (p.x - halfSize.x + Epsilon) * ppu));
 
                 int maxX = Mathf.Min(
-                    TerrainMask.Width - 1,
+                    terrain.Mask.PixelWidth - 1,
                     Mathf.CeilToInt(
                         (p.x + halfSize.x - Epsilon) * ppu) - 1);
 
@@ -852,7 +880,7 @@ namespace PirateGame.Gameplay.Buildings
                         (p.y - halfSize.y + Epsilon) * ppu));
 
                 int maxY = Mathf.Min(
-                    TerrainMask.Height - 1,
+                    terrain.Mask.PixelHeight - 1,
                     Mathf.CeilToInt(
                         (p.y + halfSize.y - Epsilon) * ppu) - 1);
 
@@ -872,6 +900,8 @@ namespace PirateGame.Gameplay.Buildings
         private void FindCapturedNode()
         {
             nodeCaptured = false;
+            capturedGroundPose = null;
+            capturedDeposit = null;
 
             if (!isCarrying || carriedSlot == null)
                 return;
@@ -885,7 +915,7 @@ namespace PirateGame.Gameplay.Buildings
 
             foreach (var node in nodes)
             {
-                if (node.Contested)
+                if (node.Contested || node.Deposit && !SameAvailableDeposit(node.Deposit, node.DepositPosition))
                     continue;
 
                 Vector2 p = node.Position;
@@ -911,6 +941,8 @@ namespace PirateGame.Gameplay.Buildings
 
                 bestScore = score;
                 capturedPosition = p;
+                capturedGroundPose = node.GroundPose;
+                capturedDeposit = node.Deposit;
                 nodeCaptured = true;
             }
         }
@@ -920,6 +952,18 @@ namespace PirateGame.Gameplay.Buildings
             if (preview == null)
                 return;
 
+            if (nodeCaptured && capturedGroundPose.HasValue)
+            {
+                var pose = capturedGroundPose.Value;
+                preview.transform.SetPositionAndRotation(pose.Position, pose.Rotation);
+                preview.transform.localScale = Vector3.one;
+                ShowGroundedPreview(true);
+                UpdateRope();
+                return;
+            }
+
+            preview.transform.rotation = Quaternion.identity;
+            ShowGroundedPreview(false);
             Vector3 target = nodeCaptured
                 ? new Vector3(
                     capturedPosition.x,
@@ -947,6 +991,24 @@ namespace PirateGame.Gameplay.Buildings
             UpdateRope();
         }
 
+        private void ShowGroundedPreview(bool grounded)
+        {
+            if (previewAimPivot)
+            {
+                if (grounded) previewAimPivot.rotation = previewWorldAim;
+                else previewAimPivot.localRotation = previewRestAim;
+            }
+            if (previewGrounded == grounded) return;
+            previewGrounded = grounded;
+            if (!previewBase) return;
+            if (grounded) previewFootprint.EmbedBase(previewBase);
+            else
+            {
+                previewBase.transform.localPosition = previewBasePosition;
+                previewBase.transform.localScale = previewBaseScale;
+            }
+        }
+
         internal void SetShipTransit(bool active)
         {
             if (shipTransit == active) return;
@@ -961,7 +1023,9 @@ namespace PirateGame.Gameplay.Buildings
                 if (!active)
                 {
                     preview.transform.position = SuspendedPosition(carryScale);
+                    preview.transform.rotation = Quaternion.identity;
                     preview.transform.localScale = Vector3.one * carryScale;
+                    ShowGroundedPreview(false);
                     UpdateRope();
                 }
                 preview.SetActive(!active);
@@ -1022,43 +1086,13 @@ namespace PirateGame.Gameplay.Buildings
                 capturedPosition.x,
                 capturedPosition.y, 0f);
 
-            // Resolve the actual supporting terrain before committing a
-            // ground/deposit placement. Floating balloons need no support.
-            DestructibleTerrain supportTerrain = null;
-            if (carriedSlot.placementMode != PlacementMode.Floating)
-            {
-                float footY = position.y - carriedSlot.halfSize.y;
-                float bestY = float.NegativeInfinity;
-
-                foreach (var terrain in terrains)
-                {
-                    if (!ValidTerrain(terrain) || terrain.Topology == null)
-                        continue;
-
-                    if (!TerrainLandingUtility.TryFindFloor(
-                        terrain,
-                        position.x - carriedSlot.halfSize.x,
-                        position.x + carriedSlot.halfSize.x,
-                        footY + 0.002f, footY - 0.002f,
-                        out var hit) ||
-                        Mathf.Abs(hit.WorldY - footY) > 0.002f)
-                        continue;
-
-                    if (supportTerrain == null || hit.WorldY > bestY)
-                    {
-                        supportTerrain = terrain;
-                        bestY = hit.WorldY;
-                    }
-                }
-
-                if (supportTerrain == null)
-                    return false;
-
-                position.y = bestY + carriedSlot.halfSize.y;
-            }
+            var pose = capturedGroundPose;
+            if (carriedSlot.placementMode != PlacementMode.Floating && !pose.HasValue)
+                return false;
 
             int id = online ? online.NextBuildingId() : 0;
-            var building=CreateBuilding(carriedSlot,position,supportTerrain,paidCost,id);
+            var building = CreateBuilding(carriedSlot, position, pose?.Rotation ?? Quaternion.identity,
+                pose, paidCost, id, capturedDeposit);
             if (!building) return false;
             if (online) online.BuildingCreated(this,building,selectedSlot,id);
             Debug.Log($"[Building] {owner} placed {carriedSlot.buildingName}");
@@ -1067,16 +1101,18 @@ namespace PirateGame.Gameplay.Buildings
             return true;
         }
 
-        internal GameObject SpawnReplica(int slot, Vector3 position, int id)
+        internal GameObject SpawnReplica(int slot, Vector3 position, Quaternion rotation, int id, GoldDeposit deposit)
         {
             if (!online || online.Host || slot < 0 || slot >= ActiveSlots.Length || !ActiveSlots[slot]?.prefab)
                 return null;
-            return CreateBuilding(ActiveSlots[slot],position,null,0,id);
+            return CreateBuilding(ActiveSlots[slot], position, rotation, null, 0, id, deposit);
         }
 
-        GameObject CreateBuilding(BuildingSlot slot, Vector3 position, DestructibleTerrain supportTerrain, int paid, int id)
+        GameObject CreateBuilding(BuildingSlot slot, Vector3 position, Quaternion rotation,
+            BuildingGroundPose? pose, int paid, int id, GoldDeposit deposit)
         {
-            var building = Instantiate(slot.prefab, position, Quaternion.identity, stagingRoot);
+            var building = Instantiate(slot.prefab, position, rotation, stagingRoot);
+            var supportTerrain = pose?.Surface.Terrain;
             building.name = owner + "_" + slot.buildingName;
             float radius = slot.placementMode == PlacementMode.Floating ? slot.territoryRadius :
                 slot.territoryRadius > 0f ? slot.territoryRadius : normalBuildingTerritoryRadius;
@@ -1098,13 +1134,21 @@ namespace PirateGame.Gameplay.Buildings
             {
                 var actor = building.GetComponent<BuildingActor>() ?? building.AddComponent<BuildingActor>();
                 bool valid = online
-                    ? actor.InitializeOnlinePlacement(id,supportTerrain,terrains,online.Launch)
-                    : supportTerrain ? actor.InitializeLocalPlacement(supportTerrain,terrains) : actor.InitializeFloatingPlacement();
+                    ? actor.InitializeOnlinePlacement(id, supportTerrain, terrains, online.Launch, pose)
+                    : supportTerrain ? actor.InitializeGroundPlacement(supportTerrain, terrains, pose) : actor.InitializeFloatingPlacement();
                 if (!valid)
                 {
                     Destroy(building);
                     return null;
                 }
+            }
+            if (slot.placementMode != PlacementMode.Floating && building.TryGetComponent<BuildingFootprint>(out var groundArt))
+                groundArt.EmbedBase(groundArt.GroundBaseVisual);
+            if (slot.placementMode == PlacementMode.Deposit &&
+                (!building.TryGetComponent<MiningCamp>(out var camp) || !camp.BindDeposit(deposit, online && !online.Host)))
+            {
+                Destroy(building);
+                return null;
             }
             if (matchSlots != null)
                 building.AddComponent<BuildingConstruction>().Initialize(slot,paid,radius,saleRefundRatio);
@@ -1141,6 +1185,10 @@ namespace PirateGame.Gameplay.Buildings
                 Destroy(rope.gameObject);
 
             preview = null;
+            previewAimPivot = null;
+            previewBase = null;
+            previewFootprint = null;
+            previewGrounded = false;
             rope = null;
             carriedSlot = null;
 
@@ -1154,6 +1202,9 @@ namespace PirateGame.Gameplay.Buildings
             Mathf.Abs(marker.Anchor.position.x - capturedPosition.x) < .01f &&
             Mathf.Abs(marker.Anchor.position.y - capturedPosition.y) < .01f;
 
+        private static bool SameAvailableDeposit(GoldDeposit deposit, Vector2 position) =>
+            deposit.IsAvailable && deposit.Position.Equals(position);
+
         private void PulseMarkers()
         {
             if (matchSlots == null) return;
@@ -1162,6 +1213,7 @@ namespace PirateGame.Gameplay.Buildings
             foreach (var marker in markers)
             {
                 if (!marker.Anchor.gameObject.activeSelf) break;
+                marker.Visual.enabled = !marker.Deposit || SameAvailableDeposit(marker.Deposit, marker.DepositPosition);
 
                 bool captured = IsCapturedMarker(marker);
                 marker.Visual.transform.localScale = Vector3.one *
@@ -1192,10 +1244,13 @@ namespace PirateGame.Gameplay.Buildings
                 bool gold = slot.placementMode == PlacementMode.Deposit;
                 var marker = markers[index];
                 marker.Valid = !node.Contested;
+                marker.Deposit = node.Deposit;
+                marker.DepositPosition = node.DepositPosition;
                 marker.BaseScale = air ? (marker.Valid ? .476f / .475f : .85f) : 1f;
                 markers[index++] = marker;
 
                 marker.Anchor.position = node.Position;
+                marker.Anchor.rotation = node.GroundPose?.Rotation ?? Quaternion.identity;
                 marker.Visual.sprite = marker.Valid
                     ? (air ? airNodeSprite : gold ? goldNodeSprite : groundNodeSprite)
                     : invalidNodeSprite;
@@ -1203,6 +1258,7 @@ namespace PirateGame.Gameplay.Buildings
                 marker.Visual.transform.position = (Vector3)node.VisualAnchor + Vector3.up * offsetY;
                 marker.Visual.transform.localScale = Vector3.one * marker.BaseScale;
                 marker.Visual.color = Color.white;
+                marker.Visual.enabled = true;
                 marker.Anchor.gameObject.SetActive(true);
             }
 

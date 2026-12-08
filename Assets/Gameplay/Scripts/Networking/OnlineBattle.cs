@@ -43,6 +43,13 @@ namespace PirateGame.Gameplay
             public int LastLevel, LastHealth;
         }
 
+        sealed class PendingBuilding
+        {
+            public BattleBuildingCreated Creation;
+            public BuildingSnapshot Pose;
+            public BattleBuildingVisual Visual;
+        }
+
         public BattleLaunchService Launch { get; private set; }
         internal TerrainSync Journal { get; private set; }
         internal bool Host => manager && manager.IsServerStarted;
@@ -59,6 +66,9 @@ namespace PirateGame.Gameplay
 
         readonly Seat[] seats = {new Seat { Team = TerritoryOwner.Blue }, new Seat { Team = TerritoryOwner.Red }};
         readonly Dictionary<int,Building> buildings = new();
+        readonly Dictionary<int,GoldDeposit> deposits = new();
+        readonly Dictionary<int, PendingBuilding> pendingBuildings = new();
+        readonly List<int> readyBuildings = new();
         readonly Dictionary<int,CannonProjectile> projectiles = new();
         readonly Dictionary<int,(uint sequence,uint revision)> projectileSequences = new();
         NetworkManager manager;
@@ -99,6 +109,13 @@ namespace PirateGame.Gameplay
                     if (target.Health.Owner == TerritoryOwner.Blue) blueShip = target.Health;
                     else if (target.Health.Owner == TerritoryOwner.Red) redShip = target.Health;
                 }
+                foreach (var deposit in root.GetComponentsInChildren<GoldDeposit>())
+                {
+                    if (deposit.DepositId > 0 && deposits.TryAdd(deposit.DepositId, deposit)) continue;
+                    Debug.LogError($"[Battle] Missing or duplicate Gold Deposit ID on {deposit.name}.", deposit);
+                    launch.RequestLeave();
+                    return;
+                }
             }
             if (!economy || !blueShip || !redShip || seats[0].Template == null || seats[1].Template == null)
             {
@@ -116,7 +133,9 @@ namespace PirateGame.Gameplay
             manager.ClientManager.RegisterBroadcast<BattleSeatView>(SeatReceived);
             manager.ClientManager.RegisterBroadcast<BattlePilotView>(PilotReceived);
             manager.ClientManager.RegisterBroadcast<BattleBuildingCreated>(BuildingReceived);
+            manager.ClientManager.RegisterBroadcast<BattleDepositView>(DepositReceived);
             manager.ClientManager.RegisterBroadcast<BattleBuildingVisual>(VisualReceived);
+            manager.ClientManager.RegisterBroadcast<BuildingSnapshot>(PendingBuildingPoseReceived);
             manager.ClientManager.RegisterBroadcast<BattleShotView>(ShotReceived);
             manager.ClientManager.RegisterBroadcast<BattleMinePayment>(MineReceived);
             manager.ClientManager.RegisterBroadcast<BattleShipView>(ShipReceived);
@@ -203,6 +222,8 @@ namespace PirateGame.Gameplay
             nextSnapshot = Time.unscaledTime + .075f;
             if (!Host)
             {
+                PresentPendingBuildings();
+                foreach (var deposit in deposits.Values) deposit.PresentReplica(Journal.AppliedSequence);
                 foreach (var item in buildings.Values) ApplyPending(item);
                 return;
             }
@@ -210,6 +231,13 @@ namespace PirateGame.Gameplay
             PublishSeat(seats[1]);
             foreach (var seat in seats) PublishPilot(seat);
             foreach (var entry in buildings) PublishBuilding(entry.Key,entry.Value,false);
+            if (Simulating)
+                foreach (var deposit in deposits.Values)
+                    if (deposit.TryReadSnapshot(Journal.AppliedSequence, out var view))
+                    {
+                        view.Match = context.MatchId;
+                        Guest(view);
+                    }
             foreach (var shell in projectiles.Values)
                 if (shell && shell.CanSample) SendShot(shell,BattleShotPhase.Motion);
         }
@@ -292,19 +320,75 @@ namespace PirateGame.Gameplay
             if (!Host) return;
             TrackBuilding(id,obj);
             Guest(new BattleBuildingCreated { Match=context.MatchId, Id=id, Slot=slot,
-                Team=(byte)placement.Owner, Position=obj.transform.position });
+                Team=(byte)placement.Owner, Position=obj.transform.position,
+                Rotation = obj.transform.rotation, TerrainSequence = Journal.AppliedSequence,
+                Deposit = obj.TryGetComponent<MiningCamp>(out var mine) && mine.Deposit ? mine.Deposit.DepositId : 0 });
+        }
+
+        private void DepositReceived(BattleDepositView view, Channel channel)
+        {
+            // Buffer the initial resource state even if the guest is still finishing additive launch.
+            if (channel == Channel.Reliable && !closing && !Host && Launch && view.Match == context.MatchId &&
+                !Launch.Result.HasValue && deposits.TryGetValue(view.Deposit, out var deposit))
+                deposit.OfferReplica(view);
         }
 
         void BuildingReceived(BattleBuildingCreated view, Channel channel)
         {
-            if (!ReceiveLive(view.Match) || view.Id < 10000 || buildings.ContainsKey(view.Id)) return;
-            var owner = Find((TerritoryOwner)view.Team);
-            var obj = owner?.Placement.SpawnReplica(view.Slot,view.Position,view.Id);
-            if (!obj) { Launch.RequestLeave(); return; }
-            TrackBuilding(view.Id,obj);
+            if (!ReceiveLive(view.Match) || view.Id < 10000 || buildings.ContainsKey(view.Id) ||
+                pendingBuildings.ContainsKey(view.Id)) return;
+            if (view.TerrainSequence > Journal.AppliedSequence)
+            {
+                pendingBuildings.Add(view.Id, new PendingBuilding { Creation = view });
+                return;
+            }
+            SpawnBuilding(view);
         }
 
-        void TrackBuilding(int id, GameObject obj)
+        private Building SpawnBuilding(BattleBuildingCreated view)
+        {
+            var owner = Find((TerritoryOwner)view.Team);
+            deposits.TryGetValue(view.Deposit, out var deposit);
+            var obj = owner?.Placement.SpawnReplica(view.Slot, view.Position, view.Rotation, view.Id, deposit);
+            if (!obj) { Launch.RequestLeave(); return null; }
+            return TrackBuilding(view.Id, obj);
+        }
+
+        private void PendingBuildingPoseReceived(BuildingSnapshot view, Channel channel)
+        {
+            if (ReceiveLive(view.Match) && pendingBuildings.TryGetValue(view.Building, out var pending) &&
+                pending.Pose.Phase != BuildingPhase.Destroyed &&
+                view.Serial > pending.Pose.Serial && view.TerrainSequence >= pending.Creation.TerrainSequence &&
+                view.TerrainSequence >= pending.Pose.TerrainSequence)
+                pending.Pose = view;
+        }
+
+        private void PresentPendingBuildings()
+        {
+            foreach (var entry in pendingBuildings)
+                if (entry.Value.Creation.TerrainSequence <= Journal.AppliedSequence)
+                    readyBuildings.Add(entry.Key);
+            foreach (int id in readyBuildings)
+            {
+                var pending = pendingBuildings[id];
+                pendingBuildings.Remove(id);
+                var item = SpawnBuilding(pending.Creation);
+                if (item == null) continue;
+                if (pending.Pose.Serial > 0)
+                {
+                    item.Actor.Receive(pending.Pose, Channel.Reliable);
+                    item.Actor.PresentReplica(Journal.AppliedSequence);
+                }
+                if (pending.Visual.Sequence > 0)
+                {
+                    item.Pending = pending.Visual;
+                    item.Revision = pending.Visual.Revision;
+                }
+            }
+            readyBuildings.Clear();
+        }
+
+        Building TrackBuilding(int id, GameObject obj)
         {
             var entry = new Building {
                 Actor=obj.GetComponent<BuildingActor>(), Health=obj.GetComponent<CombatHealth>(),
@@ -313,6 +397,7 @@ namespace PirateGame.Gameplay
             };
             buildings.Add(id,entry);
             entry.Actor.Destroyed += _ => buildings.Remove(id);
+            return entry;
         }
 
         void PublishBuilding(int id,Building item,bool important)
@@ -349,8 +434,15 @@ namespace PirateGame.Gameplay
 
         void VisualReceived(BattleBuildingVisual view, Channel channel)
         {
-            if (!ReceiveLive(view.Match) || !buildings.TryGetValue(view.Id,out var item) ||
-                view.Sequence <= item.Pending.Sequence) return;
+            if (!ReceiveLive(view.Match)) return;
+            if (pendingBuildings.TryGetValue(view.Id, out var pending))
+            {
+                if (view.Sequence > pending.Visual.Sequence &&
+                    (channel == Channel.Reliable || view.Revision == pending.Visual.Revision))
+                    pending.Visual = view;
+                return;
+            }
+            if (!buildings.TryGetValue(view.Id,out var item) || view.Sequence <= item.Pending.Sequence) return;
             if (channel == Channel.Unreliable && view.Revision != item.Revision) return;
             item.Revision = view.Revision;
             item.Pending = view;
@@ -465,6 +557,8 @@ namespace PirateGame.Gameplay
         void OnDestroy()
         {
             closing = true;
+            pendingBuildings.Clear();
+            readyBuildings.Clear();
             if (economy) economy.MinePaid -= MinePaid;
             if (blueShip) blueShip.HealthChanged -= ShipChanged;
             if (redShip) redShip.HealthChanged -= ShipChanged;
@@ -474,7 +568,9 @@ namespace PirateGame.Gameplay
             manager.ClientManager.UnregisterBroadcast<BattleSeatView>(SeatReceived);
             manager.ClientManager.UnregisterBroadcast<BattlePilotView>(PilotReceived);
             manager.ClientManager.UnregisterBroadcast<BattleBuildingCreated>(BuildingReceived);
+            manager.ClientManager.UnregisterBroadcast<BattleDepositView>(DepositReceived);
             manager.ClientManager.UnregisterBroadcast<BattleBuildingVisual>(VisualReceived);
+            manager.ClientManager.UnregisterBroadcast<BuildingSnapshot>(PendingBuildingPoseReceived);
             manager.ClientManager.UnregisterBroadcast<BattleShotView>(ShotReceived);
             manager.ClientManager.UnregisterBroadcast<BattleMinePayment>(MineReceived);
             manager.ClientManager.UnregisterBroadcast<BattleShipView>(ShipReceived);

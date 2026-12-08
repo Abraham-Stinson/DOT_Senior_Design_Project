@@ -412,6 +412,8 @@ namespace PirateGame.UI.Tests
                 Time.timeScale=4;
                 yield return Until(()=>Economy.GetGold(team)>=45,"Income for Shield purchase",12);
                 Time.timeScale=1;
+                // This fixture needs a second buildable footprint after the mine and cannon occupy the shore.
+                AddGroundingTerritory(team, blue ? -3.25f : 3.25f);
                 yield return BuyAndPlace(team,blue?Key.Digit4:Key.Numpad4,45,ClosestToCenter,
                     (placement,point)=>CheckPlacementMarker(team,placement,point,"GroundShield"));
                 Assert.IsTrue(ShieldTower.ActiveTowers.Any(tower=>tower.Owner==team));
@@ -460,14 +462,16 @@ namespace PirateGame.UI.Tests
             Assert.That(marker.transform.localScale.x,Is.EqualTo(spriteKind=="Air"?1.27f*.476f/.475f:1.27f).Within(.001f));
             if (spriteKind=="Gold")
             {
-                var deposit=GoldDeposit.ActiveDeposits.Single(d=>Mathf.Abs(d.Position.x-point.x)<.01f);
-                Assert.That(marker.transform.position.y-deposit.Position.y,Is.EqualTo(.30f).Within(.001f));
+                Vector2 foot = preview.transform.TransformPoint(0f, -.30f, 0f);
+                var deposit=GoldDeposit.ActiveDeposits.Single(d=>Mathf.Abs(d.Position.x-foot.x)<.01f);
+                Assert.That(marker.transform.position.y-foot.y,Is.EqualTo(.30f).Within(.001f));
                 Assert.Greater(marker.transform.position.y-.0125f*marker.transform.localScale.y,deposit.Position.y+.275f,
                     "The metadata alpha bounds clear the ore at maximum highlight scale");
             }
             else
             {
-                Assert.That(Vector2.Distance(marker.transform.position,point),Is.LessThan(.001f));
+                Vector2 anchor = spriteKind == "Air" ? point : preview.transform.TransformPoint(0f, -.45f, 0f);
+                Assert.That(Vector2.Distance(marker.transform.position,anchor),Is.LessThan(.001f));
             }
         }
 
@@ -542,6 +546,479 @@ namespace PirateGame.UI.Tests
             Assert.IsTrue(overlap.HasValue,"Real balloon territories should overlap above terrain");
             Assert.IsFalse(territory.CanBuildInTerritory(TerritoryOwner.Blue,overlap.Value));
             Assert.IsFalse(territory.CanBuildInTerritory(TerritoryOwner.Red,overlap.Value));
+        }
+
+        static Color RenderTerrainPixel(Vector3 world)
+        {
+            var camera=Camera.main;
+            var originalRect=camera.rect;
+            var originalTarget=camera.targetTexture;
+            var previous=RenderTexture.active;
+            var output=RenderTexture.GetTemporary(960,540,24,RenderTextureFormat.ARGB32);
+            var pixel=new Texture2D(1,1,TextureFormat.RGB24,false);
+            try
+            {
+                camera.rect=new Rect(0,0,1,1);
+                camera.targetTexture=output;
+                camera.Render();
+                Vector3 screen=camera.WorldToViewportPoint(world);
+                RenderTexture.active=output;
+                pixel.ReadPixels(new Rect(Mathf.FloorToInt(screen.x*960),Mathf.FloorToInt(screen.y*540),1,1),0,0);
+                return pixel.GetPixel(0,0);
+            }
+            finally
+            {
+                Object.Destroy(pixel);
+                camera.targetTexture=originalTarget;
+                camera.rect=originalRect;
+                RenderTexture.active=previous;
+                RenderTexture.ReleaseTemporary(output);
+            }
+        }
+
+        [UnityTest] public IEnumerator ArtworkSurfaceTracksSequentialCutsAndSeparatedComponents()
+        {
+            yield return Launch(BattleMode.LocalPvP);
+            var terrain=Object.FindFirstObjectByType<DestructibleTerrain>();
+            var body=terrain.transform.Find("Terrain artwork/Terrain Body");
+            var surface=body.GetComponent<SpriteRenderer>();
+            var visual=terrain.ArtworkVisual;
+            var source=terrain.Artwork.Body;
+            Assert.IsTrue(terrain.UsesArtwork);
+            Assert.AreSame(source,surface.sprite.texture);
+            Assert.AreEqual("PirateGame/Terrain Artwork",surface.sharedMaterial.shader.name);
+            Assert.IsTrue(surface.sharedMaterial.shader.isSupported);
+            Assert.AreEqual(0x3024A2D1u,terrain.Mask.Checksum());
+            Assert.AreEqual(new Vector2Int(2048,1024),terrain.Artwork.ArtworkResolution);
+            Assert.AreEqual(new Vector2Int(800,352),terrain.Artwork.CollisionResolution);
+            Assert.AreEqual(1,terrain.Topology.ComponentCount);
+            var back=terrain.transform.Find("Terrain artwork/Back Vegetation").GetComponent<SpriteRenderer>();
+            var foreground=terrain.transform.Find("Terrain artwork/Front Vegetation").GetComponent<SpriteRenderer>();
+            Assert.AreSame(terrain.Artwork.FrontVegetation,foreground.sprite.texture);
+            Assert.That(back.sortingOrder,Is.LessThan(surface.sortingOrder));
+            Assert.That(foreground.sortingOrder,Is.GreaterThan(surface.sortingOrder));
+            Assert.IsFalse(terrain.GetComponent<SpriteRenderer>().enabled);
+            Assert.IsNull(terrain.transform.Find("Foreground grass"));
+            Assert.IsNull(terrain.transform.Find("Terrain vine"));
+            var island = Object.FindObjectsByType<DestructibleTerrain>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .Single(t => t.TerrainId == 2 && t.gameObject.scene == terrain.gameObject.scene);
+            typeof(DestructibleTerrain).GetField("artwork", Private).SetValue(island, TerrainArtworkTests.DiagnosticIsland());
+            island.transform.position = new Vector3(1.55f, .60f, 0f);
+            island.gameObject.SetActive(true);
+            uint islandInitial = island.Mask.Checksum();
+            Assert.AreEqual(new Vector2Int(192,96),island.Grid.Dimensions);
+            Assert.AreNotSame(visual.Visibility,island.ArtworkVisual.Visibility);
+            var transparentWorld = island.Grid.ArtworkUVToWorld(new Vector2(.51f,.51f));
+            var transparentCell = island.Grid.WorldToCell(transparentWorld);
+            Assert.IsTrue(island.Mask.IsSolid(transparentCell.x,transparentCell.y));
+            var openSky = RenderTerrainPixel(island.Grid.ArtworkUVToWorld(new Vector2(.51f,.94f)));
+            Assert.That(ColorDistance(openSky,RenderTerrainPixel(transparentWorld)),Is.LessThan(.045f),
+                "A transparent texel still renders as sky over a solid physical cell");
+            var ore=GoldDeposit.ActiveDeposits.OrderBy(d=>Mathf.Abs(d.Position.x)).First();
+            var oreCenter=ore.Position;
+            var oreContact=ore.GetComponent<TerrainDepositContact>();
+            Assert.IsTrue(oreContact.IsEmbedded);
+            Assert.That(ore.transform.Find("Visual").localPosition.y,Is.EqualTo(.10f).Within(.001f));
+            Vector3 Cell(int x,int y) => terrain.Grid.CellToWorld(new Vector2(x+.5f,y+.5f));
+            var background=RenderTerrainPixel(Cell(354,260));
+            var bodyPixel=RenderTerrainPixel(Cell(354,219));
+            Assert.That(ColorDistance(background,bodyPixel),Is.GreaterThan(.12f));
+            Assert.IsFalse(terrain.Mask.IsSolid(353,242));
+            Assert.IsTrue(visual.IsVisible(353,242),"The visibility mask does not clip undamaged artwork to the solid silhouette");
+            Assert.IsFalse(terrain.Mask.IsSolid(104,156));
+            Assert.That(ColorDistance(RenderTerrainPixel(Cell(104,181)),RenderTerrainPixel(Cell(104,156))),
+                Is.GreaterThan(.06f),"Back vegetation is visible outside the collision silhouette");
+
+            var surfaceQuery = new SurfaceQuery(Cell(354, 278), 0f, 5f);
+            var beforeCut = DynamicSurfaceSolver.FindBelow(terrain, surfaceQuery);
+            Assert.IsTrue(beforeCut.Found);
+            Assert.Positive(terrain.ApplyDestruction(354,237,33));
+            var afterCut = DynamicSurfaceSolver.FindBelow(terrain, surfaceQuery);
+            Assert.That(afterCut.Contact.y, Is.LessThan(beforeCut.Contact.y));
+            Assert.IsTrue(afterCut.IsContinuationOf(beforeCut));
+            Assert.IsFalse(visual.IsVisible(354,231));
+            Assert.IsFalse(visual.IsVisible(353,242),"The same circle clips vegetation outside the solid mask");
+            Assert.IsTrue(visual.IsVisible(354,201));
+            Assert.That(ColorDistance(background,RenderTerrainPixel(Cell(354,219))),Is.LessThan(.045f),
+                "URP composites the same sky through the cut");
+
+            Assert.Positive(terrain.ApplyDestruction(319,225,26));
+            Assert.IsFalse(visual.IsVisible(354,231));
+            Assert.IsFalse(visual.IsVisible(319,217));
+            Assert.Zero(terrain.ApplyDestruction(319,225,26));
+
+            for (int y=25;y<=190;y+=55) Assert.Positive(terrain.ApplyDestruction(354,y,30));
+            Assert.AreEqual(2,terrain.Topology.ComponentCount);
+            Assert.AreNotEqual(terrain.Topology.GetComponentId(325,100),terrain.Topology.GetComponentId(480,100));
+            Assert.AreEqual(SurfaceStatus.NoSurface, DynamicSurfaceSolver.FindBelow(terrain, surfaceQuery).Status);
+            var leftFragment = DynamicSurfaceSolver.FindBelow(terrain, new SurfaceQuery(Cell(280, 278), .4f, 5f));
+            var rightFragment = DynamicSurfaceSolver.FindBelow(terrain, new SurfaceQuery(Cell(430, 278), .4f, 5f));
+            Assert.IsTrue(leftFragment.Found && rightFragment.Found);
+            Assert.IsFalse(leftFragment.IsContinuationOf(rightFragment));
+            Assert.IsTrue(visual.IsVisible(386,135));
+            Assert.IsFalse(visual.IsVisible(354,135));
+            Assert.IsTrue(visual.IsVisible(80,130));
+            Assert.AreEqual(islandInitial,island.Mask.Checksum());
+            Assert.IsTrue(island.ArtworkVisual.IsVisible(95,50));
+            Assert.AreSame(source,surface.sprite.texture);
+            Assert.Less(TerritoryMask(TerritoryOwner.Blue).sortingOrder,surface.sortingOrder);
+            Assert.Positive(terrain.ApplyDestruction(400,235,22));
+            Assert.That(ore.Phase,Is.EqualTo(DepositPhase.Falling));
+            Assert.IsFalse(oreContact.IsEmbedded);
+            yield return Until(() => ore.IsAvailable && ore.Position.y < oreCenter.y - .15f,
+                "Ore settles below its previous artwork-backed contact");
+            Assert.IsTrue(oreContact.IsEmbedded);
+        }
+
+        static float ColorDistance(Color a, Color b) =>
+            new Vector3(a.r - b.r, a.g - b.g, a.b - b.b).magnitude;
+
+        static TerritorySource AddGroundingTerritory(TerritoryOwner team, float x)
+        {
+            var source = new GameObject($"QA {team} terrain coverage").AddComponent<TerritorySource>();
+            SceneManager.MoveGameObjectToScene(source.gameObject, SceneManager.GetSceneByName("Level_01"));
+            source.transform.position = new Vector3(x, -1.65f);
+            source.Configure(team, 3.05f);
+            return source;
+        }
+
+        static Vector2 NearX(Vector2[] nodes, float x) =>
+            nodes.OrderBy(point => Mathf.Abs(point.x - x)).ThenByDescending(point => point.y).First();
+
+        static float SurfaceAngle(Transform groundObject) => Mathf.DeltaAngle(0f, groundObject.eulerAngles.z);
+
+        static GoldDeposit Resource(int id) =>
+            Object.FindObjectsByType<GoldDeposit>(FindObjectsSortMode.None).Single(gold => gold.DepositId == id);
+
+        static int CutAt(DestructibleTerrain field, Vector2 point, int radius)
+        {
+            Vector2 cell = (point - (Vector2)field.transform.position) * TerrainMask.PixelsPerUnit;
+            return field.ApplyDestruction(Mathf.FloorToInt(cell.x), Mathf.FloorToInt(cell.y), radius);
+        }
+
+        static void CutMiningBench(DestructibleTerrain field, Vector2 point, int radius)
+        {
+            // Overlap five normal cuts to leave enough flat width for a camp at the bottom.
+            for (int i = -2; i <= 2; i++)
+                Assert.Positive(CutAt(field, point + Vector2.right * (.20f * i), radius));
+        }
+
+        IEnumerator BuyMineToCarry(TerritoryOwner team)
+        {
+            var action = team == TerritoryOwner.Blue ? Key.Space : Key.Enter;
+            var placement = Placement(team);
+            var tender = Zeppelin(team);
+            Move(tender, Ship(team).transform.position + Vector3.up * .52f);
+            yield return KeyPress(action);
+            yield return Until(() => placement.ShopOpen, "Ship opens the shop");
+            yield return KeyPress(team == TerritoryOwner.Blue ? Key.D : Key.RightArrow);
+            yield return KeyPress(action);
+            Assert.IsTrue(placement.IsCarrying);
+            yield return WaitForShipDeparture(tender);
+        }
+
+        [UnityTest] public IEnumerator DynamicGoldFollowsCutsCampReleaseNewTerritoryAndReplay()
+        {
+            yield return Launch(BattleMode.LocalPvP);
+            var scene = SceneManager.GetSceneByName("Level_01");
+            var field = Object.FindObjectsByType<DestructibleTerrain>(FindObjectsSortMode.None).Single(t => t.TerrainId == 1);
+            var center = Resource(2);
+            var original = Enumerable.Range(1, 3).Select(Resource)
+                .ToDictionary(d => d.DepositId, d => (d.Position, d.transform.rotation, d.TerrainId, d.ComponentId));
+            Assert.AreEqual(3, GoldDeposit.ActiveDeposits.Count);
+            Assert.That(center.InitialTerrainId, Is.EqualTo(field.TerrainId));
+            Assert.That(center.InitialRotation, Is.EqualTo(Quaternion.identity));
+            Vector2 start = center.Position;
+            var territory = AddGroundingTerritory(TerritoryOwner.Blue, 0f);
+            yield return BuyMineToCarry(TerritoryOwner.Blue);
+            var placement = Placement(TerritoryOwner.Blue);
+            Assert.IsTrue(Nodes(placement).Any(p => Mathf.Abs(p.x - start.x) < .1f));
+
+            Assert.Positive(CutAt(field, start + Vector2.right * .18f, 3));
+            Assert.That(center.Phase, Is.EqualTo(DepositPhase.Grounded));
+            Assert.That(center.Position, Is.EqualTo(start));
+            Assert.Positive(CutAt(field, start, 35));
+            Assert.That(center.Phase, Is.EqualTo(DepositPhase.Falling));
+            Assert.That(center.Position, Is.EqualTo(start), "Terrain callback must not teleport the resource");
+            Assert.IsFalse(GoldDeposit.ActiveDeposits.Contains(center));
+            Move(Zeppelin(TerritoryOwner.Blue), start + Vector2.up * 1.5f);
+            yield return KeyPress(Key.Space);
+            Assert.IsTrue(placement.IsCarrying, "A moving ore cannot be placed");
+            Assert.IsEmpty(MiningCamp.Active);
+            Assert.IsFalse(center.GetComponentsInChildren<SpriteRenderer>().Any(r => r.name == "Deposit sparkle" && r.enabled));
+            yield return Until(() => center.Phase == DepositPhase.Falling && center.Position.y < start.y - .08f,
+                "Resource falls under gravity");
+            CutMiningBench(field, start + Vector2.down * .30f, 48);
+            yield return Until(() => center.IsAvailable, "Resource settles on the latest crater floor");
+            Vector2 relocated = center.Position;
+            Assert.That(relocated.y, Is.LessThan(start.y - .60f));
+            Assert.That(relocated.x, Is.EqualTo(start.x).Within(.03f));
+            yield return Until(() => Nodes(placement).Any(p => Mathf.Abs(p.x - relocated.x) < .1f), "Node follows the ore");
+            Move(Zeppelin(TerritoryOwner.Blue), new Vector2(-3.5f, 2.5f));
+            var contested = AddGroundingTerritory(TerritoryOwner.Red, 0f);
+            yield return Until(() => !Nodes(placement).Any(p => Mathf.Abs(p.x - relocated.x) < .1f),
+                "A contested relocated ore has no valid camp node");
+            Assert.IsTrue(center.IsAvailable);
+            Object.Destroy(contested.gameObject);
+            yield return Until(() => Nodes(placement).Any(p => Mathf.Abs(p.x - relocated.x) < .1f),
+                "Camp node returns when contested coverage clears");
+            Vector2 node = ClosestToCenter(Nodes(placement));
+            yield return CheckPlacementMarker(TerritoryOwner.Blue, placement, node, "Gold");
+            yield return KeyPress(Key.Space);
+            var mine = MiningCamp.Active.Single();
+            Assert.AreSame(center, mine.Deposit);
+            Assert.IsTrue(center.IsOccupied);
+            var support = mine.GetComponent<BuildingSupport>();
+            yield return Until(() => mine.GetComponent<BuildingConstruction>().Completed, "Relocated mine completes");
+            yield return Until(() => mine.GoldPerSecond > 0f, "Relocated mine produces gold");
+
+            Vector2 beforeCampDrop = center.Position;
+            CutMiningBench(field, mine.GetComponent<BuildingFootprint>().GroundAnchor, 47);
+            Assert.That(support.Phase, Is.EqualTo(BuildingPhase.Falling));
+            yield return Until(() => center.Position.y < beforeCampDrop.y - .10f, "Claimed ore follows its falling camp");
+            Assert.IsTrue(center.IsOccupied);
+            Assert.IsFalse(GoldDeposit.ActiveDeposits.Contains(center));
+            yield return Until(() => support.Phase == BuildingPhase.Grounded, "Camp settles on its connected terrain");
+            yield return Until(() => mine.GoldPerSecond > 0f, "Production resumes after the camp lands");
+            Vector2 finalCampResource = center.Position;
+            Move(Zeppelin(TerritoryOwner.Blue), mine.transform.position);
+            yield return Hold(1.7f, Key.X);
+            yield return Until(() => !center.IsOccupied && center.IsAvailable, "Selling the camp releases the same resource");
+            Assert.That(center.Position.y, Is.EqualTo(finalCampResource.y).Within(.07f));
+            Assert.That(center.Position.y, Is.LessThan(relocated.y - .10f));
+
+            Object.Destroy(territory.gameObject);
+            AddGroundingTerritory(TerritoryOwner.Red, 0f);
+            yield return null;
+            yield return BuyAndPlace(TerritoryOwner.Red, Key.Numpad2, 15, ClosestToCenter);
+            var redMine = MiningCamp.Active.Single();
+            Assert.AreSame(center, redMine.Deposit);
+            Assert.That(center.DepositId, Is.EqualTo(2));
+            redMine.GetComponent<CombatHealth>().ApplyDamage(100);
+            yield return Until(() => !center.IsOccupied && center.IsAvailable, "Destroyed camp releases the ore");
+            Assert.That(Object.FindObjectsByType<GoldDeposit>(FindObjectsSortMode.None).Length, Is.EqualTo(3));
+            Ship(TerritoryOwner.Red).ApplyDamage(100);
+            yield return Until(() => ui.Current == Page.Victory, "Real match result");
+            Click("replay");
+            yield return Until(() => !scene.isLoaded && ui.launch.IsActive && !ui.launch.Result.HasValue, "Replay loads new scene");
+            yield return Until(() => GoldDeposit.ActiveDeposits.Count == 3, "All replay resources are grounded");
+            foreach (var entry in original)
+            {
+                var restored = Resource(entry.Key);
+                Assert.That(restored.Position, Is.EqualTo(entry.Value.Position));
+                Assert.That(Quaternion.Angle(restored.transform.rotation, entry.Value.rotation), Is.LessThan(.001f));
+                Assert.That(restored.TerrainId, Is.EqualTo(entry.Value.TerrainId));
+                Assert.That(restored.ComponentId, Is.EqualTo(entry.Value.ComponentId));
+                Assert.IsFalse(restored.IsOccupied);
+            }
+        }
+
+        [UnityTest] public IEnumerator DynamicGoldSlidesToAnotherTerrainAndExpiresAtWorldBoundary()
+        {
+            yield return Launch(BattleMode.LocalPvP);
+            var terrain = Object.FindObjectsByType<DestructibleTerrain>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            var source = terrain.Single(t => t.TerrainId == 1);
+            var other = terrain.Single(t => t.TerrainId == 2);
+            var redOre = Resource(3);
+            var westOre = Resource(1);
+            Vector2 start = redOre.Position;
+
+            // Activate the existing development island with controlled coverage for this PlayMode scenario.
+            var coverage = new Texture2D(TerrainMask.Width, TerrainMask.Height, TextureFormat.RGBA32, false);
+            var pixels = new Color32[TerrainMask.Width * TerrainMask.Height];
+            other.transform.position = new Vector3(start.x - 2f, -4.1f);
+            for (int x = 41; x <= 196; x++)
+            {
+                int top = x <= 111 ? 33 + (x - 111) / 4 : Mathf.Min(103, 33 + 2 * (x - 111));
+                for (int y = 10; y < top; y++)
+                    pixels[y * TerrainMask.Width + x] = new Color32(255, 255, 255, 255);
+            }
+            coverage.SetPixels32(pixels);
+            coverage.Apply();
+            typeof(DestructibleTerrain).GetField("authoredCoverage", Private).SetValue(other, coverage);
+            other.gameObject.SetActive(true);
+            Object.Destroy(coverage);
+
+            Assert.Positive(CutAt(source, start, 139));
+            Assert.That(redOre.Phase, Is.EqualTo(DepositPhase.Falling));
+            yield return Until(() => redOre.Phase == DepositPhase.Sliding, "Ore engages the steep slope on the second terrain");
+            yield return Until(() => redOre.Phase == DepositPhase.Sliding && redOre.Position.x < start.x - .015f,
+                "Ore slides downhill without a position jump");
+            float movingX = redOre.Position.x;
+            yield return Until(() => redOre.IsAvailable, "Ore settles on a valid shoulder of the second terrain");
+            Assert.That(redOre.TerrainId, Is.EqualTo(other.TerrainId));
+            Assert.That(redOre.ComponentId, Is.Positive);
+            Assert.That(redOre.Position.x, Is.LessThan(movingX));
+            Assert.That(SurfaceAngle(redOre.transform), Is.InRange(4f, 60f));
+
+            Assert.Positive(CutAt(source, westOre.Position + Vector2.down, 105));
+            Assert.That(westOre.Phase, Is.EqualTo(DepositPhase.Falling));
+            yield return Until(() => westOre.Phase == DepositPhase.Unavailable, "Ore leaves the world by gravity");
+            Assert.That(westOre.Position.y, Is.EqualTo(TerrainLandingUtility.WorldKillY).Within(.01f));
+            Assert.IsFalse(GoldDeposit.ActiveDeposits.Contains(westOre));
+            Assert.IsFalse(Read<GameObject>(westOre, "depositVisual").activeSelf);
+        }
+
+        [UnityTest] public IEnumerator GroundingPlacesAllThreeStructuresOnFlatLevel01Surfaces()
+        {
+            yield return Launch(BattleMode.LocalPvP, true);
+            var team = TerritoryOwner.Blue;
+            AddGroundingTerritory(team, 0f).Configure(team, 7f);
+            Economy.AddGold(team, 10);
+            yield return BuyAndPlace(team, Key.Digit2, 15, ClosestToCenter);
+            yield return BuyAndPlace(team, Key.Digit3, 45, nodes => NearX(nodes, -4f));
+            yield return BuyAndPlace(team, Key.Digit4, 45, nodes => NearX(nodes, 4f));
+            var mine = MiningCamp.Active.Single();
+            var cannon = CannonTower.ActiveTowers.Single();
+            var shield = ShieldTower.ActiveTowers.Single();
+            foreach (var building in new Component[] { mine, cannon, shield })
+            {
+                var construction = building.GetComponent<BuildingConstruction>();
+                yield return Until(() => construction.Completed, "Flat ground completes construction");
+                Assert.That(SurfaceAngle(building.transform), Is.Zero.Within(.1f));
+                Assert.That(building.GetComponent<BuildingSupport>().Phase, Is.EqualTo(BuildingPhase.Grounded));
+            }
+            Assert.AreSame(Read<GoldDeposit>(mine, "deposit"),
+                Object.FindObjectsByType<GoldDeposit>(FindObjectsSortMode.None).Single(d => Mathf.Abs(d.Position.x) < .01f));
+        }
+
+        [UnityTest] public IEnumerator GroundingPreservesPreviewPoseAndAlignsBothTeamsThroughConstruction()
+        {
+            yield return Launch(BattleMode.LocalPvP,true);
+            var ground = Object.FindFirstObjectByType<DestructibleTerrain>();
+            AddGroundingTerritory(TerritoryOwner.Blue, -3.25f);
+            AddGroundingTerritory(TerritoryOwner.Red, 3.25f);
+
+            // The authored ore sites are flat. This temporary slope fixture still uses a real deposit and shop flow.
+            var ore = GoldDeposit.ActiveDeposits.OrderBy(d => d.Position.x).First();
+            var oreSurface = DynamicSurfaceSolver.FindBelow(ground, new SurfaceQuery(new Vector2(-2f, 0f), 0f, 3f));
+            Assert.IsTrue(oreSurface.Found);
+            Move(ore.transform, oreSurface.Contact);
+            ore.GetComponent<TerrainDepositContact>().RecheckSupport();
+            yield return Until(() => ore.IsAvailable, "Ore finds the QA slope before it can be claimed");
+            yield return BuyAndPlace(TerritoryOwner.Blue, Key.Digit2, 15, nodes => NearX(nodes, -2f));
+            var mine = MiningCamp.Active.Single();
+            Assert.AreSame(ore, Read<GoldDeposit>(mine, "deposit"));
+            Assert.That(SurfaceAngle(mine.transform), Is.InRange(12f, 35f));
+
+            Vector3 previewPosition = default;
+            Quaternion previewRotation = default;
+            IEnumerator RecordPreview(BuildingPlacementController placement, Vector2 point)
+            {
+                Move(Zeppelin(TerritoryOwner.Blue), point + Vector2.up * 1.1f);
+                yield return Until(() => placement.Captured, "Sloped preview has a real capture");
+                yield return null;
+                var preview = Read<GameObject>(placement, "preview").transform;
+                previewPosition = preview.position;
+                previewRotation = preview.rotation;
+                Assert.That(SurfaceAngle(preview), Is.InRange(12f, 40f));
+                Assert.That(preview.localScale, Is.EqualTo(Vector3.one));
+                Assert.IsTrue(placement.GetComponentsInChildren<SpriteRenderer>().Any(marker =>
+                    marker.sprite && marker.sprite.name == "PlacementNode_Invalid" && marker.transform.position.x < -5.5f),
+                    "The steep exposed coast shows the invalid placement marker");
+            }
+
+            yield return BuyAndPlace(TerritoryOwner.Blue, Key.Digit3, 45, nodes => NearX(nodes, -2.95f), RecordPreview);
+            var cannon = CannonTower.ActiveTowers.Single();
+            Assert.That(Vector3.Distance(cannon.transform.position, previewPosition), Is.LessThan(.001f));
+            Assert.That(Quaternion.Angle(cannon.transform.rotation, previewRotation), Is.LessThan(.01f));
+            Assert.IsNull(cannon.transform.Find("Slope footing"));
+            yield return BuyAndPlace(TerritoryOwner.Red, Key.Numpad4, 45, nodes => NearX(nodes, 2.1f));
+            var shield = ShieldTower.ActiveTowers.Single();
+            Assert.That(SurfaceAngle(shield.transform), Is.InRange(-40f, -10f));
+            yield return Until(() => shield.GetComponent<BuildingConstruction>().Completed, "Slope shield construction");
+            Assert.That(Quaternion.Angle(cannon.transform.rotation, previewRotation), Is.LessThan(.01f));
+            Assert.That(Vector2.Angle(cannon.Muzzle.right, Quaternion.Euler(0, 0, cannon.AimAngle) * Vector2.right),
+                Is.LessThan(.01f));
+            Assert.That(Economy.IncomePerMinute(TerritoryOwner.Blue), Is.EqualTo(120));
+
+            yield return BuyAndPlace(TerritoryOwner.Red, Key.Numpad3, 45, nodes => NearX(nodes, 4.55f));
+            var flat = CannonTower.ActiveTowers.Single(t => t.Owner == TerritoryOwner.Red);
+            Assert.That(SurfaceAngle(flat.transform), Is.Zero.Within(1f));
+            yield return Until(() => flat.GetComponent<BuildingConstruction>().Completed, "Flat cannon construction");
+
+            Move(Zeppelin(TerritoryOwner.Red), shield.DockPoint.position);
+            yield return KeyPress(Key.Enter);
+            Assert.IsTrue(shield.IsOccupied);
+            yield return KeyPress(Key.Enter);
+            Assert.That(shield.RemainingLayers, Is.EqualTo(2));
+            var towerView = shield.GetComponent<TowerInteractionView>();
+            var number = Read<TMPro.TextMeshPro>(towerView, "counter");
+            Assert.IsNotNull(number);
+            Assert.That(Quaternion.Angle(number.transform.rotation, Quaternion.identity), Is.LessThan(.01f));
+            var layers = Read<System.Collections.Generic.List<ShieldLayer>>(shield, "layers");
+            var shieldOrigin = Read<Transform>(shield, "shieldOrigin");
+            Assert.That(Vector3.Distance(layers[0].transform.position, shieldOrigin.position), Is.LessThan(.001f));
+            Assert.That(Mathf.DeltaAngle(layers[0].transform.eulerAngles.z, 180f), Is.Zero.Within(.01f));
+
+            Move(Zeppelin(TerritoryOwner.Blue), cannon.DockPoint.position);
+            yield return KeyPress(Key.Space);
+            Assert.IsTrue(cannon.IsOccupied);
+            Economy.AddGold(TerritoryOwner.Blue, 155);
+            yield return KeyPress(Key.LeftShift);
+            Assert.That(cannon.CurrentLevel, Is.EqualTo(2));
+            Assert.That(Quaternion.Angle(cannon.transform.rotation, previewRotation), Is.LessThan(.01f));
+            Assert.IsTrue(AimAtShield(cannon, layers[0]), "Slope-to-slope shield interception route");
+            yield return Until(() => Read<System.Collections.Generic.List<SpriteRenderer>>(cannon, "trajectoryArrows")
+                .Any(a => a.gameObject.activeInHierarchy), "Trajectory from sloped cannon");
+            Assert.That(shield.RemainingLayers, Is.EqualTo(2), "Trajectory prediction preserves real layers");
+            yield return KeyPress(Key.Space);
+            yield return Until(() => shield.RemainingLayers < 2, "Real shell intercepts a shield on the negative slope");
+            Move(Zeppelin(TerritoryOwner.Blue), cannon.DockPoint.position);
+            yield return KeyPress(Key.Space);
+            yield return KeyPress(Key.LeftShift);
+            Assert.That(cannon.CurrentLevel, Is.EqualTo(3));
+            Assert.That(Quaternion.Angle(cannon.transform.rotation, previewRotation), Is.LessThan(.01f));
+            Assert.That(Vector2.Angle(cannon.Muzzle.right, Quaternion.Euler(0, 0, cannon.AimAngle) * Vector2.right),
+                Is.LessThan(.01f));
+
+            var anchor = cannon.GetComponent<BuildingFootprint>().GroundAnchor;
+            var support = cannon.GetComponent<BuildingSupport>();
+            var cell = (anchor - (Vector2)ground.transform.position) * TerrainMask.PixelsPerUnit;
+            Assert.Positive(ground.ApplyDestruction(Mathf.RoundToInt(cell.x) + 10, Mathf.RoundToInt(cell.y) + 8, 3));
+            Assert.That(support.Phase, Is.Not.EqualTo(BuildingPhase.Falling), "A small cut leaves adequate continuous support");
+            yield return Until(() => support.Phase == BuildingPhase.Grounded, "Partial support returns to stable ground");
+            Assert.Positive(ground.ApplyDestruction(Mathf.RoundToInt(cell.x), Mathf.RoundToInt(cell.y), 35));
+            Assert.That(support.Phase, Is.EqualTo(BuildingPhase.Falling));
+            yield return Until(() => support.Phase == BuildingPhase.Settling, "Cannon starts its Ease Out landing");
+            Assert.Positive(ground.ApplyDestruction(Mathf.RoundToInt(cell.x), Mathf.RoundToInt(cell.y) - 32, 31));
+            Assert.That(support.Phase, Is.EqualTo(BuildingPhase.Falling), "A new cut cancels the outdated landing");
+            yield return Until(() => support.Phase == BuildingPhase.Grounded, "Cannon lands on the updated connected floor");
+            var landedAnchor = cannon.GetComponent<BuildingFootprint>().GroundAnchor;
+            Assert.That(landedAnchor.x, Is.EqualTo(anchor.x).Within(.001f));
+            Assert.That(landedAnchor.y, Is.LessThan(anchor.y - .6f));
+        }
+
+        static bool AimAtShield(CannonTower cannon, ShieldLayer target)
+        {
+            var ballistics = new CannonBallistics();
+            var simulated = new System.Collections.Generic.HashSet<ShieldLayer>();
+            var field = typeof(CannonTower).GetField("normalizedAim", Private);
+            var apply = typeof(CannonTower).GetMethod("ApplyAim", Private);
+            var shell = cannon.ProjectilePrefab;
+            var gravity = Physics2D.gravity * shell.GetComponent<Rigidbody2D>().gravityScale;
+            float step = Time.fixedDeltaTime;
+            int steps = Mathf.CeilToInt(shell.Lifetime / step);
+            Physics2D.SyncTransforms();
+            for (int angle = 20; angle <= 78; angle += 2)
+            for (int power = 100; power >= 48; power -= 4)
+            {
+                Vector2 aim = (Vector2)(Quaternion.Euler(0, 0, angle) * Vector2.right) * (power / 100f);
+                field.SetValue(cannon, aim);
+                apply.Invoke(cannon, null);
+                Vector2 position = cannon.Muzzle.position;
+                Vector2 velocity = aim * cannon.MaxProjectileSpeed;
+                int level = cannon.CurrentLevel;
+                simulated.Clear();
+                for (int i = 0; i < steps; i++)
+                {
+                    bool terminal = ballistics.StepShielded(cannon.gameObject.scene, cannon.Owner,
+                        ref position, ref velocity, gravity, shell.CollisionRadius, step, ref level, simulated, out var impact);
+                    if (impact.Layer == target) return true;
+                    if (terminal) break;
+                }
+            }
+            return false;
         }
 
         [UnityTest] public IEnumerator TerritoryVisualFollowsFallingCannonAndClearsDestroyedSource()
@@ -856,6 +1333,10 @@ namespace PirateGame.UI.Tests
             Economy.GoldChanged-=RecordIncome;
             Assert.AreEqual(120,Economy.IncomePerMinute(TerritoryOwner.Blue));
             yield return BuyAndPlace(TerritoryOwner.Blue,Key.Digit3,45,ClosestToCenter);
+            yield return BuyAndPlace(TerritoryOwner.Red, Key.Numpad1, 20,
+                nodes => nodes.Where(n => n.y > -2.4f).OrderBy(n => Mathf.Abs(n.x)).First());
+            yield return Until(() => TerritorySource.ActiveSources.Any(s => s.Owner == TerritoryOwner.Red &&
+                Mathf.Approximately(s.Radius, 2.25f)), "Red balloon reaches placeable ground");
             yield return BuyAndPlace(TerritoryOwner.Red,Key.Numpad4,45,ClosestToCenter);
             Assert.IsFalse(Object.FindFirstObjectByType<BattleFieldHud>().pausePanel.activeInHierarchy);
             var cannon=CannonTower.ActiveTowers.Single(c=>c.Owner==TerritoryOwner.Blue);
@@ -1007,8 +1488,9 @@ namespace PirateGame.UI.Tests
                 Assert.IsTrue(deposit.IsOccupied);
                 Assert.IsFalse(Read<GameObject>(deposit,"depositVisual").activeSelf);
                 Assert.IsFalse(GoldDeposit.ActiveDeposits.Contains(deposit));
-                Assert.AreEqual(deposit.Position.x,mine.transform.position.x,.001f);
-                Assert.AreEqual(deposit.Position.y,mine.transform.position.y-.3f,.02f);
+                Vector2 groundAnchor = mine.GetComponent<BuildingFootprint>().GroundAnchor;
+                Assert.AreEqual(deposit.Position.x,groundAnchor.x,.001f);
+                Assert.AreEqual(deposit.Position.y,groundAnchor.y,.02f);
                 Assert.IsFalse(mine.GetComponent<BuildingConstruction>().Completed);
                 Assert.IsNull(mine.GetComponent<BuildingUpgrade>());
                 Assert.AreEqual(10,mine.GetComponent<CombatHealth>().MaxHealth);
@@ -1069,7 +1551,8 @@ namespace PirateGame.UI.Tests
                 yield return Until(()=>!enemy || !enemy.isActiveAndEnabled,"enemy cannon destroyed the mine");
                 Assert.IsFalse(deposit.IsOccupied);
                 Assert.IsTrue(Read<GameObject>(deposit,"depositVisual").activeSelf);
-                Assert.IsTrue(GoldDeposit.ActiveDeposits.Contains(deposit));
+                Assert.AreEqual(deposit.Phase == DepositPhase.Grounded, GoldDeposit.ActiveDeposits.Contains(deposit));
+                Assert.AreNotEqual(DepositPhase.Unavailable, deposit.Phase, "The projectile must not destroy the resource");
             }
         }
 
@@ -1190,9 +1673,19 @@ namespace PirateGame.UI.Tests
         [UnityTest] public IEnumerator ActualPlayerCannonFireEndsAdditiveLocalMatchAndReplayResets()
         {
             yield return Launch(BattleMode.LocalPvP);
+            AddGroundingTerritory(TerritoryOwner.Blue, -3.25f);
             var scene=SceneManager.GetSceneByName("Level_01");
             var ground=Object.FindFirstObjectByType<DestructibleTerrain>();
             var intact=ground.Mask.Checksum();
+            var firstMask = ground.ArtworkVisual.Visibility;
+            Vector2 cavityStart = (Vector2)ground.transform.position + new Vector2(520.5f, 200.5f) /
+                TerrainMask.PixelsPerUnit;
+            var cavityQuery = new SurfaceQuery(cavityStart, 0f, 1f);
+            Assert.AreEqual(SurfaceStatus.NoSurface, DynamicSurfaceSolver.FindBelow(ground, cavityQuery).Status);
+            Assert.Positive(ground.ApplyDestruction(520,200,15));
+            var cavityFloor = DynamicSurfaceSolver.FindBelow(ground, cavityQuery);
+            Assert.IsTrue(cavityFloor.Found);
+            Assert.IsFalse(ground.ArtworkVisual.IsVisible(520,200));
             yield return BuyAndPlace(TerritoryOwner.Blue,Key.Digit3,45,ClosestToCenter);
             var cannon=CannonTower.ActiveTowers.Single();
             yield return Until(()=>cannon.GetComponent<BuildingConstruction>().Completed,"Construction");
@@ -1221,9 +1714,16 @@ namespace PirateGame.UI.Tests
             CheckBerth(TerritoryOwner.Blue,false);
             CheckBerth(TerritoryOwner.Red,false);
             Assert.AreEqual(30,Ship(TerritoryOwner.Red).CurrentHealth);
-            Assert.AreEqual(intact,Object.FindFirstObjectByType<DestructibleTerrain>().Mask.Checksum());
+            var restored=Object.FindFirstObjectByType<DestructibleTerrain>();
+            Assert.AreEqual(intact,restored.Mask.Checksum());
+            Assert.AreEqual(1, restored.Topology.Revision);
+            Assert.AreEqual(SurfaceStatus.NoSurface, DynamicSurfaceSolver.FindBelow(restored, cavityQuery).Status);
+            Assert.IsTrue(restored.ArtworkVisual.IsVisible(520,200));
+            Assert.AreNotSame(firstMask,restored.ArtworkVisual.Visibility);
+            Assert.IsTrue(firstMask == null, "The previous session's visibility texture is disposed");
             Assert.AreEqual(100,Economy.GetGold(TerritoryOwner.Blue));
             Assert.IsEmpty(CannonTower.ActiveTowers);
+            AddGroundingTerritory(TerritoryOwner.Blue, -3.25f);
             uint[] terrain=TerrainState();
             yield return BuyAndPlace(TerritoryOwner.Blue,Key.Digit3,45,ClosestToCenter);
             cannon=CannonTower.ActiveTowers.Single();

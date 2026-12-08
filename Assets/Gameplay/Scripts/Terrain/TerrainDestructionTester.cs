@@ -80,21 +80,15 @@ namespace PirateGame.Gameplay.Terrain
 
             Vector3 worldPosition = ray.GetPoint(distance);
 
-            Vector3 localPosition =
-                terrain.transform.InverseTransformPoint(
-                    worldPosition);
-
-            int pixelX = Mathf.FloorToInt(
-                localPosition.x * TerrainMask.PixelsPerUnit);
-
-            int pixelY = Mathf.FloorToInt(
-                localPosition.y * TerrainMask.PixelsPerUnit);
+            Vector2Int cell = terrain.Grid.WorldToCell(worldPosition);
+            int pixelX = cell.x;
+            int pixelY = cell.y;
 
             int pixelRadius = Mathf.Max(
                 1,
                 Mathf.RoundToInt(
                     explosionRadius *
-                    TerrainMask.PixelsPerUnit));
+                    terrain.Mask.Resolution));
 
             if (!direct && !terrain.Mask.IsInside(pixelX, pixelY)) return;
 

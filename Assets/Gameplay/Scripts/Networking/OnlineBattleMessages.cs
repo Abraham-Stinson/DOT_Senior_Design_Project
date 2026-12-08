@@ -54,9 +54,20 @@ namespace PirateGame.Gameplay
     public struct BattleBuildingCreated : IBroadcast
     {
         public string Match;
-        public int Id, Slot;
+        public int Id, Slot, TerrainSequence, Deposit;
         public byte Team;
         public Vector3 Position;
+        public Quaternion Rotation;
+    }
+
+    public struct BattleDepositView : IBroadcast
+    {
+        public string Match;
+        public int Deposit, TerrainSequence, Camp, TerrainId, ComponentId, TerrainRevision;
+        public uint Sequence;
+        public Vector2 Position;
+        public float Angle;
+        public Terrain.DepositPhase Phase;
     }
 
     public struct BattleBuildingVisual : IBroadcast

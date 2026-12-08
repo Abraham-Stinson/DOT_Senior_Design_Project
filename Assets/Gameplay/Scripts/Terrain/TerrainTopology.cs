@@ -5,14 +5,10 @@ namespace PirateGame.Gameplay.Terrain
 {
     public sealed class TerrainTopology
     {
-        private int[] labels =
-            new int[TerrainMask.Width * TerrainMask.Height];
-
-        private int[] previousLabels =
-            new int[TerrainMask.Width * TerrainMask.Height];
-
-        private readonly int[] queue =
-            new int[TerrainMask.Width * TerrainMask.Height];
+        private int[] labels;
+        private int[] previousLabels;
+        private int[] queue;
+        private int width, height;
 
         public int ComponentCount { get; private set; }
 
@@ -27,6 +23,16 @@ namespace PirateGame.Gameplay.Terrain
             if (mask == null)
                 throw new ArgumentNullException(nameof(mask));
 
+            if (width != mask.PixelWidth || height != mask.PixelHeight)
+            {
+                width = mask.PixelWidth;
+                height = mask.PixelHeight;
+                labels = new int[width * height];
+                previousLabels = new int[labels.Length];
+                queue = new int[labels.Length];
+                Revision = 0;
+            }
+
             minimumComponentPixels =
                 Math.Max(1, minimumComponentPixels);
 
@@ -39,11 +45,11 @@ namespace PirateGame.Gameplay.Terrain
             ComponentCount = 0;
             RemovedDebrisPixels = 0;
 
-            for (int y = 0; y < TerrainMask.Height; y++)
+            for (int y = 0; y < height; y++)
             {
-                for (int x = 0; x < TerrainMask.Width; x++)
+                for (int x = 0; x < width; x++)
                 {
-                    int index = y * TerrainMask.Width + x;
+                    int index = y * width + x;
 
                     if (labels[index] != 0)
                         continue;
@@ -87,12 +93,12 @@ namespace PirateGame.Gameplay.Terrain
                 return 0;
 
             if (anchorX >= 0 &&
-                anchorX < TerrainMask.Width &&
+                anchorX < width &&
                 anchorY >= 0 &&
-                anchorY < TerrainMask.Height)
+                anchorY < height)
             {
                 int index =
-                    anchorY * TerrainMask.Width + anchorX;
+                    anchorY * width + anchorX;
 
                 if (previousLabels[index] == oldComponentId &&
                     labels[index] != 0)
@@ -107,11 +113,11 @@ namespace PirateGame.Gameplay.Terrain
             int bestY = -1;
             int bestComponent = 0;
 
-            for (int y = 0; y < TerrainMask.Height; y++)
+            for (int y = 0; y < height; y++)
             {
-                for (int x = 0; x < TerrainMask.Width; x++)
+                for (int x = 0; x < width; x++)
                 {
-                    int index = y * TerrainMask.Width + x;
+                    int index = y * width + x;
 
                     if (previousLabels[index] != oldComponentId ||
                         labels[index] == 0)
@@ -162,8 +168,8 @@ namespace PirateGame.Gameplay.Terrain
             {
                 int index = queue[head++];
 
-                int x = index % TerrainMask.Width;
-                int y = index / TerrainMask.Width;
+                int x = index % width;
+                int y = index / width;
 
                 TryVisit(
                     mask, x - 1, y,
@@ -195,7 +201,7 @@ namespace PirateGame.Gameplay.Terrain
             if (!mask.IsInside(x, y))
                 return;
 
-            int index = y * TerrainMask.Width + x;
+            int index = y * width + x;
 
             if (labels[index] != 0)
                 return;
@@ -209,13 +215,13 @@ namespace PirateGame.Gameplay.Terrain
 
         public int GetComponentId(int x, int y)
         {
-            if (x < 0 || x >= TerrainMask.Width ||
-                y < 0 || y >= TerrainMask.Height)
+            if (x < 0 || x >= width ||
+                y < 0 || y >= height)
             {
                 return 0;
             }
 
-            return labels[y * TerrainMask.Width + x];
+            return labels[y * width + x];
         }
     }
 }

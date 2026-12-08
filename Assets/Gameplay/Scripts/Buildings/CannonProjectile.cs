@@ -373,31 +373,18 @@ namespace PirateGame.Gameplay.Buildings
                 terrain.Mask != null &&
                 explosionRadius > 0f)
             {
-                Vector3 localPoint =
-                    terrain.transform.InverseTransformPoint(
-                        new Vector3(
-                            impact.Point.x,
-                            impact.Point.y,
-                            terrain.transform.position.z));
-
-                int pixelX = Mathf.FloorToInt(
-                    localPoint.x *
-                    TerrainMask.PixelsPerUnit);
-
-                int pixelY = Mathf.FloorToInt(
-                    localPoint.y *
-                    TerrainMask.PixelsPerUnit);
+                Vector2Int cell = terrain.Grid.WorldToCell(impact.Point);
 
                 int pixelRadius = Mathf.Max(
                     1,
                     Mathf.RoundToInt(
                         explosionRadius *
-                        TerrainMask.PixelsPerUnit));
+                        terrain.Mask.Resolution));
 
                 // Use the existing destruction gateway.
                 removedPixels = terrain.ApplyDestruction(
-                    pixelX,
-                    pixelY,
+                    cell.x,
+                    cell.y,
                     pixelRadius);
             }
 

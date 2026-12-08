@@ -29,6 +29,7 @@ namespace PirateGame.Gameplay.Buildings
         private bool focused, docked;
         private SpriteRenderer highlight, counterDisc;
         private TextMeshPro prompts, counter;
+        private Transform worldUi;
         private Texture2D discTexture;
         private Sprite discSprite;
         LineRenderer cooldownRing;
@@ -75,6 +76,7 @@ namespace PirateGame.Gameplay.Buildings
             bool completed = Time.time < readyUntil;
             if (!focused && !cooling && !completed) { HideAll(); return; }
             EnsureView();
+            worldUi.rotation = Quaternion.identity;
 
             highlight.gameObject.SetActive(focused);
             if (focused)
@@ -174,12 +176,14 @@ namespace PirateGame.Gameplay.Buildings
             discTexture.SetPixels32(pixels);
             discTexture.Apply();
             discSprite = Sprite.Create(discTexture, new Rect(0,0,size,size), new Vector2(.5f,.5f), size);
-            highlight = MakeDisc("InteractionHighlight", highlightSortingOrder);
-            counterDisc = MakeDisc("CooldownDisc", textSortingOrder - 1);
+            worldUi = new GameObject("Upright tower feedback").transform;
+            worldUi.SetParent(transform, false);
+            highlight = MakeDisc("InteractionHighlight", highlightSortingOrder, transform);
+            counterDisc = MakeDisc("CooldownDisc", textSortingOrder - 1, worldUi);
             counterDisc.transform.localScale = new Vector3(.48f,.48f,1f);
             counterDisc.color = new Color(.30f,.19f,.12f,.98f);
             var ringRoot = new GameObject("Cooldown progress");
-            ringRoot.transform.SetParent(transform, false);
+            ringRoot.transform.SetParent(worldUi, false);
             cooldownRing = ringRoot.AddComponent<LineRenderer>();
             cooldownRing.sharedMaterial = counterDisc.sharedMaterial;
             cooldownRing.useWorldSpace = false;
@@ -193,10 +197,10 @@ namespace PirateGame.Gameplay.Buildings
             prompts.rectTransform.pivot = new Vector2(.5f, 1f);
         }
 
-        private SpriteRenderer MakeDisc(string label, int order)
+        private SpriteRenderer MakeDisc(string label, int order, Transform parent)
         {
             var obj = new GameObject(label);
-            obj.transform.SetParent(transform, false);
+            obj.transform.SetParent(parent, false);
             var renderer = obj.AddComponent<SpriteRenderer>();
             renderer.sprite = discSprite;
             renderer.sortingOrder = order;
@@ -206,7 +210,7 @@ namespace PirateGame.Gameplay.Buildings
         private TextMeshPro MakeText(string label, float size, TextAlignmentOptions alignment, Vector2 dimensions)
         {
             var obj = new GameObject(label);
-            obj.transform.SetParent(transform, false);
+            obj.transform.SetParent(worldUi, false);
             var tmp = obj.AddComponent<TextMeshPro>();
             if (TMP_Settings.defaultFontAsset != null) tmp.font = TMP_Settings.defaultFontAsset;
             tmp.fontSize = size;

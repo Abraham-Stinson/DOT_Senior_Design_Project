@@ -338,6 +338,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.Buildings.BuildingFootprint
   owner: 1
   halfSize: {x: 0.3, y: 0.45}
+  maximumSlope: 40
+  minimumGroundSupport: 0.65
+  groundContactTolerance: 0.06
+  settlingSeconds: 0.2
+  visualEmbedDepth: 0.045
+  groundBaseVisual: {fileID: 6825200000000000005}
 --- !u!114 &9061632137675725480
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -99,7 +99,11 @@ namespace PirateGame.Gameplay.Combat
             bool building = construction && !construction.Completed;
             bool alive = !Health.IsDead;
             bool visible = alive && (focused || building || Time.time < revealUntil);
-            if (barRoot) barRoot.gameObject.SetActive(showHealthBar && visible);
+            if (barRoot)
+            {
+                barRoot.rotation = Quaternion.identity;
+                barRoot.gameObject.SetActive(showHealthBar && visible);
+            }
             if (shownHealth != Health.CurrentHealth || shownMaximum != Health.MaxHealth)
             {
                 previousHealth = Health.CurrentHealth;

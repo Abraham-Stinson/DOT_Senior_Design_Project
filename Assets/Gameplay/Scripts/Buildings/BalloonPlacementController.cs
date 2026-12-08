@@ -295,8 +295,6 @@ namespace PirateGame.Gameplay.Buildings
             if (terrains == null)
                 return false;
 
-            float ppu = TerrainMask.PixelsPerUnit;
-
             foreach (var terrain in terrains)
             {
                 if (terrain == null ||
@@ -308,6 +306,7 @@ namespace PirateGame.Gameplay.Buildings
                     continue;
                 }
 
+                float ppu = terrain.Mask.Resolution;
                 Vector2 local =
                     terrain.transform.InverseTransformPoint(
                         point);
@@ -318,7 +317,7 @@ namespace PirateGame.Gameplay.Buildings
                         (local.x - terrainClearance) * ppu));
 
                 int maxX = Mathf.Min(
-                    TerrainMask.Width - 1,
+                    terrain.Mask.PixelWidth - 1,
                     Mathf.CeilToInt(
                         (local.x + terrainClearance) * ppu));
 
@@ -328,7 +327,7 @@ namespace PirateGame.Gameplay.Buildings
                         (local.y - terrainClearance) * ppu));
 
                 int maxY = Mathf.Min(
-                    TerrainMask.Height - 1,
+                    terrain.Mask.PixelHeight - 1,
                     Mathf.CeilToInt(
                         (local.y + terrainClearance) * ppu));
 
