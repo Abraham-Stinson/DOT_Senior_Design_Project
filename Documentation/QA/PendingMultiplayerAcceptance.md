@@ -95,7 +95,7 @@ Host/guest ayrı adımlarını, log gereksinimlerini, build kimliğini ve Shield
 
 ## M3.4-B · Bina oturma pozu
 
-İki bilgisayarlı Steam kabulü **bekliyor**. Poz ve terrain sırası içeren bina oluşturma mesajı için iki uçta aynı **protokol 5** sürümünü kullanın.
+İki bilgisayarlı Steam kabulü **bekliyor**. Güncel M3.4-QA-R3 kabulü için iki uçta aynı **protokol 6** Development Build’i kullanın.
 
 | Kayıt | Kabul işlemi ve beklenen sonuç | Durum |
 |---|---|---|
@@ -119,3 +119,34 @@ Host/guest ayrı adımlarını, log gereksinimlerini, build kimliğini ve Shield
 |---|---|---|
 | M34D-01 | Host ve konuk sırayla aynı terrain’e iki örtüşen kesik uygulasın. Her iki uçta collider, gövde ve kesik içindeki bitki pikselleri aynı konumda güncellenir. E1 sıra ve checksum eşleşir. | Bekliyor |
 | M34D-02 | Kesikle destek kaybı oluşturun. İki uç aynı bina ve cevher sonucunu görür. Yeni maç başlangıcında orijinal fiziksel ve görsel maskeler geri gelir. | Bekliyor |
+
+## M3.4-QA-R1 · Dört gameplay düzeltmesi
+
+İki fiziksel bilgisayarda iki ayrı Steam hesabı ve aynı protokol 6 build’i ile çalıştırın. Host ve Guest rollerini değiştirip tekrar edin. Sorun halinde her iki uçtan Player.log, takım, MatchId, kaynak kimliği ve terrain olay sırasını kaydedin.
+
+| Kayıt | Kabul işlemi ve beklenen sonuç | Durum |
+|---|---|---|
+| M34QA1-01 | İki tarafta da balonun yakınındaki boş kara düğümünden kule kurun. Gerçek fiziksel çakışma ve dolu kara düğümü iki uçta da engellenir. | Bekliyor |
+| M34QA1-02 | Cannon ve Shield’a bir miktar uzaktan yaklaşın ve yanaşın. İki uçta filika yumuşak hareket eder. Kule yalnızca yanaşma tamamlandığında kullanılır. Ayrılma çalışır. | Bekliyor |
+| M34QA1-03 | Yapı taşırken, düğüm yakaladığınızda ve kuleyle etkileşirken yerel komutları karşılaştırın. Komutlar sırasıyla yükün üstünde, filikanın üstünde ve kulenin altında kalır. | Bekliyor |
+| M34QA1-04 | Cevheri iki ardışık kesikle taşıyın. Host ve Guest’te eski düğüm kalkar, kaynak hareket ederken ve contested alandayken inşa engellenir. Kaynak geçerli alana oturduğunda aynı kaynak kimliğinden tek kamp kurulur. Replay başlangıç durumunu geri yükler. | Bekliyor |
+
+## M3.4-QA-R2 · Gerçek Level_01 kabulü
+
+İki bilgisayarda aynı protokol 6 Development Build’i ve iki ayrı Steam hesabı kullanın. R2, M34QA1-02’de tarif edilen kuleye yumuşak yanaşmanın yerini alır. Güncel maden kabulü için `M34QA3-04` adımını kullanın. Testi diğer rol ve takımla tekrarlayın.
+
+| Kayıt | Kabul işlemi ve beklenen sonuç | Durum |
+|---|---|---|
+| M34QA2-01 | Host ve Guest uygun kara düğümünün üstüne balon, altındaki düğüme kara binası kurar. Kara–kara ve balon–balon rezervasyonları aynı kategoride kurulum engelini korur. | Bekliyor |
+| M34QA2-02 | Her operatör kendi taşıdığı yapının düğüm yakalarken büyümesini ve düğümü bırakırken küçülmesini gözler. Kurulu kuleye giriş doğrudan gerçekleşir. Gemi geçişi ve contextual UI ankrajları korunur. | Bekliyor |
+| M34QA2-04 | Cevher, Mining Camp ve terrain sırası için güncel R3 senaryosunu uygulayın. | Bekliyor · `M34QA3-04` |
+
+## M3.4-QA-R3 · Arazi yıkımı sonrası destek
+
+İki fiziksel bilgisayarda aynı protokol 6 Development Build’i (`Builds/WindowsGameplay_M3_4_QA_R3_Closure/`) ve ayrı Steam hesaplarıyla doğrulayın. Roller değiştirildiğinde aynı sonucu bekleyin. Her iki uçtan build kimliği, Player.log, maç kimliği, terrain olay sırası, revizyon ve ilgili bina veya kaynak kimliğini kaydedin. Yerel FishNet ve tek-host Steam sonuçları [R3 teknik raporunda](M3_4_QA_R3_Terrain_Surface_Support_Placement.md) tutulur.
+
+| Kayıt | Kabul işlemi ve beklenen sonuç | Durum |
+|---|---|---|
+| M34QA3-05 | Lv1, Lv2 ve Lv3 atışlarıyla bina desteğini kesin. Aynı bağlı parçada geçerli temasta iki uç aynı iniş pozunu görmeli. Boşlukta dünya sınırı, bağımsız parçada temas kaynaklı yıkım görülmeli. | Bekliyor |
+| M34QA3-06 | Yeterli genişlikteki yeni krater tabanına ayrı ayrı Cannon ve Shield kurun. İki uçta eski düğüm kalkmalı ve bina aynı terrain sırası uygulandıktan sonra aynı pozda görünmeli. Dar krater davranışı [REV-002](M3_4_Required_Revisions.md) kapsamında açık. | Bekliyor |
+| M34QA3-04 | Ayrı Lv1, Lv2 ve Lv3 atışlarında cevheri düşürün. Tek kesik sonrası geçerli desteğe oturan cevherden kamp kurun. Kaynak kimliği, bağlı parça, kamp pozu ve üretim eşleşmeli. Hareketli, çekişmeli, sahiplenilmiş veya çakışan konumda inşa engellenmeli. Direğin görünümü [REV-001](M3_4_Required_Revisions.md) kapsamında açık. | Bekliyor |

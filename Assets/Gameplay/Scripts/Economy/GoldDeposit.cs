@@ -41,6 +41,17 @@ namespace PirateGame.Gameplay.Economy
         public int InitialTerrainId => contact ? contact.InitialTerrainId : 0;
         public int InitialComponentId => contact ? contact.InitialComponentId : 0;
         public bool IsAvailable => isActiveAndEnabled && Phase == DepositPhase.Grounded && !IsOccupied;
+        internal int TerrainRevision => contact ? contact.TerrainRevision : 0;
+        internal float SupportWidth => contact.FootWidth;
+        internal bool HasCurrentSupport(DestructibleTerrain terrain) => IsAvailable && contact &&
+            terrain && terrain.isActiveAndEnabled && terrain.Topology != null &&
+            TerrainId == terrain.TerrainId && ComponentId > 0 && TerrainRevision == terrain.Topology.Revision;
+
+        internal bool TryGetPhysicalContact(DestructibleTerrain terrain, int component, out Vector2Int cell)
+        {
+            cell = default;
+            return contact && contact.TryGetPhysicalContact(terrain, component, out cell);
+        }
 
         public bool IsOccupied => occupyingCamp != null || replicaCampId != 0;
 
@@ -122,6 +133,9 @@ namespace PirateGame.Gameplay.Economy
         }
 
         internal bool IsClaimedBy(MiningCamp camp) => occupyingCamp == camp;
+
+        internal Vector3 CampOffset => campOffset;
+        internal void SetCampOffset(Vector3 offset) => campOffset = offset;
 
         internal bool TryReadSnapshot(int terrainSequence, out BattleDepositView view)
         {

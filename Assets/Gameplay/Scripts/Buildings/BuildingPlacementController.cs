@@ -44,20 +44,24 @@ namespace PirateGame.Gameplay.Buildings
             public bool Contested;
             public BuildingGroundPose? GroundPose;
             public GoldDeposit Deposit;
+            public DestructibleTerrain DepositTerrain;
             public Vector2 DepositPosition;
+            public (int terrain, int component, int revision) DepositSupport;
 
             public PlacementNode(
                 Vector2 position,
                 Vector2 visualAnchor,
                 bool contested,
-                BuildingGroundPose? groundPose, GoldDeposit deposit)
+                BuildingGroundPose? groundPose, GoldDeposit deposit, DestructibleTerrain depositTerrain)
             {
                 Position = position;
                 VisualAnchor = visualAnchor;
                 Contested = contested;
                 GroundPose = groundPose;
                 Deposit = deposit;
+                DepositTerrain = depositTerrain;
                 DepositPosition = deposit ? deposit.Position : default;
+                DepositSupport = deposit ? DepositSupportOf(deposit) : default;
             }
         }
 
@@ -163,6 +167,7 @@ namespace PirateGame.Gameplay.Buildings
         private Transform previewAimPivot;
         private Quaternion previewRestAim, previewWorldAim;
         private SpriteRenderer previewBase;
+        private SpriteRenderer previewFoundation;
         private BuildingFootprint previewFootprint;
         private Vector3 previewBasePosition, previewBaseScale;
         private bool previewGrounded;
@@ -176,7 +181,9 @@ namespace PirateGame.Gameplay.Buildings
             public float BaseScale;
             public bool Valid;
             public GoldDeposit Deposit;
+            public DestructibleTerrain DepositTerrain;
             public Vector2 DepositPosition;
+            public (int terrain, int component, int revision) DepositSupport;
         }
 
         private readonly List<NodeMarker>
@@ -202,7 +209,9 @@ namespace PirateGame.Gameplay.Buildings
         {
             terrains =
                 FindObjectsByType<DestructibleTerrain>(
-                    FindObjectsSortMode.None);
+                    FindObjectsInactive.Include, FindObjectsSortMode.None);
+            foreach (var terrain in terrains)
+                if (terrain.gameObject.scene == gameObject.scene) terrain.TerrainChanged += OnTerrainChanged;
 
             if (zeppelin) tenderArt = zeppelin.GetComponent<ClassicPirateArt>();
             if (ship != null) shipTarget = ship.GetComponent<CombatTarget>();
@@ -233,11 +242,26 @@ namespace PirateGame.Gameplay.Buildings
         [SerializeField] Color capturedNodeTint = new(.55f, 1f, .68f);
         readonly System.Collections.Generic.List<SpriteRenderer> carriedRenderers = new();
 
+        internal Bounds PilotBounds() => new(zeppelin.position + Vector3.up * .06f, new Vector3(1.15f, .78f, 0));
+
+        internal Bounds CargoBounds()
+        {
+            Bounds bounds = new(preview ? preview.transform.position : zeppelin.position, Vector3.zero);
+            bool found = false;
+            foreach (var visual in carriedRenderers)
+            {
+                if (!visual || !visual.enabled || !visual.gameObject.activeInHierarchy) continue;
+                if (found) bounds.Encapsulate(visual.bounds);
+                else bounds = visual.bounds;
+                found = true;
+            }
+            return bounds;
+        }
+
         internal Bounds CarryBounds()
         {
-            var bounds = new Bounds(zeppelin.position, new Vector3(1.1f, .5f, 0));
-            foreach (var visual in carriedRenderers)
-                if (visual) bounds.Encapsulate(visual.bounds);
+            var bounds = PilotBounds();
+            bounds.Encapsulate(CargoBounds());
             if (rope) bounds.Encapsulate(rope.bounds);
             if (tenderArt) bounds.Encapsulate(tenderArt.CargoPoint);
             if (Captured)
@@ -250,7 +274,8 @@ namespace PirateGame.Gameplay.Buildings
             return bounds;
         }
 
-        internal bool Captured => isCarrying && nodeCaptured;
+        internal bool Captured => isCarrying && nodeCaptured &&
+            (!capturedGroundPose.HasValue || capturedGroundPose.Value.IsCurrent);
         internal int SelectedSlot => selectedSlot;
         internal BuildingSlot GetSlot(int index) => ActiveSlots[index];
         internal BuildingSlot SelectedCard => GetSlot(selectedSlot);
@@ -525,6 +550,8 @@ namespace PirateGame.Gameplay.Buildings
 
             preview.transform.position = SuspendedPosition(carryScale);
             preview.transform.localScale = Vector3.one * carryScale;
+            if (carriedSlot.placementMode == PlacementMode.Deposit)
+                previewFoundation = MiningCamp.CreateFoundation(preview.transform, ropeSprite, 13);
 
             GameObject ropeObject =
                 new GameObject("CarryRope");
@@ -639,62 +666,20 @@ namespace PirateGame.Gameplay.Buildings
             int maxX = Mathf.FloorToInt(
                 (maximum.x - originX) / spacing);
 
+            var settings = slot.prefab.GetComponent<BuildingFootprint>();
             foreach (var terrain in terrains)
             {
                 if (!ValidTerrain(terrain))
                     continue;
 
-                float ppu = terrain.Mask.Resolution;
-                Vector3 origin = terrain.transform.position;
-
                 for (int i = minX; i <= maxX; i++)
                 {
                     float x = originX + i * spacing;
-
-                    int firstX = Mathf.Max(
-                        0,
-                        Mathf.FloorToInt(
-                            (x - slot.halfSize.x -
-                            origin.x) * ppu + Epsilon));
-
-                    int lastX = Mathf.Min(
-                        terrain.Mask.PixelWidth - 1,
-                        Mathf.CeilToInt(
-                            (x + slot.halfSize.x -
-                            origin.x) * ppu - Epsilon) - 1);
-
-                    if (firstX > lastX)
-                        continue;
-
-                    bool aboveSolid = false;
-
-                    for (int row = terrain.Mask.PixelHeight - 1;
-                         row >= 0;
-                         row--)
-                    {
-                        bool solid = false;
-
-                        for (int px = firstX;
-                             px <= lastX;
-                             px++)
-                        {
-                            if (terrain.Mask.IsSolid(px, row))
-                            {
-                                solid = true;
-                                break;
-                            }
-                        }
-
-                        if (solid && !aboveSolid)
-                        {
-                            float surfaceY =
-                                origin.y + (row + 1) / ppu;
-
-                            AddGroundNode(slot, terrain, x, surfaceY);
-                        }
-
-                        aboveSolid = solid;
-                    }
+                    // A tall crater rim must not hide the new floor exposed under this grid column.
+                    var surfaces = new TerrainLandingUtility.ExposedSurfaces(terrain, x,
+                        maximum.y + slot.halfSize.y, minimum.y - slot.halfSize.y);
+                    while (surfaces.Next(out float height, out int component))
+                        AddGroundNode(slot, terrain, new Vector2(x, height), component, settings);
                 }
             }
         }
@@ -702,49 +687,47 @@ namespace PirateGame.Gameplay.Buildings
         private void CollectDepositNodes(
             BuildingSlot slot)
         {
-            foreach (var deposit in
-                     GoldDeposit.ActiveDeposits)
+            var settings = slot.prefab.GetComponent<BuildingFootprint>();
+            foreach (var deposit in GoldDeposit.ActiveDeposits)
             {
-                if (deposit == null || !deposit.IsAvailable ||
-                    deposit.gameObject.scene !=
-                        gameObject.scene)
-                {
-                    continue;
-                }
-
+                if (!deposit || !deposit.IsAvailable || deposit.gameObject.scene != gameObject.scene) continue;
                 Vector2 p = deposit.Position;
                 if (matchSlots != null && !territorySystem.CanBuildInTerritory(owner, p)) continue;
-
-                SurfaceResult best = default;
-                var query = new SurfaceQuery(p + Vector2.up * .15f, 0f, .65f);
-                foreach (var terrain in terrains)
-                {
-                    if (!ValidTerrain(terrain)) continue;
-                    var surface = DynamicSurfaceSolver.FindBelow(terrain, query);
-                    if (surface.Found && (!best.Found || surface.Contact.y > best.Contact.y ||
-                        (surface.Contact.y == best.Contact.y && surface.TerrainId < best.TerrainId)))
-                        best = surface;
-                }
-
-                if (best.Found) AddGroundNode(slot, best.Terrain, p.x, best.Contact.y, best, deposit);
-                else TryAddNode(slot, p + Vector2.up * slot.halfSize.y, p, invalidGround: true, resource: deposit);
+                var terrain = CurrentDepositTerrain(deposit);
+                if (!terrain) continue;
+                if (DepositFitRejection(slot, deposit, terrain, settings, out var pose) == null)
+                    TryAddNode(slot, pose.Position, p, pose, resource: deposit, resourceTerrain: terrain);
+                else TryAddNode(slot, p + Vector2.up * slot.halfSize.y, p,
+                    invalidGround: true, resource: deposit, resourceTerrain: terrain);
             }
         }
 
-        private void AddGroundNode(BuildingSlot slot, DestructibleTerrain terrain, float x, float surfaceY,
-            SurfaceResult deposit = default, GoldDeposit resource = null)
+        private DestructibleTerrain CurrentDepositTerrain(GoldDeposit deposit)
         {
-            var visual = new Vector2(x, surfaceY);
-            var position = visual + Vector2.up * slot.halfSize.y;
-            var settings = slot.prefab.GetComponent<BuildingFootprint>();
-            float top = surfaceY + (deposit.Found ? slot.halfSize.x + .002f : .002f);
-            if (settings && BuildingGroundPose.TrySolve(terrain, x, top, surfaceY - 1f,
-                    slot.halfSize, settings, out var pose) &&
-                (!deposit.Found || pose.Surface.ComponentId == deposit.ComponentId) &&
+            foreach (var terrain in terrains)
+                if (ValidTerrain(terrain) && deposit.HasCurrentSupport(terrain)) return terrain;
+            return null;
+        }
+
+        private string DepositFitRejection(BuildingSlot slot, GoldDeposit deposit, DestructibleTerrain terrain,
+            BuildingFootprint settings, out BuildingGroundPose pose)
+        {
+            pose = default;
+            if (!settings) return "MissingCampFootprint";
+            return BuildingGroundPose.TrySolveAtDeposit(terrain, deposit, terrains, slot.halfSize, settings,
+                out pose, out var reason) ? null : reason;
+        }
+
+        private void AddGroundNode(BuildingSlot slot, DestructibleTerrain terrain, Vector2 contact, int component,
+            BuildingFootprint settings)
+        {
+            var position = contact + Vector2.up * slot.halfSize.y;
+            if (settings && BuildingGroundPose.TrySolveAtSurface(terrain, contact, component, slot.halfSize, settings,
+                    out var pose, out _) &&
                 FitsOtherTerrain(pose, slot.halfSize, settings.GroundContactTolerance))
-                TryAddNode(slot, pose.Position, pose.Anchor, pose, resource: resource);
+                TryAddNode(slot, pose.Position, pose.Anchor, pose);
             else
-                TryAddNode(slot, position, visual, invalidGround: true, resource: resource);
+                TryAddNode(slot, position, contact, invalidGround: true);
         }
 
         private bool FitsOtherTerrain(BuildingGroundPose pose, Vector2 halfSize, float tolerance)
@@ -761,34 +744,26 @@ namespace PirateGame.Gameplay.Buildings
             Vector2 point,
             Vector2? visualAnchor = null,
             BuildingGroundPose? pose = null,
-            bool invalidGround = false, GoldDeposit resource = null)
+            bool invalidGround = false, GoldDeposit resource = null, DestructibleTerrain resourceTerrain = null)
         {
-            if (point.x < minimum.x ||
-                point.x > maximum.x ||
-                point.y < minimum.y ||
-                point.y > maximum.y)
-            {
-                return;
-            }
+            Vector2 territoryPoint = resource ? resource.Position : point;
+            var coverage = territorySystem.GetCoverage(territoryPoint);
+            if (NodeRejection(slot, point, pose?.Rotation ?? Quaternion.identity, coverage) != null) return;
+            nodes.Add(new PlacementNode(point, visualAnchor ?? point, coverage == TerritoryCoverage.Contested || invalidGround,
+                pose, resource, resourceTerrain));
+        }
 
-            TerritoryCoverage coverage =
-                territorySystem.GetCoverage(point);
-
-            bool contested =
-                coverage == TerritoryCoverage.Contested;
-
-            if (contested && !isCarrying)
-                return;
-
-            if (!contested &&
-                !territorySystem.CanBuildInTerritory(
-                    owner, point))
-            {
-                return;
-            }
-
+        private string NodeRejection(BuildingSlot slot, Vector2 point, Quaternion rotation, TerritoryCoverage coverage)
+        {
+            if (point.x < minimum.x || point.x > maximum.x || point.y < minimum.y || point.y > maximum.y)
+                return "OutsidePlacementBounds";
+            if (coverage == TerritoryCoverage.Contested && !isCarrying) return "ContestedTerritory";
+            bool ownsTerritory = owner == TerritoryOwner.Blue && coverage == TerritoryCoverage.Blue ||
+                owner == TerritoryOwner.Red && coverage == TerritoryCoverage.Red;
+            if (coverage != TerritoryCoverage.Contested && !ownsTerritory)
+                return "OutsideTeamTerritory";
             if (slot.placementMode == PlacementMode.Floating && OverlapsTerrain(point, slot.halfSize))
-                return;
+                return "TerrainOverlap";
 
             foreach (var building in
                      BuildingFootprint.ActiveBuildings)
@@ -800,10 +775,7 @@ namespace PirateGame.Gameplay.Buildings
                     continue;
                 }
 
-                if (building.Overlaps(point, slot.halfSize, pose?.Rotation ?? Quaternion.identity))
-                {
-                    return;
-                }
+                if (BlocksPlacement(building, slot, point, rotation)) return "OccupiedFootprint";
             }
 
             // Floating buildings cannot occupy
@@ -827,18 +799,22 @@ namespace PirateGame.Gameplay.Buildings
                     if (Vector2.Distance(
                         source.Center, point) < 0.6f)
                     {
-                        return;
+                        return "OccupiedTerritorySource";
                     }
                 }
             }
 
             // The sail, mast and HP bar are presentation. Only the hull blocks placement.
             if (shipTarget != null && shipTarget.OverlapsPlacement(point, slot.halfSize))
-                return;
+                return "ShipHull";
 
-            nodes.Add(
-                new PlacementNode(point, visualAnchor ?? point, contested || invalidGround, pose, resource));
+            return null;
         }
+
+        internal static bool BlocksPlacement(BuildingFootprint building, BuildingSlot slot,
+            Vector2 position, Quaternion rotation) =>
+            building.IsFloating == (slot.placementMode == PlacementMode.Floating) &&
+            building.Overlaps(position, slot.halfSize, rotation);
 
         private bool ValidTerrain(
             DestructibleTerrain terrain)
@@ -915,7 +891,9 @@ namespace PirateGame.Gameplay.Buildings
 
             foreach (var node in nodes)
             {
-                if (node.Contested || node.Deposit && !SameAvailableDeposit(node.Deposit, node.DepositPosition))
+                if (node.Contested || node.GroundPose.HasValue && !node.GroundPose.Value.IsCurrent ||
+                    node.Deposit && !SameAvailableDeposit(node.Deposit, node.DepositTerrain,
+                        node.DepositPosition, node.DepositSupport))
                     continue;
 
                 Vector2 p = node.Position;
@@ -952,42 +930,30 @@ namespace PirateGame.Gameplay.Buildings
             if (preview == null)
                 return;
 
-            if (nodeCaptured && capturedGroundPose.HasValue)
-            {
-                var pose = capturedGroundPose.Value;
-                preview.transform.SetPositionAndRotation(pose.Position, pose.Rotation);
-                preview.transform.localScale = Vector3.one;
-                ShowGroundedPreview(true);
-                UpdateRope();
-                return;
-            }
-
-            preview.transform.rotation = Quaternion.identity;
-            ShowGroundedPreview(false);
+            bool grounded = nodeCaptured && capturedGroundPose.HasValue;
             Vector3 target = nodeCaptured
                 ? new Vector3(
                     capturedPosition.x,
                     capturedPosition.y, 0f)
                 : SuspendedPosition(carryScale);
 
-            float scale = nodeCaptured
-                ? 1f
-                : carryScale;
-
-            float t = 1f -
-                Mathf.Exp(
-                    -animationSpeed * Time.deltaTime);
-
-            preview.transform.position =
-                Vector3.Lerp(
-                    preview.transform.position,
-                    target, t);
-
-            preview.transform.localScale =
-                Vector3.Lerp(
-                    preview.transform.localScale,
-                    Vector3.one * scale, t);
-
+            var rotation = grounded ? capturedGroundPose.Value.Rotation : Quaternion.identity;
+            var scale = Vector3.one * (nodeCaptured ? 1f : carryScale);
+            float t = 1f - Mathf.Exp(-animationSpeed * Time.deltaTime);
+            var visual = preview.transform;
+            Vector3 position = Vector3.Lerp(visual.position, target, t);
+            Quaternion angle = Quaternion.Slerp(visual.rotation, rotation, t);
+            visual.SetPositionAndRotation((position - target).sqrMagnitude < .000001f ? target : position, angle);
+            var size = Vector3.Lerp(visual.localScale, scale, t);
+            visual.localScale = (size - scale).sqrMagnitude < .000001f ? scale : size;
+            ShowGroundedPreview(grounded);
+            if (previewFoundation)
+            {
+                if (grounded && visual.localScale.x == 1f && visual.position == target)
+                    MiningCamp.DrawFoundation(previewFoundation, capturedGroundPose.Value.Anchor,
+                        capturedGroundPose.Value.Surface.Contact);
+                else previewFoundation.gameObject.SetActive(false);
+            }
             UpdateRope();
         }
 
@@ -1000,7 +966,7 @@ namespace PirateGame.Gameplay.Buildings
             }
             if (previewGrounded == grounded) return;
             previewGrounded = grounded;
-            if (!previewBase) return;
+            if (!previewBase || carriedSlot.placementMode == PlacementMode.Deposit) return;
             if (grounded) previewFootprint.EmbedBase(previewBase);
             else
             {
@@ -1016,6 +982,7 @@ namespace PirateGame.Gameplay.Buildings
             if (active)
             {
                 nodeCaptured = false;
+                if (previewFoundation) previewFoundation.gameObject.SetActive(false);
                 foreach (var marker in markers) marker.Anchor.gameObject.SetActive(false);
             }
             if (preview)
@@ -1080,7 +1047,11 @@ namespace PirateGame.Gameplay.Buildings
             FindCapturedNode();
 
             if (!nodeCaptured)
+            {
+                LogDepositRejection();
+                LogGroundRejection();
                 return false;
+            }
 
             Vector3 position = new Vector3(
                 capturedPosition.x,
@@ -1099,6 +1070,84 @@ namespace PirateGame.Gameplay.Buildings
             ClearCarry();
             RefreshNodes();
             return true;
+        }
+
+        private void LogGroundRejection()
+        {
+            if (!GameplayDebugTools.Enabled || carriedSlot.placementMode != PlacementMode.Ground) return;
+            Vector2 origin = zeppelin.position;
+            float x = territorySystem.SnapToGrid(origin).x;
+            var settings = carriedSlot.prefab.GetComponent<BuildingFootprint>();
+            if (!settings) return;
+            foreach (var terrain in terrains)
+            {
+                if (!ValidTerrain(terrain)) continue;
+                var surfaces = new TerrainLandingUtility.ExposedSurfaces(terrain, x, origin.y,
+                    origin.y - maximumReach - carriedSlot.halfSize.y * 2f);
+                if (!surfaces.Next(out float height, out int component)) continue;
+                var contact = new Vector2(x, height);
+                bool fits = BuildingGroundPose.TrySolveAtSurface(terrain, contact, component, carriedSlot.halfSize,
+                    settings, out var pose, out var reason);
+                Vector2 node = fits ? pose.Position : contact + Vector2.up * carriedSlot.halfSize.y;
+                if (fits)
+                {
+                    var coverage = territorySystem.GetCoverage(node);
+                    reason = coverage == TerritoryCoverage.Contested ? "ContestedTerritory" :
+                        !FitsOtherTerrain(pose, carriedSlot.halfSize, settings.GroundContactTolerance) ? "OtherTerrainClearance" :
+                        NodeRejection(carriedSlot, node, pose.Rotation, coverage) ?? "OutsideCaptureRange";
+                }
+                Debug.Log($"[Placement QA] team={owner} query={origin} contact={contact} node={node} " +
+                    $"terrain={terrain.TerrainId} fragment={component} revision={terrain.Topology.Revision} cause={reason}");
+                return;
+            }
+            Debug.Log($"[Placement QA] team={owner} query={origin} column={x:F2} cause=NoExposedSurface");
+        }
+
+        private void LogDepositRejection()
+        {
+            if (!GameplayDebugTools.Enabled || carriedSlot.placementMode != PlacementMode.Deposit) return;
+            GoldDeposit nearest = null;
+            float best = float.PositiveInfinity;
+            foreach (var deposit in FindObjectsByType<GoldDeposit>(FindObjectsSortMode.None))
+            {
+                if (deposit.gameObject.scene != gameObject.scene) continue;
+                float distance = (deposit.Position - (Vector2)zeppelin.position).sqrMagnitude;
+                if (distance >= best) continue;
+                nearest = deposit;
+                best = distance;
+            }
+            if (!nearest)
+            {
+                Debug.Log($"[Placement QA] team={owner} cause=NoDeposit");
+                return;
+            }
+
+            TerritoryCoverage coverage = territorySystem.GetCoverage(nearest.Position);
+            string reason;
+            Vector2 node = nearest.Position;
+            if (nearest.IsOccupied) reason = "DepositClaimed";
+            else if (!nearest.IsAvailable) reason = "DepositUnavailable";
+            else if (coverage == TerritoryCoverage.Contested) reason = "ContestedTerritory";
+            else if (!territorySystem.CanBuildInTerritory(owner, nearest.Position)) reason = "OutsideTeamTerritory";
+            else
+            {
+                var terrain = CurrentDepositTerrain(nearest);
+                reason = "StaleTerrainSupport";
+                if (terrain)
+                {
+                    reason = DepositFitRejection(carriedSlot, nearest, terrain,
+                        carriedSlot.prefab.GetComponent<BuildingFootprint>(), out var pose);
+                    if (reason == null)
+                    {
+                        node = pose.Position;
+                        reason = NodeRejection(carriedSlot, node, pose.Rotation, coverage) ?? "OutsideCaptureRange";
+                    }
+                }
+            }
+            Debug.Log($"[Placement QA] team={owner} ore={nearest.DepositId} cause={reason} phase={nearest.Phase} " +
+                $"position={nearest.Position} rotation={Mathf.DeltaAngle(0, nearest.transform.eulerAngles.z):F1} " +
+                $"terrain={nearest.TerrainId} fragment={nearest.ComponentId} revision={nearest.TerrainRevision} " +
+                $"coverage={coverage} node={node} footing={carriedSlot.halfSize.x * 2f:F2}");
         }
 
         internal GameObject SpawnReplica(int slot, Vector3 position, Quaternion rotation, int id, GoldDeposit deposit)
@@ -1124,7 +1173,7 @@ namespace PirateGame.Gameplay.Buildings
                 source.enabled = radius > 0f;
             }
             if (!building.TryGetComponent<BuildingFootprint>(out var footprint)) footprint = building.AddComponent<BuildingFootprint>();
-            footprint.Configure(owner,slot.halfSize);
+            footprint.Configure(owner,slot.halfSize,slot.placementMode == PlacementMode.Floating);
             foreach (var visual in building.GetComponentsInChildren<SpriteRenderer>(true))
                 visual.color = TeamColorVisual.Resolve(visual, OwnerColor);
 
@@ -1138,22 +1187,32 @@ namespace PirateGame.Gameplay.Buildings
                     : supportTerrain ? actor.InitializeGroundPlacement(supportTerrain, terrains, pose) : actor.InitializeFloatingPlacement();
                 if (!valid)
                 {
+                    LogDepositCommitFailure(deposit, position, "BuildingSupportInitialization");
                     Destroy(building);
                     return null;
                 }
             }
-            if (slot.placementMode != PlacementMode.Floating && building.TryGetComponent<BuildingFootprint>(out var groundArt))
-                groundArt.EmbedBase(groundArt.GroundBaseVisual);
+            if (slot.placementMode == PlacementMode.Ground) footprint.EmbedBase(footprint.GroundBaseVisual);
+            MiningCamp camp = null;
             if (slot.placementMode == PlacementMode.Deposit &&
-                (!building.TryGetComponent<MiningCamp>(out var camp) || !camp.BindDeposit(deposit, online && !online.Host)))
+                (!building.TryGetComponent(out camp) || !camp.BindDeposit(deposit, online && !online.Host)))
             {
+                LogDepositCommitFailure(deposit, position, "DepositClaimRejected");
                 Destroy(building);
                 return null;
             }
             if (matchSlots != null)
                 building.AddComponent<BuildingConstruction>().Initialize(slot,paid,radius,saleRefundRatio);
+            if (camp) camp.AttachFoundation(ropeSprite, footprint.GroundBaseVisual);
             building.SetActive(true);
             return building;
+        }
+
+        private void LogDepositCommitFailure(GoldDeposit deposit, Vector3 position, string reason)
+        {
+            if (!GameplayDebugTools.Enabled || !deposit) return;
+            Debug.Log($"[Placement QA] team={owner} ore={deposit.DepositId} cause={reason} " +
+                $"terrain={deposit.TerrainId} fragment={deposit.ComponentId} revision={deposit.TerrainRevision} node={position}");
         }
 
         internal void EndMatch()
@@ -1187,6 +1246,7 @@ namespace PirateGame.Gameplay.Buildings
             preview = null;
             previewAimPivot = null;
             previewBase = null;
+            previewFoundation = null;
             previewFootprint = null;
             previewGrounded = false;
             rope = null;
@@ -1202,8 +1262,12 @@ namespace PirateGame.Gameplay.Buildings
             Mathf.Abs(marker.Anchor.position.x - capturedPosition.x) < .01f &&
             Mathf.Abs(marker.Anchor.position.y - capturedPosition.y) < .01f;
 
-        private static bool SameAvailableDeposit(GoldDeposit deposit, Vector2 position) =>
-            deposit.IsAvailable && deposit.Position.Equals(position);
+        private static (int terrain, int component, int revision) DepositSupportOf(GoldDeposit deposit) =>
+            (deposit.TerrainId, deposit.ComponentId, deposit.TerrainRevision);
+
+        private static bool SameAvailableDeposit(GoldDeposit deposit, DestructibleTerrain terrain, Vector2 position,
+            (int terrain, int component, int revision) support) =>
+            deposit.HasCurrentSupport(terrain) && deposit.Position.Equals(position) && DepositSupportOf(deposit) == support;
 
         private void PulseMarkers()
         {
@@ -1213,7 +1277,8 @@ namespace PirateGame.Gameplay.Buildings
             foreach (var marker in markers)
             {
                 if (!marker.Anchor.gameObject.activeSelf) break;
-                marker.Visual.enabled = !marker.Deposit || SameAvailableDeposit(marker.Deposit, marker.DepositPosition);
+                marker.Visual.enabled = !marker.Deposit ||
+                    SameAvailableDeposit(marker.Deposit, marker.DepositTerrain, marker.DepositPosition, marker.DepositSupport);
 
                 bool captured = IsCapturedMarker(marker);
                 marker.Visual.transform.localScale = Vector3.one *
@@ -1245,7 +1310,9 @@ namespace PirateGame.Gameplay.Buildings
                 var marker = markers[index];
                 marker.Valid = !node.Contested;
                 marker.Deposit = node.Deposit;
+                marker.DepositTerrain = node.DepositTerrain;
                 marker.DepositPosition = node.DepositPosition;
+                marker.DepositSupport = node.DepositSupport;
                 marker.BaseScale = air ? (marker.Valid ? .476f / .475f : .85f) : 1f;
                 markers[index++] = marker;
 
@@ -1360,6 +1427,14 @@ namespace PirateGame.Gameplay.Buildings
 #endif
         }
 
-        private void OnDestroy() => Destroy(ropeSprite);
+        private void OnTerrainChanged() => nextRefresh = 0f;
+
+        private void OnDestroy()
+        {
+            if (terrains != null)
+                foreach (var terrain in terrains)
+                    if (terrain) terrain.TerrainChanged -= OnTerrainChanged;
+            Destroy(ropeSprite);
+        }
     }
 }

@@ -16,6 +16,46 @@ namespace PirateGame.Gameplay.Terrain
 
         internal static float EaseOut(float t) => t * (2f - t);
 
+        internal struct ExposedSurfaces
+        {
+            private readonly DestructibleTerrain terrain;
+            private readonly int column, lastRow;
+            private int row;
+
+            internal ExposedSurfaces(DestructibleTerrain terrain, float x, float top, float bottom)
+            {
+                this.terrain = terrain;
+                column = 0;
+                lastRow = 0;
+                row = -1;
+                if (!terrain || !terrain.isActiveAndEnabled || terrain.Mask == null ||
+                    terrain.Topology == null || top < bottom) return;
+
+                var mask = terrain.Mask;
+                Vector2 origin = terrain.transform.position;
+                column = Mathf.FloorToInt((x - origin.x) * mask.Resolution);
+                if (column < 0 || column >= mask.PixelWidth) return;
+                row = Mathf.Min(mask.PixelHeight - 1,
+                    Mathf.FloorToInt((top - origin.y) * mask.Resolution - 1f + .001f));
+                lastRow = Mathf.Max(0, Mathf.CeilToInt((bottom - origin.y) * mask.Resolution - 1f - .001f));
+            }
+
+            internal bool Next(out float height, out int component)
+            {
+                height = default;
+                component = 0;
+                for (; row >= lastRow; row--)
+                {
+                    if (!terrain.Mask.IsSolid(column, row) || terrain.Mask.IsSolid(column, row + 1)) continue;
+                    component = terrain.Topology.GetComponentId(column, row);
+                    height = terrain.transform.position.y + (row + 1) * terrain.Mask.CellSize;
+                    row--;
+                    return component != 0;
+                }
+                return false;
+            }
+        }
+
         public readonly struct FloorHit
         {
             public DestructibleTerrain Terrain { get; }

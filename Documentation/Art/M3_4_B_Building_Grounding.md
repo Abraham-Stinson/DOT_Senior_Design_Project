@@ -6,7 +6,7 @@ Cannon Tower, Shield Tower ve Mining Camp için gerçek bina kökü Dynamic Surf
 
 - Solver, yedi örnekten hesapladığı yüzey doğrultusuna ayak izini izdüşürüyor. Ardışık temaslar aynı bağlı parçaya ait olmalı. Tabanın kesintisiz desteklenmeyen bölümü hesaba katılıyor ve üst gövde için maskede boşluk kontrolü yapılıyor. Dik veya yetersiz yüzey mevcut kırmızı X’i gösteriyor. Bu durum Level_01’in dik kıyısında önce hâkimiyet genişletmeyi gerektirebilir.
 - Mining Camp, cevherin kendi altındaki gerçek terrain temasına bağlı poz alıyor. Sahiplenme ve üretim kontrolü, dönen kök yerine taban ankrajını kullanıyor. Testte eğimli maden senaryosu için mevcut bir cevher yalnızca PlayMode sırasında test konumuna taşındı.
-- Ahşap takoz referansları üç prefabdan çıkarıldı. Taban sprite’ı üst birleşim noktası sabit kalacak biçimde hafifçe uzatılıyor. İnşadaki ölçekleme taban ankrajını merkez alıyor. Foreground grass kısmi örtüşme sağlıyor. Fiziksel destek ve hitbox tam gameplay ölçülerini kullanıyor.
+- Ahşap takoz referansları üç prefabdan çıkarıldı. Cannon ve Shield taban sprite’ları üst birleşim noktası sabit kalacak biçimde hafifçe uzatılıyor. R3’te Mining Camp’in gövdesi sabit ölçüsünü koruyor ve gerekirse cevhere geçici görsel destekle bağlanıyor. İnşadaki ölçekleme taban ankrajını merkez alıyor. Foreground grass kısmi örtüşme sağlıyor.
 - Kesikten sonra önce mevcut taban düzleminin desteği yeniden ölçülüyor. Yeterli destek kalırsa poz tutuluyor. Geçerli yakın yüzey için yeni poz aranıyor. Destek kaybında bina yatay taban konumunu koruyarak düşüyor. Bağlı zeminde **Ease Out** ile oturuyor. Geçişteki yeni kesik hedefi geçersiz kılarsa bina tekrar düşüyor. Ayrı terrain, ayrık parça ve terminal düşme kuralları uygulanıyor.
 
 ## Savaş ve ağ
@@ -20,10 +20,15 @@ Host, oluşturma mesajında poz ve uygulanmış terrain sırasını gönderiyor.
 | BuildingFootprint alanı | Varsayılan |
 |---|---|
 | Maximum Slope | Cannon ve Shield **40°**, Mining Camp **35°** |
-| Minimum Ground Support | **%65** kesintisiz taban |
+| Minimum Ground Support | Standart kara yapısı yerleşiminde **%65** kesintisiz taban. R3’te Mining Camp’in ilk desteği cevher temasından gelir. |
 | Ground Contact Tolerance | **0,06** Unity birimi |
 | Settling Seconds | **0,20 sn**, Ease Out |
 | Visual Embed Depth | **0,045** Unity birimi, yalnızca taban sprite’ı |
+
+## R3 sonrası açık işler
+
+- **REV-002 · Açık.** Geniş kraterde kurulum manuel olarak çalıştı. Dar kraterde destek genişliği ve footprint sınırlaması geçici kabul aldı. Fiziksel ve görsel açıdan tutarlı çözüm ilk sürümden önce yeniden ele alınacak. Mining Camp’in güncel özel kuralı ve görsel revizyonu M3.4-C’de izleniyor. [Zorunlu revizyonlar](../QA/M3_4_Required_Revisions.md)
+- **Uzak Steam QA · Bekliyor.** `M34B-01` poz, eğimli savaş ankrajları ve terrain sırasını, `M34B-02` destek kaybı, oturma, ayrık parça yıkımı ve maç temizliğini kapsar. R3 kabulünde aynı protokol 6 build’i iki bilgisayarda kullanılmalı. [Bekleyen Steam kabulü](../QA/PendingMultiplayerAcceptance.md)
 
 ## Doğrulama
 

@@ -2,6 +2,7 @@ using PirateGame.Gameplay.Territory;
 using System.Linq;
 #if UNITY_EDITOR
 using PirateGame.Gameplay;
+using PirateGame.Gameplay.Buildings;
 using System;
 using System.Collections;
 using NUnit.Framework;
@@ -184,7 +185,21 @@ namespace PirateGame.UI.Tests
             Assert.AreEqual(1,Object.FindObjectsByType<FishNet.Managing.NetworkManager>(FindObjectsSortMode.None).Length);
             Assert.AreEqual(1,Object.FindObjectsByType<SteamRuntime>(FindObjectsSortMode.None).Length);
             Assert.AreEqual(1,Object.FindObjectsByType<EventSystem>(FindObjectsSortMode.None).Length);
-            Assert.AreEqual(mode==BattleMode.LocalPvP ? 2 : 1,System.Array.FindAll(Object.FindObjectsByType<ZeppelinLocalInput>(FindObjectsSortMode.None),i=>i.enabled).Length);
+            var controls = Object.FindObjectsByType<ZeppelinLocalInput>(FindObjectsSortMode.None);
+            Assert.AreEqual(2, controls.Length);
+            Assert.IsTrue(Array.TrueForAll(controls, i => !i.enabled &&
+                i.GetComponent<ZeppelinTowerController>().IsShipDocked), "Tenders start secured to their berths");
+            if (mode == BattleMode.LocalPvP)
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.X, Key.Backspace));
+            else
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.X));
+            yield return null;
+            yield return Release();
+            int humanSeats = mode == BattleMode.LocalPvP ? 2 : 1;
+            limit = Time.realtimeSinceStartup + 3f;
+            while (Array.FindAll(controls, i => i.enabled).Length < humanSeats && Time.realtimeSinceStartup < limit)
+                yield return null;
+            Assert.AreEqual(humanSeats, Array.FindAll(controls, i => i.enabled).Length);
             if (GameplayDebugTools.Enabled) AssertBuildingPair();
             else Assert.IsNull(Object.FindFirstObjectByType<PirateGame.Gameplay.Terrain.DevelopmentBuildingInput>());
             Assert.IsFalse(ui.View.gameObject.activeInHierarchy);

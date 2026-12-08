@@ -143,12 +143,31 @@ namespace PirateGame.Gameplay.Terrain
     /// <summary>Read-only vertical queries on the current physical terrain mask.</summary>
     public static class DynamicSurfaceSolver
     {
+        internal readonly struct SupportBand
+        {
+            internal readonly Vector2 Anchor;
+            internal readonly float Slope, Tolerance;
+            internal readonly int Component;
+
+            internal SupportBand(Vector2 anchor, Vector2 tangent, float tolerance, int component)
+            {
+                Anchor = anchor;
+                Slope = tangent.y / Mathf.Max(.01f, tangent.x);
+                Tolerance = tolerance;
+                Component = component;
+            }
+        }
+
         public static SurfaceResult FindBelow(DestructibleTerrain terrain, in SurfaceQuery query) =>
             FindBelow(terrain, in query, Span<SurfaceSample>.Empty, out _);
 
         // Pass zero foot width to FindBelow for a single point. Sample buffers are optional.
         public static SurfaceResult FindBelow(DestructibleTerrain terrain, in SurfaceQuery query,
             Span<SurfaceSample> samples, out int written)
+            => FindBelow(terrain, query, samples, out written, null);
+
+        private static SurfaceResult FindBelow(DestructibleTerrain terrain, in SurfaceQuery query,
+            Span<SurfaceSample> samples, out int written, SupportBand? band)
         {
             written = 0;
             if (!IsValid(in query))
@@ -193,7 +212,16 @@ namespace PirateGame.Gameplay.Terrain
             float seedDistance = float.PositiveInfinity;
             for (int x = firstX; x <= lastX; x++)
             {
-                int row = FindExposedRow(mask, x, firstY, lastY);
+                int top = firstY;
+                int bottomRow = lastY;
+                if (band is SupportBand support)
+                {
+                    float dx = origin.x + (x + .5f) * cellSize - support.Anchor.x;
+                    float plane = support.Anchor.y + support.Slope * dx - origin.y;
+                    top = Mathf.Min(top, Mathf.FloorToInt((plane + support.Tolerance) * ppu - 1f));
+                    bottomRow = Mathf.Max(bottomRow, Mathf.CeilToInt((plane - support.Tolerance) * ppu - 1f));
+                }
+                int row = FindExposedRow(mask, x, top, bottomRow, topology, band?.Component ?? 0);
                 rows[x - firstX] = (short)row;
                 float distance = Mathf.Abs(origin.x + (x + 0.5f) * cellSize - start.x);
                 if (row < 0 || row < seedRow || (row == seedRow && distance >= seedDistance))
@@ -256,12 +284,12 @@ namespace PirateGame.Gameplay.Terrain
 
         internal static bool TryFitFootprint(DestructibleTerrain terrain, in SurfaceQuery query,
             float maxSlope, float minSupport, out SurfaceResult surface,
-            out Vector2 baseCenter, out Vector2Int contact)
+            out Vector2 baseCenter, out Vector2Int contact, SupportBand? band = null)
         {
             baseCenter = default;
             contact = default;
             Span<SurfaceSample> samples = stackalloc SurfaceSample[SurfaceSampling.MaxSamples];
-            surface = FindBelow(terrain, query, samples, out int count);
+            surface = FindBelow(terrain, query, samples, out int count, band);
             if (!surface.HasReliableSlope || Mathf.Abs(surface.SlopeDegrees) > maxSlope)
                 return false;
 
@@ -288,8 +316,15 @@ namespace PirateGame.Gameplay.Terrain
 
         internal static bool HasFootSupport(DestructibleTerrain terrain, Vector2 center, Vector2 tangent,
             float width, float tolerance, float minSupport, int component, Vector2Int columns, out Vector2Int contact)
+            => HasFootSupport(terrain, center, tangent, width, tolerance, minSupport, component, columns,
+                out contact, out _);
+
+        internal static bool HasFootSupport(DestructibleTerrain terrain, Vector2 center, Vector2 tangent,
+            float width, float tolerance, float minSupport, int component, Vector2Int columns,
+            out Vector2Int contact, out Vector2 interval)
         {
             contact = default;
+            interval = default;
             float cellSize = terrain.Mask.CellSize;
             Vector2 origin = terrain.transform.position;
             float halfWidth = width * tangent.x * .5f;
@@ -337,6 +372,8 @@ namespace PirateGame.Gameplay.Terrain
                 {
                     longest = run;
                     contact = runContact;
+                    float end = Mathf.Min(right, edge + cellSize);
+                    interval = new Vector2(end - longest, end);
                 }
             }
 
@@ -375,14 +412,15 @@ namespace PirateGame.Gameplay.Terrain
         private static float SampleX(float left, float right, int index, int count) =>
             Mathf.Lerp(left, right, (index + 0.5f) / count);
 
-        private static int FindExposedRow(TerrainMask mask, int x, int top, int bottom)
+        private static int FindExposedRow(TerrainMask mask, int x, int top, int bottom,
+            TerrainTopology topology = null, int component = 0)
         {
             // Entering the search from inside solid does not create an exposed surface.
             bool solidAbove = mask.IsSolid(x, top + 1);
             for (int y = top; y >= bottom; y--)
             {
                 bool solid = mask.IsSolid(x, y);
-                if (solid && !solidAbove)
+                if (solid && !solidAbove && (component == 0 || topology.GetComponentId(x, y) == component))
                     return y;
                 solidAbove = solid;
             }

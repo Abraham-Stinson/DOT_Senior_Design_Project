@@ -10,6 +10,7 @@ namespace PirateGame.Gameplay.Economy
     [RequireComponent(typeof(BuildingFootprint))]
     public sealed class MiningCamp : MonoBehaviour
     {
+        internal const float MaximumFoundationLength = .60f;
         internal static readonly HashSet<MiningCamp> Active = new();
         internal TerritoryOwner Owner => owner;
         internal float GoldPerSecond => isProducing ? goldPerCycle / Mathf.Max(.1f, productionInterval) : 0;
@@ -41,6 +42,10 @@ namespace PirateGame.Gameplay.Economy
         private GoldEconomy economy;
         private DestructibleTerrain[] terrains;
         private BuildingSupport support;
+        private SpriteRenderer foundation;
+        private Vector2 foundationContact, checkedOre;
+        private int checkedTerrain, checkedComponent, checkedRevision = -1;
+        private bool hasFoundationContact;
         internal GoldDeposit Deposit => deposit;
 
         private void OnEnable()
@@ -119,6 +124,70 @@ namespace PirateGame.Gameplay.Economy
             if (!source || (!replica && !source.TryClaim(this))) return false;
             deposit = source;
             return true;
+        }
+
+        internal void AttachFoundation(Sprite sprite, SpriteRenderer body)
+        {
+            foundation = CreateFoundation(transform, sprite, body ? body.sortingOrder - 1 : 18);
+            if (body) foundation.sortingLayerID = body.sortingLayerID;
+        }
+
+        internal static SpriteRenderer CreateFoundation(Transform parent, Sprite sprite, int order)
+        {
+            var stem = new GameObject("Mining Camp foundation").AddComponent<SpriteRenderer>();
+            stem.transform.SetParent(parent, false);
+            stem.sprite = sprite;
+            stem.color = new Color32(112, 77, 43, 255);
+            stem.sortingOrder = order;
+            stem.gameObject.SetActive(false);
+            return stem;
+        }
+
+        internal static void DrawFoundation(SpriteRenderer stem, Vector2 body, Vector2 contact)
+        {
+            Vector2 link = body - contact;
+            float length = link.magnitude;
+            bool visible = length > .02f && length <= MaximumFoundationLength + .0001f;
+            stem.gameObject.SetActive(visible);
+            if (!visible) return;
+
+            var angle = Quaternion.Euler(0f, 0f, Mathf.Atan2(-link.x, link.y) * Mathf.Rad2Deg);
+            stem.transform.SetPositionAndRotation(contact + link * .5f, angle);
+            stem.transform.localScale = new Vector3(.13f, length + .018f, 1f);
+        }
+
+        private void LateUpdate()
+        {
+            if (!foundation) return;
+            if (!deposit || deposit.Phase != DepositPhase.Grounded)
+            {
+                foundation.gameObject.SetActive(false);
+                checkedRevision = -1;
+                return;
+            }
+
+            // The replica can resolve the same contact from the terrain and ore snapshots it has applied.
+            if (checkedOre != deposit.Position || checkedTerrain != deposit.TerrainId ||
+                checkedComponent != deposit.ComponentId || checkedRevision != deposit.TerrainRevision)
+            {
+                checkedOre = deposit.Position;
+                checkedTerrain = deposit.TerrainId;
+                checkedComponent = deposit.ComponentId;
+                checkedRevision = deposit.TerrainRevision;
+                hasFoundationContact = false;
+                foreach (var terrain in terrains)
+                {
+                    if (!terrain || terrain.gameObject.scene != gameObject.scene || terrain.TerrainId != checkedTerrain ||
+                        terrain.Topology?.Revision != checkedRevision ||
+                        !deposit.TryGetPhysicalContact(terrain, checkedComponent, out var cell)) continue;
+                    foundationContact = terrain.Grid.CellToWorld(new Vector2(cell.x + .5f, cell.y + 1));
+                    hasFoundationContact = true;
+                    break;
+                }
+            }
+
+            if (hasFoundationContact) DrawFoundation(foundation, footprint.GroundAnchor, foundationContact);
+            else foundation.gameObject.SetActive(false);
         }
 
         private void Update()

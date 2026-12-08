@@ -19,6 +19,7 @@ namespace PirateGame.Gameplay.Buildings
         [SerializeField]
         private Vector2 halfSize =
             new Vector2(0.3f, 0.3f);
+        internal bool IsFloating { get; private set; }
 
         [Header("Grounding")]
         [SerializeField, Range(0f, 75f)] private float maximumSlope = 40f;
@@ -69,10 +70,13 @@ namespace PirateGame.Gameplay.Buildings
 
         public void Configure(
             TerritoryOwner newOwner,
-            Vector2 newHalfSize)
+            Vector2 newHalfSize) => Configure(newOwner, newHalfSize, false);
+
+        internal void Configure(TerritoryOwner newOwner, Vector2 newHalfSize, bool floating)
         {
             owner = newOwner;
             halfSize = newHalfSize;
+            IsFloating = floating;
         }
 
         public bool Overlaps(

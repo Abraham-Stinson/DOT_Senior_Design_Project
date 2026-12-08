@@ -177,6 +177,7 @@ namespace PirateGame.UI.Tests
         {
             foreach(var owner in new[]{TerritoryOwner.Blue,TerritoryOwner.Red})
             {
+                Source(new Vector2(owner == TerritoryOwner.Blue ? -4.8f : 4.8f, -1.8f), owner, 1.6f);
                 var placement=Placement(owner);
                 AtShip(placement);
                 int before=gold.GetGold(owner);
@@ -184,7 +185,12 @@ namespace PirateGame.UI.Tests
                 Assert.IsTrue(placement.TryPurchaseBuilding());
                 Assert.AreEqual(before-45,gold.GetGold(owner));
                 var preview=Read<GameObject>(placement,"preview");
-                Assert.AreEqual(3,preview.GetComponentsInChildren<SpriteRenderer>().Length);
+                var prefab = Prefab("Buildings/ShieldTower");
+                var shieldArt = prefab.GetComponent<ShieldTower>();
+                var parts = prefab.GetComponentsInChildren<SpriteRenderer>(true)
+                    .Where(renderer => renderer.enabled && renderer.sprite)
+                    .Select(renderer => shieldArt.CarrySprite(renderer, owner));
+                CollectionAssert.AreEquivalent(parts, preview.GetComponentsInChildren<SpriteRenderer>().Select(r => r.sprite));
                 var point=AvailableNodes(placement).OrderBy(n=>Mathf.Abs(n.x)).First();
                 AtNode(placement,point);
                 Assert.IsTrue(placement.TryPlaceBuilding());
@@ -254,8 +260,12 @@ namespace PirateGame.UI.Tests
                 Assert.IsTrue(placement.TryPurchaseBuilding());
             }
             Purchase();
-            var point=AvailableNodes(placement).Single(p=>Mathf.Abs(p.x-deposit.Position.x)<.001f);
-            Assert.IsTrue(AvailableNodes(placement).All(p=>GoldDeposit.ActiveDeposits.Any(d=>Mathf.Abs(d.Position.x-p.x)<.001f)));
+            var nodes = Read<IList>(placement, "nodes").Cast<object>()
+                .Where(n => !(bool)n.GetType().GetField("Contested").GetValue(n)).ToArray();
+            object NodeDeposit(object n) => n.GetType().GetField("Deposit").GetValue(n);
+            var target = nodes.Single(n => ReferenceEquals(NodeDeposit(n), deposit));
+            Assert.IsTrue(nodes.All(n => NodeDeposit(n) is GoldDeposit d && GoldDeposit.ActiveDeposits.Contains(d)));
+            var point = (Vector2)target.GetType().GetField("Position").GetValue(target);
             Assert.IsTrue(placement.GetComponentsInChildren<SpriteRenderer>()
                 .Any(marker=>marker.sprite && marker.sprite.name=="PlacementNode_Gold"));
             var preview=Read<GameObject>(placement,"preview");
@@ -270,7 +280,7 @@ namespace PirateGame.UI.Tests
             Purchase();
             AtNode(placement,point);
             Assert.IsFalse(placement.TryPlaceBuilding());
-            Assert.IsFalse(AvailableNodes(placement).Any(p=>Mathf.Abs(p.x-deposit.Position.x)<.001f));
+            Assert.IsFalse(Read<IList>(placement, "nodes").Cast<object>().Any(n => ReferenceEquals(NodeDeposit(n), deposit)));
             first.GetComponent<CombatHealth>().ApplyDamage(10);
             Assert.IsFalse(deposit.IsOccupied);
             Assert.IsTrue(placement.TryPlaceBuilding());
@@ -581,6 +591,10 @@ namespace PirateGame.UI.Tests
             var shield=Spawn("Buildings/ShieldTower",Read<Transform>(red,"ship").position+Vector3.up*.35f,TerritoryOwner.Red).GetComponent<ShieldTower>();
             var blueDock=blueZeppelin.GetComponent<ZeppelinTowerController>();
             var redDock=redZeppelin.GetComponent<ZeppelinTowerController>();
+            var blueParts = blueZeppelin.GetComponentsInChildren<SpriteRenderer>(true);
+            var redParts = redZeppelin.GetComponentsInChildren<SpriteRenderer>(true);
+            var bluePartStates = blueParts.Select(r => r.enabled).ToArray();
+            var redPartStates = redParts.Select(r => r.enabled).ToArray();
             var initialBackground=InputSystem.settings.backgroundBehavior;
             var initialRouting=InputSystem.settings.editorInputBehaviorInPlayMode;
             InputSystem.settings.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;
@@ -638,8 +652,8 @@ namespace PirateGame.UI.Tests
                 Assert.IsFalse(red.IsCarrying);
                 Assert.GreaterOrEqual(gold.GetGold(TerritoryOwner.Blue),b);
                 Assert.GreaterOrEqual(gold.GetGold(TerritoryOwner.Red),r);
-                Assert.IsTrue(blueZeppelin.GetComponentsInChildren<SpriteRenderer>().All(v=>v.enabled));
-                Assert.IsTrue(redZeppelin.GetComponentsInChildren<SpriteRenderer>().All(v=>v.enabled));
+                CollectionAssert.AreEqual(bluePartStates, blueParts.Select(r => r.enabled));
+                CollectionAssert.AreEqual(redPartStates, redParts.Select(r => r.enabled));
                 Assert.IsTrue(blueZeppelin.GetComponent<ZeppelinLocalInput>().enabled);
                 Assert.IsTrue(redZeppelin.GetComponent<ZeppelinLocalInput>().enabled);
                 Assert.IsTrue(Read<TMPro.TextMeshPro>(interaction,"counter").gameObject.activeInHierarchy);
@@ -745,7 +759,7 @@ namespace PirateGame.UI.Tests
             var origin=actor.transform.position;
             ground.ApplyDestruction(400,236,45);
             Assert.AreEqual(BuildingPhase.Falling,support.Phase);
-            for(int i=0;i<200 && support.Phase==BuildingPhase.Falling;i++) support.Step(.02f);
+            for(int i=0;i<200 && support.Phase is BuildingPhase.Falling or BuildingPhase.Settling;i++) support.Step(.02f);
             Assert.AreEqual(BuildingPhase.Grounded,support.Phase);
             Assert.Less(actor.transform.position.y,origin.y);
             Assert.AreEqual(origin.x,buildingSource.Center.x);

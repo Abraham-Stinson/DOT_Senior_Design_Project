@@ -44,7 +44,8 @@ namespace PirateGame.Gameplay
             public RectTransform Wallet, Purse, Shop, Context;
             public TMP_Text Balance, Income, Gain, Caption;
             public readonly CueRow[] Rows = new CueRow[3];
-            public Rect Obstacle;
+            public Rect Obstacle, CargoObstruction;
+            public bool CueAbove;
             public Image Bar;
             public readonly Image[] Icons = new Image[5], Tiles = new Image[5];
             public readonly TMP_Text[] Prices = new TMP_Text[5];
@@ -202,7 +203,10 @@ namespace PirateGame.Gameplay
             seat.PreviousTarget = target;
             var placement = seat.Input.Placement;
             bool shop = placement.ShopOpen && seat.Input.Focus && fieldCamera;
-            bool prompt = !shop && seat.Input.Focus && fieldCamera && seat.Input.HintCount > 0;
+            bool carrying = seat.Input.HasCargoPrompt;
+            bool building = seat.Input.HasBuildPrompt;
+            bool prompt = !shop && focus && fieldCamera && seat.Input.HintCount > 0 &&
+                (carrying == placement.IsCarrying);
             seat.Shop.gameObject.SetActive(shop);
             seat.Context.gameObject.SetActive(prompt);
             if (shop)
@@ -226,13 +230,16 @@ namespace PirateGame.Gameplay
             }
             if (prompt)
             {
-                LayoutCues(seat);
-                var bounds = placement.IsCarrying ? placement.CarryBounds() :
+                seat.CueAbove = carrying;
+                Bounds bounds = carrying ? (building ? placement.PilotBounds() : placement.CargoBounds()) :
+                    target && target.Hitbox && focus != placement.Ship ? target.Hitbox.bounds :
                     new Bounds(focus.position + Vector3.up * .12f,
                         focus == placement.Ship ? new Vector3(2.85f,.84f,0) : new Vector3(.9f,1.35f,0));
-                Vector2 lower = Project(bounds.min);
-                Vector2 upper = Project(bounds.max);
-                seat.Obstacle = RectFrom(lower,upper);
+                seat.Obstacle = ProjectBounds(bounds);
+                seat.CargoObstruction = carrying ? ProjectBounds(placement.CarryBounds()) : default;
+                float roomAbove = area.rect.yMax - seat.Obstacle.yMax - 2;
+                float stackedHeight = seat.Input.HintCount * (theme.commandHeight + theme.commandGap) - theme.commandGap;
+                LayoutCues(seat, building && roomAbove < stackedHeight);
                 PlaceCues(seat, default);
             }
         }
@@ -269,7 +276,7 @@ namespace PirateGame.Gameplay
             return row.Width;
         }
 
-        void LayoutCues(Seat seat)
+        void LayoutCues(Seat seat, bool singleLine)
         {
             float width=0;
             int count=seat.Input.HintCount;
@@ -281,8 +288,20 @@ namespace PirateGame.Gameplay
                 var row=seat.Rows[i];
                 row.Plate.gameObject.SetActive(i<count);
                 if (i>=count) continue;
-                width=Mathf.Max(width,PresentCue(row,seat.Input.HintAt(i)));
+                float rowWidth = PresentCue(row, seat.Input.HintAt(i));
+                width = singleLine ? width + rowWidth + (i > 0 ? theme.commandGap : 0) : Mathf.Max(width, rowWidth);
                 row.Plate.rectTransform.anchoredPosition=new(0,height*.5f-theme.commandHeight*.5f-i*rowHeight);
+            }
+            if (singleLine)
+            {
+                height = theme.commandHeight;
+                float left = -width * .5f;
+                for (int i = 0; i < count; i++)
+                {
+                    var row = seat.Rows[i];
+                    row.Plate.rectTransform.anchoredPosition = new(left + row.Width * .5f, 0);
+                    left += row.Width + theme.commandGap;
+                }
             }
             seat.Context.sizeDelta=new(width,height);
             seat.Bar.enabled=selling;
@@ -291,28 +310,44 @@ namespace PirateGame.Gameplay
         }
 
         static Rect RectFrom(Vector2 min, Vector2 max) => UnityEngine.Rect.MinMaxRect(min.x,min.y,max.x,max.y);
+        Rect ProjectBounds(Bounds bounds) => RectFrom(Project(bounds.min), Project(bounds.max));
 
         void PlaceCues(Seat seat, Rect reserved)
         {
-            Rect blocked=seat.Obstacle;
-            var size=seat.Context.sizeDelta;
-            Vector2 half=size*.5f;
-            Vector2 center=blocked.center;
-            float sign=center.x>0?-1:1;
-            float right=blocked.xMax+half.x+cueClearance, left=blocked.xMin-half.x-cueClearance;
-            float above=blocked.yMax+half.y+cueClearance, below=blocked.yMin-half.y-cueClearance;
-            if (TryCuePosition(seat,new(sign>0?right:left,center.y),reserved) ||
-                TryCuePosition(seat,new(sign>0?left:right,center.y),reserved) ||
-                TryCuePosition(seat,new(center.x,above),reserved) ||
-                TryCuePosition(seat,new(center.x,below),reserved)) return;
+            Rect anchor = seat.Obstacle;
+            Vector2 half = seat.Context.sizeDelta * .5f;
+            float x = anchor.center.x;
+            float y = seat.CueAbove ? anchor.yMax + half.y + cueClearance : anchor.yMin - half.y - cueClearance;
+            y = Mathf.Clamp(y, area.rect.yMin + half.y + 2, area.rect.yMax - half.y - 2);
+            if (TryCuePosition(seat, new(x, y), reserved)) return;
+
+            // Avoid the rope, tender and the other seat by shifting sideways within the same vertical zone.
+            float left = anchor.xMin, right = anchor.xMax;
+            ExpandBlockedRange(seat.CargoObstruction, y, half.y, ref left, ref right);
+            ExpandBlockedRange(reserved, y, half.y, ref left, ref right);
+            var leftPosition = new Vector2(left - half.x - cueClearance, y);
+            var rightPosition = new Vector2(right + half.x + cueClearance, y);
+            if (x > 0
+                ? TryCuePosition(seat, leftPosition, reserved) || TryCuePosition(seat, rightPosition, reserved)
+                : TryCuePosition(seat, rightPosition, reserved) || TryCuePosition(seat, leftPosition, reserved)) return;
             seat.Context.gameObject.SetActive(false);
+        }
+
+        static void ExpandBlockedRange(Rect blocked, float y, float halfHeight, ref float left, ref float right)
+        {
+            if (blocked.width <= 0 || y + halfHeight <= blocked.yMin || y - halfHeight >= blocked.yMax) return;
+            left = Mathf.Min(left, blocked.xMin);
+            right = Mathf.Max(right, blocked.xMax);
         }
 
         bool TryCuePosition(Seat seat, Vector2 point, Rect reserved)
         {
-            point=Clamp(seat.Context,point);
+            float halfWidth = seat.Context.sizeDelta.x * .5f;
+            point.x = Mathf.Clamp(point.x, area.rect.xMin + halfWidth + 10, area.rect.xMax - halfWidth - 10);
             var candidate=PanelBounds(seat.Context,point);
-            if (candidate.Overlaps(seat.Obstacle) || (reserved.width>0 && candidate.Overlaps(reserved))) return false;
+            if (seat.CueAbove ? candidate.yMin < seat.Obstacle.yMax : candidate.yMax > seat.Obstacle.yMin) return false;
+            if (seat.CargoObstruction.width > 0 && candidate.Overlaps(seat.CargoObstruction) ||
+                reserved.width > 0 && candidate.Overlaps(reserved)) return false;
             seat.Context.anchoredPosition=point;
             return true;
         }

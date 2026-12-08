@@ -228,6 +228,472 @@ namespace PirateGame.UI.Tests
 
         static Vector2 ClosestToCenter(Vector2[] points) => points.OrderBy(p=>Mathf.Abs(p.x)).First();
 
+        [UnityTest] public IEnumerator RealBalloonAboveGroundNodeAllowsCannonPurchaseCaptureAndBuild()
+        {
+            yield return Launch(BattleMode.LocalPvP, true);
+            var team = TerritoryOwner.Blue;
+            yield return BuyAndPlace(team, Key.Digit1, 20, nodes => NearX(nodes.Where(p => p.y == -2).ToArray(), -6));
+            yield return Until(() => TerritorySource.ActiveSources.Any(s => s.Owner == team && s.Radius == 2.25f),
+                "First balloon extends coverage");
+            yield return BuyAndPlace(team, Key.Digit1, 20, nodes => nodes.Single(p => p == new Vector2(-5, -1)));
+            yield return Until(() => TerritorySource.ActiveSources.Count(s => s.Owner == team && s.Radius == 2.25f) == 2,
+                "Balloon directly above the flat ground");
+            yield return BuyAndPlace(team, Key.Digit3, 45, nodes => nodes.Single(p => Mathf.Abs(p.x + 5) < .02f));
+            var cannon = CannonTower.ActiveTowers.Single();
+            Assert.That(cannon.transform.position.x, Is.EqualTo(-5f).Within(.02f));
+            var occupied = (Vector2)cannon.transform.position;
+            Economy.AddGold(team, 45);
+            yield return BuyAndPlace(team, Key.Digit4, 45, nodes =>
+            {
+                Assert.IsFalse(nodes.Any(p => Vector2.Distance(p, occupied) < .15f), "Cannon still reserves its ground node");
+                return NearX(nodes, -4f);
+            });
+            Assert.IsTrue(ShieldTower.ActiveTowers.Any(t => t.Owner == team));
+        }
+
+        [UnityTest] public IEnumerator GroundCargoExtendsAndRetractsAcrossRealPlacementFrames()
+        {
+            yield return Launch(BattleMode.LocalPvP, true);
+            const float carriedScale = .45f;
+            AddGroundingTerritory(TerritoryOwner.Blue, -3.25f);
+            AddGroundingTerritory(TerritoryOwner.Red, 3.25f);
+            yield return BuyAndPlace(TerritoryOwner.Blue, Key.Digit3, 45, nodes => NearX(nodes, -4f), CheckMotion);
+            yield return BuyAndPlace(TerritoryOwner.Red, Key.Numpad4, 45, ClosestToCenter, CheckMotion);
+            // Use a different Blue ground contact from the Cannon fixture.
+            yield return BuyAndPlace(TerritoryOwner.Blue, Key.Digit2, 15, nodes => NearX(nodes, -5f), CheckMotion);
+            Assert.IsTrue(CannonTower.ActiveTowers.Any(t => t.Owner == TerritoryOwner.Blue));
+            Assert.IsTrue(ShieldTower.ActiveTowers.Any(t => t.Owner == TerritoryOwner.Red));
+            Assert.IsTrue(MiningCamp.Active.Any(m => m.Deposit));
+
+            IEnumerator CheckMotion(BuildingPlacementController placement, Vector2 node)
+            {
+                var tender = Zeppelin(placement.Owner);
+                var preview = Read<GameObject>(placement, "preview").transform;
+                Vector2 capture = node + Vector2.up * 1.4f;
+                Move(tender, capture + Vector2.up * 1.7f);
+                Vector3 Suspended() => (Vector3)typeof(BuildingPlacementController).GetMethod("SuspendedPosition", Private)
+                    .Invoke(placement, new object[] { carriedScale });
+                yield return Until(() => !placement.Captured &&
+                    Vector3.Distance(preview.position, Suspended()) < .02f, "Suspended cargo settles");
+                Assert.That(preview.localScale.x, Is.EqualTo(carriedScale).Within(.01f));
+                Vector3 start = preview.position;
+
+                InputSystem.QueueStateEvent(keyboard,
+                    new KeyboardState(placement.Owner == TerritoryOwner.Blue ? Key.S : Key.DownArrow));
+                yield return Until(() => placement.Captured, "Movement input enters capture range");
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                yield return Until(() => preview.localScale.x >= .52f, "Cargo starts growing");
+                Assert.That(preview.localScale.x, Is.InRange(.52f, .94f), "Capture must show a scale in between");
+                Assert.That(Vector2.Distance(preview.position, node), Is.GreaterThan(.025f), "No snap to the node");
+                Assert.That(Vector3.Distance(start, preview.position), Is.GreaterThan(.01f));
+                yield return Until(() => preview.localScale.x >= .995f && Vector2.Distance(preview.position, node) < .01f,
+                    "Cargo approaches the final pose");
+
+                if (placement.Owner == TerritoryOwner.Blue && placement.SelectedSlot == 2)
+                {
+                    Vector2 adjacent = Nodes(placement).Single(p => Mathf.Abs(p.x + 5f) < .02f);
+                    Move(tender, adjacent + Vector2.up * 1.4f);
+                    yield return Until(() => placement.Captured &&
+                        Vector2.Distance(Read<Vector2>(placement, "capturedPosition"), adjacent) < .01f, "Capture switches nodes");
+                    Assert.That(Vector2.Distance(preview.position, adjacent), Is.GreaterThan(.025f),
+                        "A different node retargets the current preview without a snap");
+                }
+
+                Move(tender, capture + Vector2.up * 2.5f);
+                yield return Until(() => !placement.Captured, "Release");
+                yield return Until(() => preview.localScale.x <= .97f, "Cargo starts shrinking");
+                Assert.That(preview.localScale.x, Is.InRange(carriedScale + .01f, .99f), "Release retains intermediate scale");
+                Move(tender, capture);
+                yield return Until(() => placement.Captured, "Fast recapture");
+                Assert.That(preview.localScale.x, Is.LessThan(.995f), "Recapture starts from the current scale");
+            }
+        }
+
+        [UnityTest] public IEnumerator SettledOreInSingleCannonCraterAcceptsMine(
+            [ValueSource(nameof(connectedShellLevels))] int level)
+        {
+            yield return Launch(BattleMode.LocalPvP);
+            var blue = TerritoryOwner.Blue;
+            var ore = Resource(2);
+            Vector2 before = ore.Position;
+            AddGroundingTerritory(blue, 0f);
+            yield return BuyAndPlace(blue, Key.Digit3, 45, nodes => NearX(nodes, -2f));
+            var cannon = CannonTower.ActiveTowers.Single();
+            yield return Until(() => cannon.GetComponent<BuildingConstruction>().Completed, "Cannon complete");
+            var terrain = Object.FindObjectsByType<DestructibleTerrain>(FindObjectsSortMode.None).Single(t => t.TerrainId == 1);
+            int revision = terrain.Topology.Revision;
+            yield return ShootGroundAt(cannon, terrain, before + Vector2.right * .09f, level, .07f);
+            Assert.AreEqual(revision + 1, terrain.Topology.Revision);
+            yield return Until(() => ore.IsAvailable && ore.Position.y < before.y - .08f, "Ore falls and settles");
+            yield return BuyMineToCarry(blue);
+            var placement = Placement(blue);
+            Assert.IsTrue(ore.HasCurrentSupport(terrain));
+            Vector2 restedOre = ore.Position;
+            Vector2[] CurrentNodes() => Nodes(placement).Where(p => Mathf.Abs(p.x - ore.Position.x) < .3f).ToArray();
+            yield return Until(() => CurrentNodes().Length == 1, "Single shot leaves a usable settled source");
+            Vector2 node = CurrentNodes().Single();
+            var red = AddGroundingTerritory(TerritoryOwner.Red, 0f);
+            red.transform.position = ore.Position;
+            red.Configure(TerritoryOwner.Red, .45f);
+            Move(Zeppelin(blue), node + Vector2.up * 1.1f);
+            yield return KeyPress(Key.Space);
+            Assert.IsTrue(placement.IsCarrying, "Contested terrain rejects the real placement action");
+            Object.Destroy(red.gameObject);
+            yield return Until(() => placement.Captured, "Removing contested coverage permits capture");
+            if (level == 2)
+            {
+                var obstruction = new GameObject("Occupied camp footprint");
+                SceneManager.MoveGameObjectToScene(obstruction, placement.gameObject.scene);
+                obstruction.transform.position = node;
+                obstruction.AddComponent<BuildingFootprint>().Configure(blue, new Vector2(.25f, .25f));
+                yield return KeyPress(Key.Space);
+                Assert.IsTrue(placement.IsCarrying, "Camp placement still rejects another ground footprint");
+                Assert.IsEmpty(MiningCamp.Active);
+                Object.Destroy(obstruction);
+                yield return Until(() => placement.Captured, "Clearing the ground footprint restores capture");
+            }
+            var pose = Read<BuildingGroundPose?>(placement, "capturedGroundPose").Value;
+            var preview = Read<GameObject>(placement, "preview");
+            yield return Until(() => Vector2.Distance(preview.transform.position, pose.Position) < .002f &&
+                preview.transform.localScale.x > .999f, "Preview settles at the approved foundation");
+            yield return KeyPress(Key.Space);
+            var mine = MiningCamp.Active.Single();
+            Assert.AreSame(ore, mine.Deposit);
+            Assert.That(Vector2.Distance(mine.transform.position, pose.Position), Is.LessThan(.002f));
+            Assert.That(Vector2.Distance(ore.Position, restedOre), Is.LessThan(.002f), "Claiming leaves the ore in place");
+            Assert.IsTrue(pose.DepositBacked);
+            Assert.IsTrue(pose.HasClearance(terrain, mine.GetComponent<BuildingFootprint>().HalfSize, 0f, fullCells: true));
+            float link = Vector2.Distance(pose.Anchor, pose.Surface.Contact);
+            Assert.That(link, Is.LessThanOrEqualTo(MiningCamp.MaximumFoundationLength));
+            if (link > .02f)
+                yield return Until(() => mine.transform.Find("Mining Camp foundation").gameObject.activeInHierarchy,
+                    "A raised camp visibly connects to the supported ore");
+            int paid = 0;
+            Economy.MinePaid += (team, amount, _) => { if (team == blue) paid += amount; };
+            yield return Until(() => paid == 5, "The constructed camp pays five gold to its owner");
+            yield return BuyMineToCarry(blue);
+            Assert.IsEmpty(CurrentNodes(), "A claimed deposit cannot offer a second camp");
+        }
+
+        static bool AimAtTerrain(CannonTower tower, DestructibleTerrain target, Vector2 point, float tolerance)
+        {
+            var ballistics = new CannonBallistics();
+            var field = typeof(CannonTower).GetField("normalizedAim", Private);
+            var apply = typeof(CannonTower).GetMethod("ApplyAim", Private);
+            var shell = tower.ProjectilePrefab;
+            Vector2 gravity = Physics2D.gravity * shell.GetComponent<Rigidbody2D>().gravityScale;
+            float dt = Time.fixedDeltaTime;
+            float sign = Mathf.Sign(point.x - tower.transform.position.x);
+            Physics2D.SyncTransforms();
+            for (int angle = -25; angle <= 75; angle += 2)
+            for (int power = 25; power <= 100; power += 3)
+            {
+                float rad = angle * Mathf.Deg2Rad;
+                var aim = new Vector2(sign * Mathf.Cos(rad), Mathf.Sin(rad)) * (power / 100f);
+                field.SetValue(tower, aim);
+                apply.Invoke(tower, null);
+                Vector2 position = tower.Muzzle.position, velocity = aim * tower.MaxProjectileSpeed;
+                int level = tower.CurrentLevel;
+                for (float time = 0; time < shell.Lifetime; time += dt)
+                {
+                    if (!ballistics.StepShielded(tower.gameObject.scene, tower.Owner, ref position, ref velocity,
+                            gravity, shell.CollisionRadius, dt, ref level, null, out var impact)) continue;
+                    if (impact.Terrain == target && Vector2.Distance(impact.Point, point) < tolerance)
+                        return true;
+                    break;
+                }
+            }
+            return false;
+        }
+
+        static readonly Key[] damagedGroundCards = { Key.Digit3, Key.Digit4 };
+        static readonly Key[] fallingGroundCards = { Key.Digit3, Key.Digit4, Key.Digit2 };
+        static readonly int[] connectedShellLevels = { 1, 2, 3 };
+
+        [UnityTest] public IEnumerator RealShellsExposeBuildableGroundAtItsOriginalGridColumn(
+            [ValueSource(nameof(damagedGroundCards))] Key card)
+        {
+            yield return Launch(BattleMode.LocalPvP, true);
+            var terrain = Object.FindObjectsByType<DestructibleTerrain>(FindObjectsSortMode.None).Single(t => t.TerrainId == 1);
+            var ore = Resource(2);
+            float oldY = ore.Position.y;
+            AddGroundingTerritory(TerritoryOwner.Blue, 0f);
+            yield return BuyAndPlace(TerritoryOwner.Blue, Key.Digit3, 45, nodes => NearX(nodes, -2f));
+            var shooter = CannonTower.ActiveTowers.Single();
+            yield return Until(() => shooter.GetComponent<BuildingConstruction>().Completed, "Shooter is ready");
+            yield return ShootGroundAt(shooter, terrain, new Vector2(.09f, oldY), 3, .07f);
+            yield return Until(() => ore.IsAvailable && ore.Position.y < oldY - .08f, "The crater floor lies below the old ground");
+            Physics2D.SyncTransforms();
+            var floor = DynamicSurfaceSolver.FindBelow(terrain, new SurfaceQuery(new Vector2(0f, oldY + .1f), 0f, 2f));
+            Assert.IsTrue(floor.Found);
+            var ray = Physics2D.RaycastAll(new Vector2(0f, oldY + .1f), Vector2.down, 2f)
+                .First(h => h.collider.GetComponentInParent<DestructibleTerrain>() == terrain);
+            Assert.That(ray.point.y, Is.EqualTo(floor.Contact.y).Within(terrain.Mask.CellSize * 2f));
+            Assert.That(floor.Revision, Is.EqualTo(terrain.Topology.Revision));
+            TestContext.WriteLine($"Damaged floor y={floor.Contact.y:F3} collider={ray.point.y:F3} part={floor.ComponentId} rev={floor.Revision}");
+
+            yield return BuyAndPlace(TerritoryOwner.Blue, card, 45, points =>
+            {
+                var crater = points.Where(p => Mathf.Abs(p.x) < .29f && p.y < oldY + .28f).ToArray();
+                Assert.IsNotEmpty(crater, "Current mask and collider expose a buildable contact at the old grid column");
+                return NearX(crater, 0f);
+            });
+            var placed = BuildingFootprint.ActiveBuildings.Single(f => Mathf.Abs(f.GroundAnchor.x) < .015f);
+            var support = placed.GetComponent<BuildingSupport>();
+            Assert.AreEqual(floor.ComponentId, support.SourceComponent);
+            Assert.That(placed.GroundAnchor.y, Is.LessThan(oldY - .08f));
+        }
+
+        [UnityTest] public IEnumerator GroundBuildingContactsCurrentTerrainAfterARealShell(
+            [ValueSource(nameof(fallingGroundCards))] Key card)
+            => CheckGroundBuildingAfterShell(card, widen: true, level: 3);
+
+        [UnityTest] public IEnumerator MineRetainsConnectedTerrainContactAtRevisionEleven(
+            [ValueSource(nameof(connectedShellLevels))] int level)
+            => CheckGroundBuildingAfterShell(Key.Digit2, widen: false, level, preliminaryCuts: 9);
+
+        IEnumerator CheckGroundBuildingAfterShell(Key card, bool widen, int level, int preliminaryCuts = 0)
+        {
+            yield return Launch(BattleMode.LocalPvP, true);
+            var terrain = Object.FindObjectsByType<DestructibleTerrain>(FindObjectsSortMode.None).Single(t => t.TerrainId == 1);
+            AddGroundingTerritory(TerritoryOwner.Blue, 0f);
+            yield return BuyAndPlace(TerritoryOwner.Blue, Key.Digit3, 45, nodes => NearX(nodes, -2f));
+            var shooter = CannonTower.ActiveTowers.Single();
+            Economy.AddGold(TerritoryOwner.Blue, 90);
+            yield return BuyAndPlace(TerritoryOwner.Blue, card, card == Key.Digit2 ? 15 : 45, nodes => NearX(nodes, 0f));
+            var target = BuildingFootprint.ActiveBuildings.Single(f => Mathf.Abs(f.GroundAnchor.x) < .02f);
+            var support = target.GetComponent<BuildingSupport>();
+            var actor = target.GetComponent<BuildingActor>();
+            BuildingDestruction? destruction = null;
+            actor.Destroyed += result => destruction = result;
+            Vector2 old = target.GroundAnchor;
+            yield return Until(() => target.GetComponent<BuildingConstruction>().Completed, "Target stands on intact terrain");
+            Assert.That(support.Phase, Is.EqualTo(BuildingPhase.Grounded));
+            int source = support.SourceComponent;
+            for (int i = 0; i < preliminaryCuts; i++)
+                Assert.Positive(terrain.ApplyDestruction(100 + i * 4, 48, 1));
+            bool beganFalling = false;
+            void RecordFall() => beganFalling |= support.Phase == BuildingPhase.Falling;
+            terrain.TerrainChanged += RecordFall;
+            GameplayDebugTools.Enabled = true;
+            yield return ShootGroundAt(shooter, terrain, old + Vector2.right * .09f, level, .07f);
+            terrain.TerrainChanged -= RecordFall;
+            Assert.IsTrue(beganFalling, "The real shell removes adequate support");
+            if (preliminaryCuts > 0)
+            {
+                Assert.AreEqual(11, terrain.Topology.Revision);
+                Assert.AreEqual(1, terrain.Topology.ComponentCount);
+            }
+            if (card == Key.Digit2 && widen)
+            {
+                Assert.That(support.Phase, Is.EqualTo(BuildingPhase.Falling));
+                CutMiningBench(terrain, old + Vector2.down * .12f, 48);
+            }
+            yield return Until(() => destruction.HasValue ||
+                support.Phase == BuildingPhase.Grounded,
+                "Target finishes its fall");
+            var floor = DynamicSurfaceSolver.FindBelow(terrain, new SurfaceQuery(old + Vector2.up * .1f, 0f, 3f));
+            Assert.IsTrue(floor.Found);
+            TestContext.WriteLine($"type={card} phase={(destruction.HasValue ? BuildingPhase.Destroyed : support.Phase)} " +
+                $"reason={destruction?.Reason} root={destruction?.Position ?? target.transform.position} " +
+                $"floor={floor.Contact} part={floor.ComponentId} rev={floor.Revision}");
+            Assert.IsFalse(destruction.HasValue, $"Landing on the connected fragment must survive, got {destruction?.Reason}");
+            Assert.AreSame(terrain, support.SourceTerrain);
+            Assert.AreEqual(source, support.SourceComponent);
+            Assert.AreEqual(floor.ComponentId, support.SourceComponent);
+            if (widen)
+                Assert.That(target.GroundAnchor.y, Is.LessThan(old.y - .08f));
+            else
+            {
+                Vector2 landed = target.GroundAnchor;
+                Assert.That(landed.y, Is.InRange(floor.Contact.y - .06f, old.y + .003f));
+                Assert.Positive(terrain.ApplyDestruction(140, 48, 1));
+                yield return null;
+                Assert.IsFalse(destruction.HasValue);
+                Assert.That(support.Phase, Is.EqualTo(BuildingPhase.Grounded));
+                Assert.That(target.GroundAnchor, Is.EqualTo(landed));
+            }
+            GameplayDebugTools.Enabled = false;
+        }
+
+        static readonly bool[] splitGround = { false, true };
+
+        [UnityTest] public IEnumerator Level01FallingCannonDistinguishesVoidFromDetachedFloor(
+            [ValueSource(nameof(splitGround))] bool detachedFloor)
+        {
+            yield return Launch(BattleMode.LocalPvP);
+            var terrain = Object.FindObjectsByType<DestructibleTerrain>(FindObjectsSortMode.None).Single(t => t.TerrainId == 1);
+            AddGroundingTerritory(TerritoryOwner.Blue, 0f);
+            yield return BuyAndPlace(TerritoryOwner.Blue, Key.Digit3, 45, ClosestToCenter);
+            var cannon = CannonTower.ActiveTowers.Single();
+            var actor = cannon.GetComponent<BuildingActor>();
+            var footprint = cannon.GetComponent<BuildingFootprint>();
+            var support = cannon.GetComponent<BuildingSupport>();
+            Vector2 anchor = footprint.GroundAnchor;
+            float halfHeight = footprint.HalfSize.y;
+            BuildingDestruction? destruction = null;
+            actor.Destroyed += result => destruction = result;
+            if (detachedFloor)
+            {
+                for (int x = 0; x < terrain.Mask.PixelWidth; x += 32)
+                    terrain.ApplyDestruction(x, 120, 32);
+                Assert.GreaterOrEqual(terrain.Topology.ComponentCount, 2);
+                Assert.That(support.Phase, Is.EqualTo(BuildingPhase.Grounded));
+            }
+            float cutEnd = detachedFloor ? -2f : -4.5f;
+            for (float y = anchor.y; y >= cutEnd; y -= .32f)
+                CutAt(terrain, new Vector2(anchor.x, y), 42);
+            var floor = DynamicSurfaceSolver.FindBelow(terrain, new SurfaceQuery(anchor + Vector2.up * .12f, 0f, 5f));
+            Assert.That(floor.Found, Is.EqualTo(detachedFloor));
+            if (detachedFloor) Assert.AreNotEqual(support.SourceComponent, floor.ComponentId);
+            yield return Until(() => destruction.HasValue, "Cannon reaches the detached surface or world boundary");
+            var result = destruction.Value;
+            Assert.That(result.Reason, Is.EqualTo(detachedFloor
+                ? DestructionReason.DifferentTerrainComponent : DestructionReason.WorldKillBoundary));
+            Assert.That(result.TerrainRevision, Is.EqualTo(terrain.Topology.Revision));
+            if (detachedFloor) Assert.That(result.Position.y, Is.GreaterThan(TerrainLandingUtility.WorldKillY + 2f));
+            else Assert.That(result.Position.y - halfHeight, Is.EqualTo(TerrainLandingUtility.WorldKillY).Within(.01f));
+        }
+
+        IEnumerator ShootGroundAt(CannonTower shooter, DestructibleTerrain terrain, Vector2 point,
+            int level, float tolerance)
+        {
+            Time.timeScale = 6f;
+            yield return Until(() => shooter.CooldownRemaining <= 0f, "Cannon cools for next terrain shot");
+            Time.timeScale = 1f;
+            var owner = shooter.Owner;
+            Economy.AddGold(owner, 150);
+            Move(Zeppelin(owner), shooter.DockPoint.position);
+            var action = owner == TerritoryOwner.Blue ? Key.Space : Key.Enter;
+            var upgrade = owner == TerritoryOwner.Blue ? Key.LeftShift : Key.RightShift;
+            yield return KeyPress(action);
+            for (int current = shooter.CurrentLevel; current < level; current++)
+                yield return KeyPress(upgrade);
+            Assert.AreEqual(level, shooter.CurrentLevel);
+            int revision = terrain.Topology.Revision;
+            Assert.IsTrue(AimAtTerrain(shooter, terrain, point, tolerance), $"Trajectory reaches {point}");
+            yield return KeyPress(action);
+            yield return Until(() => terrain.Topology.Revision > revision, "Actual projectile changes the terrain revision");
+        }
+
+        [UnityTest] public IEnumerator BalloonAndGroundOccupancyUseIndependentReservations()
+        {
+            yield return Launch(BattleMode.LocalPvP);
+            var placement = Placement(TerritoryOwner.Blue);
+            var airSlot = placement.GetSlot(0);
+            var groundSlot = placement.GetSlot(2);
+            var scene = placement.gameObject.scene;
+            var balloon = Object.Instantiate(airSlot.prefab);
+            var tower = Object.Instantiate(groundSlot.prefab);
+            SceneManager.MoveGameObjectToScene(balloon, scene);
+            SceneManager.MoveGameObjectToScene(tower, scene);
+            var air = balloon.GetComponent<BuildingFootprint>() ?? balloon.AddComponent<BuildingFootprint>();
+            var ground = tower.GetComponent<BuildingFootprint>();
+            air.Configure(TerritoryOwner.Blue, airSlot.halfSize, true);
+            ground.Configure(TerritoryOwner.Blue, groundSlot.halfSize);
+            Move(balloon.transform, new Vector2(-3.4f, -.5f));
+            Move(tower.transform, new Vector2(-5f, -.9f));
+            Assert.IsFalse(BuildingPlacementController.BlocksPlacement(air, groundSlot,
+                air.Center, Quaternion.identity), "Air reservation never claims the ground grid");
+            Assert.IsFalse(BuildingPlacementController.BlocksPlacement(ground, airSlot,
+                ground.Center, Quaternion.identity), "Ground reservation does not claim the air grid");
+            Assert.IsTrue(BuildingPlacementController.BlocksPlacement(ground, groundSlot,
+                ground.Center, Quaternion.Euler(0, 0, 20)), "Ground reservation still blocks");
+            Assert.IsTrue(BuildingPlacementController.BlocksPlacement(air, airSlot,
+                air.Center, Quaternion.identity), "Air reservation still blocks");
+        }
+
+        [UnityTest] public IEnumerator TowerEntryRemainsImmediateAndContextFollowsCarryBuildAndInteraction()
+        {
+            yield return Launch(BattleMode.LocalPvP, true);
+            foreach (var team in new[] { TerritoryOwner.Blue, TerritoryOwner.Red })
+            {
+                bool blue = team == TerritoryOwner.Blue;
+                var action = blue ? Key.Space : Key.Enter;
+                var cancel = blue ? Key.X : Key.Backspace;
+                var tender = Zeppelin(team);
+                var controller = tender.GetComponent<ZeppelinTowerController>();
+                AddGroundingTerritory(team, blue ? -3.25f : 3.25f);
+                yield return BuyAndPlace(team, blue ? Key.Digit3 : Key.Numpad4, 45, ClosestToCenter,
+                    (placement, _) => CheckFreeCarryCue(placement, tender));
+                var tower = blue ? CannonTower.ActiveTowers.Single().transform : ShieldTower.ActiveTowers.Single().transform;
+                var construction = tower.GetComponent<BuildingConstruction>();
+                var dock = blue ? tower.GetComponent<CannonTower>().DockPoint : tower.GetComponent<ShieldTower>().DockPoint;
+                yield return Until(() => construction.Completed, "Construction complete");
+
+                Vector2 origin = (Vector2)dock.position + Vector2.up * .56f;
+                Move(tender, origin);
+                yield return Until(() => controller.Focus == tower && controller.HintCount > 0, "Tower focus");
+                yield return null;
+                AssertCueAtGameplayViewports("DOCK", tower.GetComponent<CombatTarget>().Hitbox.bounds, above: false);
+                yield return KeyPress(action);
+                Assert.IsTrue(controller.IsDocked, "Interaction enters directly from the approach position");
+                Assert.IsTrue(controller.PilotHidden);
+                Assert.IsFalse(tender.GetComponent<ZeppelinLocalInput>().enabled);
+                Assert.That(Vector2.Distance(tender.position, dock.position), Is.LessThan(.02f));
+                yield return KeyPress(cancel);
+                Assert.IsFalse(controller.IsDocked || controller.PilotHidden);
+                Assert.IsTrue(tender.GetComponent<ZeppelinLocalInput>().enabled);
+                Move(tender, new Vector2(0, 4f));
+            }
+        }
+
+        static IEnumerator CheckFreeCarryCue(BuildingPlacementController placement, Transform tender)
+        {
+            Move(tender, new Vector2(0, 3.5f));
+            yield return new WaitForFixedUpdate();
+            yield return null;
+            yield return null;
+            Assert.IsFalse(placement.Captured);
+            AssertCueAtGameplayViewports("CANCEL", placement.CargoBounds(), above: true);
+            yield return CheckCapturedCue(placement);
+        }
+
+        static IEnumerator CheckCapturedCue(BuildingPlacementController placement)
+        {
+            var tender = Read<Transform>(placement, "zeppelin");
+            Move(tender, ClosestToCenter(Nodes(placement)) + Vector2.up * 1.1f);
+            yield return new WaitForFixedUpdate();
+            yield return null;
+            yield return null;
+            Assert.IsTrue(placement.Captured);
+            AssertCueAtGameplayViewports("BUILD", placement.PilotBounds(), above: true);
+        }
+
+        static void AssertCueAtGameplayViewports(string label, Bounds anchor, bool above)
+        {
+            var viewport = Camera.main.GetComponent<BattleViewport>();
+            var presentation = Object.FindFirstObjectByType<BattlePresentation>();
+            try
+            {
+                foreach (var size in new[] { new Vector2Int(1920, 1080), new Vector2Int(1280, 720),
+                    new Vector2Int(1024, 768), new Vector2Int(2560, 1080) })
+                {
+                    viewport.Resize(size.x, size.y);
+                    Canvas.ForceUpdateCanvases();
+                    typeof(BattlePresentation).GetMethod("LateUpdate", Private).Invoke(presentation, null);
+                    AssertCueSide(label, anchor, above);
+                }
+            }
+            finally
+            {
+                viewport.Resize(Screen.width, Screen.height);
+            }
+        }
+
+        static void AssertCueSide(string label, Bounds anchor, bool above)
+        {
+            var canvas = GameObject.Find("Gameplay presentation").GetComponent<RectTransform>();
+            var text = canvas.GetComponentsInChildren<TMPro.TMP_Text>().Single(t => t.text == label);
+            var context = (RectTransform)text.transform.parent.parent;
+            var cue = new Rect(context.anchoredPosition - context.sizeDelta * .5f, context.sizeDelta);
+            float WorldY(float y) => canvas.rect.yMin +
+                canvas.rect.height * Camera.main.WorldToViewportPoint(new Vector3(0, y)).y;
+            if (above) Assert.GreaterOrEqual(cue.yMin, WorldY(anchor.max.y), label);
+            else Assert.LessOrEqual(cue.yMax, WorldY(anchor.min.y), label);
+            Assert.IsTrue(canvas.rect.Contains(cue.min) && canvas.rect.Contains(cue.max));
+        }
+
         static void AssertBuildCueClearsCargo(BuildingPlacementController placement)
         {
             var canvas=GameObject.Find("Gameplay presentation").GetComponent<RectTransform>();
@@ -267,6 +733,7 @@ namespace PirateGame.UI.Tests
             Assert.GreaterOrEqual(Economy.GetGold(TerritoryOwner.Red),redGold);
             if (mode==BattleMode.Campaign)
                 Assert.AreEqual(BattleCards.Starters,ui.launch.Context.RedLoadout);
+            yield return ExpandGroundCoverage(TerritoryOwner.Blue);
             yield return BuyAndPlace(TerritoryOwner.Blue,Key.Digit3,45,ClosestToCenter);
             var cannon=CannonTower.ActiveTowers.Single();
             yield return Until(()=>cannon.GetComponent<BuildingConstruction>().Completed,"Construction");
@@ -456,15 +923,18 @@ namespace PirateGame.UI.Tests
             yield return Until(()=>PlacementMarker(placement,point)?.color.g==1 &&
                 PlacementMarker(placement,point)?.color.r<1,"Captured marker is highlighted");
             var preview=Read<GameObject>(placement,"preview");
-            yield return Until(()=>preview.transform.localScale.x>.98f &&
-                Vector2.Distance(preview.transform.position,point)<.04f,"Captured preview settles on gameplay anchor");
+            yield return Until(()=>preview.transform.localScale.x>.999f &&
+                Vector2.Distance(preview.transform.position,point)<.001f &&
+                Quaternion.Angle(preview.transform.rotation, marker.transform.parent.rotation) < .08f,
+                "Captured preview settles on gameplay anchor");
             marker=PlacementMarker(placement,point);
             Assert.That(marker.transform.localScale.x,Is.EqualTo(spriteKind=="Air"?1.27f*.476f/.475f:1.27f).Within(.001f));
             if (spriteKind=="Gold")
             {
-                Vector2 foot = preview.transform.TransformPoint(0f, -.30f, 0f);
-                var deposit=GoldDeposit.ActiveDeposits.Single(d=>Mathf.Abs(d.Position.x-foot.x)<.01f);
-                Assert.That(marker.transform.position.y-foot.y,Is.EqualTo(.30f).Within(.001f));
+                var deposit = Read<GoldDeposit>(placement, "capturedDeposit");
+                Assert.IsNotNull(deposit);
+                Assert.That(marker.transform.position.x, Is.EqualTo(deposit.Position.x).Within(.001f));
+                Assert.That(marker.transform.position.y - deposit.Position.y, Is.EqualTo(.30f).Within(.001f));
                 Assert.Greater(marker.transform.position.y-.0125f*marker.transform.localScale.y,deposit.Position.y+.275f,
                     "The metadata alpha bounds clear the ore at maximum highlight scale");
             }
@@ -859,6 +1329,52 @@ namespace PirateGame.UI.Tests
             Assert.IsFalse(Read<GameObject>(westOre, "depositVisual").activeSelf);
         }
 
+        [UnityTest] public IEnumerator RelocatedOreOnNewTerrainUsesResourceTerritoryForCamp()
+        {
+            yield return Launch(BattleMode.LocalPvP);
+            var terrains = Object.FindObjectsByType<DestructibleTerrain>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            var original = terrains.Single(t => t.TerrainId == 1);
+            var lower = terrains.Single(t => t.TerrainId == 2);
+            var ore = Resource(2);
+            Vector2 initial = ore.Position;
+            var coverage = new Texture2D(TerrainMask.Width, TerrainMask.Height, TextureFormat.RGBA32, false);
+            var pixels = new Color32[TerrainMask.Width * TerrainMask.Height];
+            lower.transform.position = new Vector3(initial.x - 2f, initial.y - 2f);
+            for (int y = 8; y < 64; y++)
+            for (int x = 48; x < 208; x++)
+                pixels[y * TerrainMask.Width + x] = new Color32(255, 255, 255, 255);
+            coverage.SetPixels32(pixels);
+            coverage.Apply();
+            typeof(DestructibleTerrain).GetField("authoredCoverage", Private).SetValue(lower, coverage);
+            lower.gameObject.SetActive(true);
+            Object.Destroy(coverage);
+            Assert.Positive(CutAt(original, initial, 92));
+            Assert.That(ore.Phase, Is.EqualTo(DepositPhase.Falling));
+            yield return Until(() => ore.IsAvailable && ore.TerrainId == lower.TerrainId, "Ore lands on the second terrain");
+            Assert.IsTrue(ore.HasCurrentSupport(lower));
+
+            var blue = AddGroundingTerritory(TerritoryOwner.Blue, initial.x);
+            Vector2 relocated = ore.Position;
+            blue.transform.position = relocated - Vector2.up * .08f;
+            blue.Configure(TerritoryOwner.Blue, .21f);
+            yield return BuyMineToCarry(TerritoryOwner.Blue);
+            var placement = Placement(TerritoryOwner.Blue);
+            yield return Until(() => Nodes(placement).Any(p => Mathf.Abs(p.x - relocated.x) < .08f), "Camp node on current support");
+            var node = NearX(Nodes(placement), relocated.x);
+            var territory = Object.FindFirstObjectByType<TerritorySystem>();
+            Assert.That(territory.GetCoverage(ore.Position), Is.EqualTo(TerritoryCoverage.Blue));
+            Assert.That(territory.GetCoverage(node), Is.EqualTo(TerritoryCoverage.None), "Camp root differs from resource anchor");
+            var red = AddGroundingTerritory(TerritoryOwner.Red, initial.x);
+            red.transform.position = blue.transform.position;
+            red.Configure(TerritoryOwner.Red, .21f);
+            yield return Until(() => Nodes(placement).Length == 0, "Contested resource suppresses placement");
+            Object.Destroy(red.gameObject);
+            yield return Until(() => Nodes(placement).Length == 1, "Node returns after contested coverage clears");
+            Move(Zeppelin(TerritoryOwner.Blue), node + Vector2.up * 1.1f);
+            yield return KeyPress(Key.Space);
+            Assert.AreSame(ore, MiningCamp.Active.Single().Deposit);
+        }
+
         [UnityTest] public IEnumerator GroundingPlacesAllThreeStructuresOnFlatLevel01Surfaces()
         {
             yield return Launch(BattleMode.LocalPvP, true);
@@ -907,8 +1423,12 @@ namespace PirateGame.UI.Tests
             {
                 Move(Zeppelin(TerritoryOwner.Blue), point + Vector2.up * 1.1f);
                 yield return Until(() => placement.Captured, "Sloped preview has a real capture");
-                yield return null;
                 var preview = Read<GameObject>(placement, "preview").transform;
+                var pose = Read<BuildingGroundPose?>(placement, "capturedGroundPose").Value;
+                yield return Until(() => preview.localScale == Vector3.one &&
+                    Vector2.Distance(preview.position, pose.Position) < .001f &&
+                    Quaternion.Angle(preview.rotation, pose.Rotation) < .01f,
+                    "Sloped preview reaches the exact construction pose after growing");
                 previewPosition = preview.position;
                 previewRotation = preview.rotation;
                 Assert.That(SurfaceAngle(preview), Is.InRange(12f, 40f));
@@ -1235,6 +1755,7 @@ namespace PirateGame.UI.Tests
                 (p,n)=>CheckCargo(p,n,new Vector2(.02f,.43f)));
             yield return BuyAndPlace(TerritoryOwner.Blue,Key.Digit3,45,ClosestToCenter,
                 (p,n)=>CheckCargo(p,n,new Vector2(0,.635f)));
+            yield return ExpandGroundCoverage(TerritoryOwner.Red);
             yield return BuyAndPlace(TerritoryOwner.Red,Key.Numpad4,45,ClosestToCenter,
                 (p,n)=>CheckCargo(p,n,new Vector2(0,.5525f)));
         }
@@ -1409,6 +1930,7 @@ namespace PirateGame.UI.Tests
         [UnityTest] public IEnumerator ConstructionAndSaleUseRealPlacementAndSingleRefund()
         {
             yield return Launch(BattleMode.LocalPvP);
+            yield return ExpandGroundCoverage(TerritoryOwner.Blue);
             yield return BuyAndPlace(TerritoryOwner.Blue,Key.Digit3,45,ClosestToCenter);
             var tower = CannonTower.ActiveTowers.Single();
             var construction = tower.GetComponent<BuildingConstruction>();
@@ -1647,6 +2169,7 @@ namespace PirateGame.UI.Tests
             Assert.IsNull(balloon.transform.Find("CombatHealthBar"));
             Assert.AreEqual(originalRadius,balloon.Radius);
 
+            AddGroundingTerritory(TerritoryOwner.Blue, -3.25f);
             yield return BuyAndPlace(TerritoryOwner.Blue,Key.Digit3,45,ClosestToCenter);
             var friendly=CannonTower.ActiveTowers.Single();
             yield return Until(()=>friendly.GetComponent<BuildingConstruction>().Completed,"Friendly tower construction");
@@ -1659,6 +2182,7 @@ namespace PirateGame.UI.Tests
             Assert.IsTrue(player.IsDocked);
             yield return KeyPress(Key.X);
 
+            yield return ExpandGroundCoverage(TerritoryOwner.Red);
             yield return BuyAndPlace(TerritoryOwner.Red,Key.Numpad3,45,ClosestToCenter);
             var enemy=CannonTower.ActiveTowers.Single(tower=>tower.Owner==TerritoryOwner.Red);
             yield return Until(()=>enemy.GetComponent<BuildingConstruction>().Completed,"Enemy tower construction");
@@ -1668,6 +2192,14 @@ namespace PirateGame.UI.Tests
             yield return KeyPress(Key.Enter);
             yield return Until(()=>!balloon || !balloon.isActiveAndEnabled,"Red cannon destroys the balloon");
             Assert.IsFalse(TerritorySource.ActiveSources.Contains(balloon));
+        }
+
+        IEnumerator ExpandGroundCoverage(TerritoryOwner team)
+        {
+            yield return BuyAndPlace(team, team == TerritoryOwner.Blue ? Key.Digit1 : Key.Numpad1, 20,
+                nodes => ClosestToCenter(nodes.Where(p => p.y > -2.4f).ToArray()));
+            yield return Until(() => TerritorySource.ActiveSources.Any(s => s.Owner == team &&
+                Mathf.Approximately(s.Radius, 2.25f)), "Constructed balloon extends territory to ground");
         }
 
         [UnityTest] public IEnumerator ActualPlayerCannonFireEndsAdditiveLocalMatchAndReplayResets()

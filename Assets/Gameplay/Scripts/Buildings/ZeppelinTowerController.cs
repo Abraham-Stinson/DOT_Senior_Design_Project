@@ -83,6 +83,8 @@ namespace PirateGame.Gameplay.Buildings
         internal bool StandardKeys => online || owner == TerritoryOwner.Blue;
         bool UsesContext => online || BattleSessionBootstrap.IsOfflineMatch(gameObject.scene);
         internal bool PilotHidden => isDocked || hidesPilot;
+        internal bool HasCargoPrompt => focus == transform;
+        internal bool HasBuildPrompt => HasCargoPrompt && HintCount > 0 && hints[0].Action == "BUILD";
 
         internal void BindOnline(OnlineBattle battle, BuildingPlacementController placement, ZeppelinTowerController authored)
         {
@@ -107,7 +109,7 @@ namespace PirateGame.Gameplay.Buildings
         internal void PresentReplica(Transform target, BattleSeatView view)
         {
             if (!replica) return;
-            focus = target;
+            focus = target == transform && !view.Carry ? null : target;
             HintCount = Mathf.Min(view.HintCount,hints.Length);
             if (HintCount > 0) SetHint(0,view.First);
             if (HintCount > 1) SetHint(1,view.Second);
@@ -317,6 +319,7 @@ namespace PirateGame.Gameplay.Buildings
                 AddHint(cancelKey, "CANCEL");
                 if (input.Has(BattleButtons.Cancel)) { buildingPlacement.CancelPurchase(); maySell = false; }
                 else if (input.Has(BattleButtons.Action)) buildingPlacement.TryPlaceBuilding();
+                if (!buildingPlacement.IsCarrying) ClearPrompt();
                 return;
             }
 
@@ -460,9 +463,14 @@ namespace PirateGame.Gameplay.Buildings
             shipTransit = transit;
             transitStart = rb.position;
             transitElapsed = 0f;
+            ClearPrompt();
+            buildingPlacement.SetShipTransit(true);
+        }
+
+        private void ClearPrompt()
+        {
             focus = null;
             HintCount = 0;
-            buildingPlacement.SetShipTransit(true);
         }
 
         private void AdvanceShipTransit()
@@ -615,6 +623,7 @@ namespace PirateGame.Gameplay.Buildings
             dockedTower = null; dockedShield = null; isDocked = false;
             RestoreZeppelinVisuals();
             ClearFocus();
+            ClearPrompt();
             bool canResume = CanOperate();
             if (motor != null) { motor.SetMoveInput(Vector2.zero); motor.SetMovementEnabled(canResume); }
             if (localInput != null) localInput.enabled = canResume;

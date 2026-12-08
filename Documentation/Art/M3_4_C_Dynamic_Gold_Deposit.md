@@ -19,7 +19,7 @@ Kayma her adımda geçerli teması kontrol ediyor. Zeminden ayrılınca düşü�
 
 ## Mining Camp ve hâkimiyet
 
-Yerleştirme, seçilen kaynak kimliğini son terrain kontrolünde doğruluyor. Hareket sırasında düğüm, yakalama ve parıltı kapanıyor. Yerleşmiş kaynak mevcut konumundaki hâkimiyete göre yeniden değerlendiriliyor. Düğümün **+0,30 Y** ofseti ve nabzı korunuyor. Kampın kendi eğim, destek ve açıklık koşulları yerleştirme sırasında uygulanıyor.
+Yerleştirme, seçilen kaynak kimliğini son terrain kontrolünde doğruluyor. Hareket sırasında düğüm, yakalama ve parıltı kapanıyor. Yerleşmiş kaynak mevcut konumundaki hâkimiyete göre yeniden değerlendiriliyor. Düğümün **+0,30 Y** ofseti ve nabzı korunuyor. R3, kamp desteğini yerleşmiş cevherin güncel fiziksel temasından alıyor. Gövde açıklığı için gerekirse kamp asgari miktarda yükseliyor ve en çok **0,60** birimlik görsel destekle temasa bağlanıyor. Cevher yerinde kalıyor. Çekişmeli alan, sahiplenme ve yapılar arası çakışma kontrolleri uygulanıyor.
 
 Kamp kurulunca kaynak kampın yerel bağlantısına bağlanıyor. Düşüş ve oturma boyunca gizli kaynak kampı izliyor. Üretim kampın yeniden geçerli destek almasıyla devam ediyor. Satışta veya yıkımda aynı kaynak, kampın son konumundaki bağlantıdan bir kez serbest bırakılıyor.
 
@@ -29,7 +29,12 @@ Kamp kurulunca kaynak kampın yerel bağlantısına bağlanıyor. Düşüş ve o
 
 Unity **6000.3.26f1** derlemesi, **3/3 EditMode** ve ayrı odaklı koşularda **7 farklı PlayMode** vakası geçti. Level_01’de iki takım için yer değiştiren cevherin sahiplenilmesi, kamp ile birlikte düşüşü, satış ve yıkımla serbest kalması, çekişmeli bölgede adayın kapanması, kraterde tekrarlanan kesikler ve Replay doğrulandı. İkinci terrain testinde cevher kayarak yeni parçaya yerleşti. Zeminsiz bırakılan batı kaynağı dünya sınırında kullanımdan kalktı. FishNet loopback testi kaynak kimliği, kamp kimliği, poz ve terrain sırasının aktarımını doğruladı. Replica testi, pozun ilgili terrain sırası gelene kadar tutulduğunu kontrol etti.
 
-İlk krater denemesinde cevher tabana oturdu fakat Mining Camp’in daha geniş tabanı krater duvarına giriyordu. Yeniden kurulum testi normal kesikleri üst üste bindirerek yeterli taban genişliğini sağladı. Geçişteki cevherin hemen yeniden kullanılmasını bekleyen eski test, hareket ve oturma durumlarını dikkate alacak şekilde güncellendi.
+M3.4-C’nin ilk krater denemesinde kampın geniş tabanı krater duvarına giriyordu. O aşamadaki test, üst üste kesiklerle yeterli genişliği sağladı. R3 regresyonu üç Cannon seviyesinin her biri için tek kesikten sonra kurulum ve üretimi doğruluyor. [R3 teknik raporu](../QA/M3_4_QA_R3_Terrain_Surface_Support_Placement.md)
+
+## R3 sonrası açık işler
+
+- **REV-001 · Açık.** Geçici olarak kabul edilen kamp yerleşimi ve ekonomi çalışıyor. Dar kraterde tek direğin yerine doğal bir dinamik temel geliştirilecek ve ilk sürüm öncesi görsel kabul alınacak. [Zorunlu revizyonlar](../QA/M3_4_Required_Revisions.md)
+- **Uzak Steam QA · Bekliyor.** `M34C-01` düşüş, kayma, düğüm ve parıltının taşınmasını, `M34C-02` sahiplenme, kamp düşüşü, tek seferlik serbest kalma ve Replay sıfırlamasını kapsar. [Bekleyen Steam kabulü](../QA/PendingMultiplayerAcceptance.md)
 
 ## Görseller
 

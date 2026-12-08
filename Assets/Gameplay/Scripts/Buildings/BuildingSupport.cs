@@ -1,6 +1,7 @@
 
 using UnityEngine;
 using PirateGame.Gameplay.Buildings;
+using PirateGame.Gameplay.Economy;
 
 
 namespace PirateGame.Gameplay.Terrain
@@ -47,6 +48,10 @@ namespace PirateGame.Gameplay.Terrain
         private Quaternion settleRotation;
         private BuildingGroundPose settleTarget;
         private float settleTime;
+        private bool retainedContact;
+        private MiningCamp depositCamp;
+        private bool usingDepositContact;
+        private Vector3 settleDepositFrom;
 
 
         private const float GroundTolerance = 0.003f;
@@ -102,6 +107,11 @@ namespace PirateGame.Gameplay.Terrain
                 var pose = initialPose.Value;
                 groundAnchor = pose.Anchor;
                 SetSurfaceAnchor(pose);
+                if (pose.DepositBacked)
+                {
+                    depositCamp = GetComponent<MiningCamp>();
+                    usingDepositContact = depositCamp != null;
+                }
             }
             else if (!CaptureInitialSource())
             {
@@ -386,9 +396,31 @@ namespace PirateGame.Gameplay.Terrain
         {
             if (phase == BuildingPhase.Falling) return;
 
+            if (usingDepositContact)
+            {
+                var deposit = depositCamp.Deposit;
+                if (deposit && deposit.TryGetPhysicalContact(sourceTerrain, sourceComponent, out var cell))
+                {
+                    anchorX = cell.x;
+                    anchorY = cell.y;
+                    return;
+                }
+
+                usingDepositContact = false;
+                phase = BuildingPhase.Falling;
+                fallSpeed = 0f;
+                LogSurface("DepositSupportLost", groundAnchor, sourceComponent);
+                return;
+            }
+
             bool settling = phase == BuildingPhase.Settling;
             Vector2 anchor = settling ? settleTarget.Anchor : groundAnchor;
             Vector2 tangent = settling ? settleTarget.Surface.Tangent : transform.right;
+            if (retainedContact && TryRetainSourceContact(anchor, tangent, anchor.y, out var retained))
+            {
+                SetSurfaceAnchor(retained);
+                return;
+            }
             if (sourceComponent != 0 && DynamicSurfaceSolver.HasFootSupport(sourceTerrain, anchor, tangent,
                     grounding.HalfSize.x * 2f, grounding.GroundContactTolerance, grounding.MinimumGroundSupport,
                     sourceComponent, new Vector2Int(0, sourceTerrain.Mask.PixelWidth - 1), out var contact))
@@ -400,12 +432,14 @@ namespace PirateGame.Gameplay.Terrain
 
             float height = anchor.y;
             float rise = grounding.HalfSize.x + .05f;
-            if (sourceComponent != 0 &&
-                BuildingGroundPose.TrySolve(sourceTerrain, groundAnchor.x, height + rise, height - rise,
-                    grounding.HalfSize, grounding, out var target) &&
-                target.Surface.ComponentId == sourceComponent &&
-                Mathf.Abs(target.Anchor.y - height) <= grounding.GroundContactTolerance * 1.5f)
+            var surfaces = new TerrainLandingUtility.ExposedSurfaces(sourceTerrain, groundAnchor.x, height + rise, height - rise);
+            while (sourceComponent != 0 && surfaces.Next(out float floor, out int fragment))
             {
+                if (fragment != sourceComponent ||
+                    !BuildingGroundPose.TrySolveAtSurface(sourceTerrain, new Vector2(groundAnchor.x, floor), fragment,
+                        grounding.HalfSize, grounding, out var target, out _) ||
+                    Mathf.Abs(target.Anchor.y - height) > grounding.GroundContactTolerance * 1.5f)
+                    continue;
                 SetSurfaceAnchor(target);
                 if (Vector2.Distance(groundAnchor, target.Anchor) > .002f ||
                     Quaternion.Angle(transform.rotation, target.Rotation) > .25f)
@@ -416,6 +450,7 @@ namespace PirateGame.Gameplay.Terrain
 
             phase = BuildingPhase.Falling;
             fallSpeed = 0f;
+            LogSurface("SupportLost", anchor, sourceComponent);
         }
 
         private void AdvanceGroundFall(float dt)
@@ -452,31 +487,134 @@ namespace PirateGame.Gameplay.Terrain
                     return;
                 }
 
-                if (BuildingGroundPose.TrySolve(sourceTerrain, x, hit.WorldY + .002f, hit.WorldY - 1f,
-                        size, grounding, out var target) && target.Surface.ComponentId == sourceComponent)
-                {
-                    Vector2 oldTangent = transform.right;
-                    Vector2 nextTangent = target.Surface.Tangent;
-                    float clearance = size.x * Mathf.Abs(oldTangent.y - oldTangent.x * nextTangent.y / nextTangent.x);
-                    float contactHeight = target.Anchor.y + clearance;
-                    if (nextY <= contactHeight && groundAnchor.y >= target.Anchor.y - .025f)
-                    {
-                        ApplyGroundAnchor(new Vector2(x, Mathf.Min(groundAnchor.y, contactHeight)), transform.rotation);
-                        BeginSettle(target);
-                        return;
-                    }
-                }
+                if (ResolveGroundImpact(top, nextY, size)) return;
             }
 
             ApplyGroundAnchor(new Vector2(x, nextY), transform.rotation);
-            if (nextY <= worldKillY) actor.TryDestroy(DestructionReason.WorldKillBoundary);
+            if (nextY <= worldKillY)
+            {
+                LogSurface("WorldKillBoundary", groundAnchor, 0);
+                actor.TryDestroy(DestructionReason.WorldKillBoundary);
+            }
         }
 
-        private void BeginSettle(BuildingGroundPose target)
+        private bool ResolveGroundImpact(float top, float nextY, Vector2 size)
         {
+            float x = groundAnchor.x;
+            float tolerance = grounding.GroundContactTolerance;
+            float reach = size.x * Mathf.Tan(grounding.MaximumSlope * Mathf.Deg2Rad) +
+                tolerance;
+            var surfaces = new TerrainLandingUtility.ExposedSurfaces(sourceTerrain, x, top + tolerance, nextY - reach);
+            bool blocked = false;
+            while (surfaces.Next(out float height, out int component))
+            {
+                var contact = new Vector2(x, height);
+                bool crossedSurface = height <= groundAnchor.y + tolerance && height >= nextY;
+                if (component == sourceComponent &&
+                    BuildingGroundPose.TrySolveAtSurface(sourceTerrain, contact, component, size, grounding,
+                        out var target, out _))
+                {
+                    Vector2 oldTangent = transform.right;
+                    Vector2 nextTangent = target.Surface.Tangent;
+                    float clearance = size.x *
+                        Mathf.Abs(oldTangent.y - oldTangent.x * nextTangent.y / nextTangent.x);
+                    float contactHeight = target.Anchor.y + clearance;
+                    if ((nextY <= contactHeight || crossedSurface) && groundAnchor.y >= target.Anchor.y - tolerance)
+                    {
+                        float stop = Mathf.Max(height, contactHeight);
+                        ApplyGroundAnchor(new Vector2(x, Mathf.Min(groundAnchor.y, stop)), transform.rotation);
+                        LogSurface("Landing", target.Anchor, component, target.Surface.SlopeDegrees);
+                        BeginSettle(target);
+                        return true;
+                    }
+                    if (nextY > contactHeight) return false;
+                }
+
+                if (!crossedSurface) continue;
+                if (component != sourceComponent)
+                {
+                    LogSurface("DifferentTerrainComponent", contact, component);
+                    ApplyGroundAnchor(contact, transform.rotation);
+                    actor.TryDestroy(DestructionReason.DifferentTerrainComponent);
+                    return true;
+                }
+                blocked = true;
+                break;
+            }
+
+            if (TryRetainSourceContact(groundAnchor, transform.right, nextY, out var retained))
+            {
+                ApplyGroundAnchor(retained.Anchor, retained.Rotation);
+                LogSurface("RetainedSourceContact", retained.Anchor, sourceComponent, retained.Surface.SlopeDegrees);
+                BeginSettle(retained, retainContact: true);
+                return true;
+            }
+
+            // An obstruction on the connected descent line cannot become a world-boundary fall.
+            // A later cut can clear it; failing to find a pose does not kill the building.
+            if (blocked) fallSpeed = 0f;
+            return blocked;
+        }
+
+        private bool TryRetainSourceContact(Vector2 from, Vector2 tangent, float nextY,
+            out BuildingGroundPose pose)
+        {
+            pose = default;
+            if (sourceComponent == 0) return false;
+            var mask = sourceTerrain.Mask;
+            float cellSize = mask.CellSize;
+            Vector2 origin = sourceTerrain.transform.position;
+            Vector2 size = grounding.HalfSize;
+            float halfWidth = tangent.x * size.x;
+            float left = from.x - halfWidth, right = from.x + halfWidth;
+            int first = Mathf.Max(0, Mathf.FloorToInt((left - origin.x) / cellSize));
+            int last = Mathf.Min(mask.PixelWidth - 1, Mathf.CeilToInt((right - origin.x) / cellSize) - 1);
+            float slope = tangent.y / tangent.x;
+            float best = float.NegativeInfinity;
+            Vector2Int cell = default;
+            Vector2 interval = default;
+            for (int column = first; column <= last; column++)
+            {
+                float edge = origin.x + column * cellSize;
+                var span = new Vector2(Mathf.Max(left, edge), Mathf.Min(right, edge + cellSize));
+                float x = (span.x + span.y) * .5f;
+                float offset = slope * (x - from.x);
+                var surfaces = new TerrainLandingUtility.ExposedSurfaces(sourceTerrain, x,
+                    from.y + offset + GroundTolerance, nextY + offset - GroundTolerance);
+                if (!surfaces.Next(out float height, out int component) || component != sourceComponent)
+                    continue;
+                float anchorY = height - offset;
+                if (anchorY <= best) continue;
+                best = anchorY;
+                cell = new Vector2Int(column, Mathf.RoundToInt((height - origin.y) / cellSize) - 1);
+                interval = span;
+            }
+
+            if (float.IsNegativeInfinity(best)) return false;
+            var anchor = new Vector2(from.x, best);
+            var surface = new SurfaceResult(sourceTerrain, sourceComponent, cell, anchor, slope, false,
+                interval, (interval.y - interval.x) / (2f * halfWidth), new Vector2Int(cell.x, cell.x));
+            pose = new BuildingGroundPose(surface, anchor, cell, size.y);
+            // Resting an existing building on physical source contact predates slope-aware placement.
+            // The usual body clearance still applies, and new placements still require a full fit.
+            return pose.HasClearance(sourceTerrain, size, grounding.GroundContactTolerance);
+        }
+
+        private void LogSurface(string result, Vector2 contact, int fragment, float slope = 0f)
+        {
+            if (!GameplayDebugTools.Enabled) return;
+            Debug.Log($"[Ground support QA] actor={actor.BuildingId} result={result} position={groundAnchor} " +
+                $"contact={contact} terrain={sourceTerrain.TerrainId} fragment={fragment} " +
+                $"source={sourceComponent} revision={sourceTerrain.Topology.Revision} slope={slope:F1}");
+        }
+
+        private void BeginSettle(BuildingGroundPose target, bool retainContact = false)
+        {
+            retainedContact = retainContact;
             settleTarget = target;
             settleFrom = groundAnchor;
             settleRotation = transform.rotation;
+            if (depositCamp && depositCamp.Deposit) settleDepositFrom = depositCamp.Deposit.CampOffset;
             settleTime = 0f;
             fallSpeed = 0f;
             phase = BuildingPhase.Settling;
@@ -492,6 +630,8 @@ namespace PirateGame.Gameplay.Terrain
             float eased = TerrainLandingUtility.EaseOut(t);
             ApplyGroundAnchor(Vector2.Lerp(settleFrom, settleTarget.Anchor, eased),
                 Quaternion.Slerp(settleRotation, settleTarget.Rotation, eased));
+            if (depositCamp && depositCamp.Deposit)
+                depositCamp.Deposit.SetCampOffset(Vector3.Lerp(settleDepositFrom, Vector3.down * grounding.HalfSize.y, eased));
             if (t >= 1f) phase = BuildingPhase.Grounded;
         }
 

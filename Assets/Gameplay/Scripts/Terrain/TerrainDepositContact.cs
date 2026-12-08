@@ -48,6 +48,7 @@ namespace PirateGame.Gameplay.Terrain
         internal int TerrainRevision { get; private set; }
         internal int InitialTerrainId { get; private set; }
         internal int InitialComponentId { get; private set; }
+        internal float FootWidth => baseWidth;
         internal bool IsEmbedded => Phase is DepositPhase.Grounded or DepositPhase.Settling;
         float Angle => Mathf.DeltaAngle(0f, transform.eulerAngles.z);
 
@@ -161,10 +162,7 @@ namespace PirateGame.Gameplay.Terrain
             if (InScene(terrain))
             {
                 int component = CurrentComponent();
-                var tangent = (Vector2)(Quaternion.Euler(0, 0, angle) * Vector2.right);
-                if (component > 0 && DynamicSurfaceSolver.HasFootSupport(terrain, center, tangent, baseWidth,
-                    contactTolerance, minimumSupport, component, new Vector2Int(0, terrain.Mask.PixelWidth - 1),
-                    out var cell))
+                if (HasPhysicalContact(terrain, center, angle, component, out var cell))
                 {
                     contactCell = cell;
                     ComponentId = component;
@@ -178,6 +176,19 @@ namespace PirateGame.Gameplay.Terrain
                 Mathf.Abs(anchor.y - center.y) <= contactTolerance * 1.5f)
                 BeginSettle(surface, anchor, contact);
             else StartFall();
+        }
+
+        internal bool TryGetPhysicalContact(DestructibleTerrain field, int component, out Vector2Int cell) =>
+            HasPhysicalContact(field, transform.position, Angle, component, out cell);
+
+        private bool HasPhysicalContact(DestructibleTerrain field, Vector2 center, float angle, int component,
+            out Vector2Int cell)
+        {
+            cell = default;
+            if (component <= 0 || !InScene(field) || field.Mask == null) return false;
+            var tangent = (Vector2)(Quaternion.Euler(0, 0, angle) * Vector2.right);
+            return DynamicSurfaceSolver.HasFootSupport(field, center, tangent, baseWidth, contactTolerance,
+                minimumSupport, component, new Vector2Int(0, field.Mask.PixelWidth - 1), out cell);
         }
 
         void StartFall()
