@@ -21,7 +21,7 @@ using Object = UnityEngine.Object;
 
 namespace PirateGame.UI.Tests
 {
-    public class OfflineMatchIntegrationTests
+    public partial class OfflineMatchIntegrationTests
     {
         ScreenRouter ui;
         Keyboard keyboard;
@@ -206,10 +206,24 @@ namespace PirateGame.UI.Tests
             int index = team == TerritoryOwner.Blue ? (int)slot - (int)Key.Digit1 : (int)slot - (int)Key.Numpad1;
             var next = team == TerritoryOwner.Blue ? Key.D : Key.RightArrow;
             for (int move = 0; move < index; move++) yield return KeyPress(next);
-            before=Economy.GetGold(team);
-            yield return KeyPress(action);
+            var economy = Economy;
+            int balance = economy.GetGold(team), charges = 0, paid = 0;
+            void RecordCharge(TerritoryOwner owner, int current)
+            {
+                if (owner != team) return;
+                if (current < balance)
+                {
+                    charges++;
+                    paid += balance - current;
+                }
+                balance = current;
+            }
+            economy.GoldChanged += RecordCharge;
+            try { yield return KeyPress(action); }
+            finally { economy.GoldChanged -= RecordCharge; }
             Assert.IsTrue(placement.IsCarrying,$"{team} {slot} purchase");
-            Assert.That(Economy.GetGold(team),Is.InRange(before-cost,before-cost+2));
+            Assert.AreEqual(1, charges, "Purchase deducts gold once");
+            Assert.AreEqual(cost, paid, "Purchase charge is independent of passive income and mine payments");
             yield return WaitForShipDeparture(zeppelin);
             Assert.IsNotEmpty(Nodes(placement),$"{team} {slot} valid nodes");
             Vector2 point=choose(Nodes(placement));
