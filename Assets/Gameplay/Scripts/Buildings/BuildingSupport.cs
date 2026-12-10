@@ -52,6 +52,8 @@ namespace PirateGame.Gameplay.Terrain
         private MiningCamp depositCamp;
         private bool usingDepositContact;
         private Vector3 settleDepositFrom;
+        private SeaLevel sea;
+        private WaterDeathPoint waterDeathPoint;
 
 
         private const float GroundTolerance = 0.003f;
@@ -69,6 +71,8 @@ namespace PirateGame.Gameplay.Terrain
             float boundary, BuildingGroundPose? initialPose = null)
         {
             actor = GetComponent<BuildingActor>();
+            waterDeathPoint = GetComponentInChildren<WaterDeathPoint>(true);
+            if (waterDeathPoint) sea = SeaLevel.FindIn(gameObject.scene);
             sourceTerrain = source;
             otherTerrains = others;
             gravity = acceleration;
@@ -214,7 +218,7 @@ namespace PirateGame.Gameplay.Terrain
                 return;
 
             if (sourceComponent != 0 &&
-                TerrainLandingUtility.TryFindFloor(
+                TryFindDryFloor(
                     sourceTerrain, left, right,
                     FootY, FootY - GroundTolerance,
                     out var supportHit) &&
@@ -248,9 +252,10 @@ namespace PirateGame.Gameplay.Terrain
             float currentFoot = FootY;
             float nextFoot = TerrainLandingUtility.Drop(currentFoot, dt, gravity,
                 float.PositiveInfinity, worldKillY, ref fallSpeed);
+            bool reachesWater = LimitFallAtWater(currentFoot, ref nextFoot);
 
             bool found =
-                TerrainLandingUtility.TryFindFloor(
+                TryFindDryFloor(
                     sourceTerrain,
                     left,
                     right,
@@ -269,7 +274,7 @@ namespace PirateGame.Gameplay.Terrain
                         continue;
                     }
 
-                    if (!TerrainLandingUtility.TryFindFloor(
+                    if (!TryFindDryFloor(
                         terrain,
                         left,
                         right,
@@ -308,7 +313,9 @@ namespace PirateGame.Gameplay.Terrain
 
             SetFootY(nextFoot);
 
-            if (nextFoot <= worldKillY)
+            if (reachesWater)
+                actor.TryDestroy(DestructionReason.WaterDeath);
+            else if (nextFoot <= worldKillY)
             {
                 actor.TryDestroy(DestructionReason.WorldKillBoundary);
             }
@@ -399,7 +406,9 @@ namespace PirateGame.Gameplay.Terrain
             if (usingDepositContact)
             {
                 var deposit = depositCamp.Deposit;
-                if (deposit && deposit.TryGetPhysicalContact(sourceTerrain, sourceComponent, out var cell))
+                if (deposit && (!sea || deposit.Position.y > sea.Height) &&
+                    deposit.TryGetPhysicalContact(sourceTerrain, sourceComponent, out var cell) &&
+                    (!sea || sea.IsDry(sourceTerrain, cell)))
                 {
                     anchorX = cell.x;
                     anchorY = cell.y;
@@ -423,7 +432,8 @@ namespace PirateGame.Gameplay.Terrain
             }
             if (sourceComponent != 0 && DynamicSurfaceSolver.HasFootSupport(sourceTerrain, anchor, tangent,
                     grounding.HalfSize.x * 2f, grounding.GroundContactTolerance, grounding.MinimumGroundSupport,
-                    sourceComponent, new Vector2Int(0, sourceTerrain.Mask.PixelWidth - 1), out var contact))
+                    sourceComponent, new Vector2Int(0, sourceTerrain.Mask.PixelWidth - 1), out var contact) &&
+                (!sea || anchor.y > sea.Height && sea.IsDry(sourceTerrain, contact)))
             {
                 anchorX = contact.x;
                 anchorY = contact.y;
@@ -435,9 +445,10 @@ namespace PirateGame.Gameplay.Terrain
             var surfaces = new TerrainLandingUtility.ExposedSurfaces(sourceTerrain, groundAnchor.x, height + rise, height - rise);
             while (sourceComponent != 0 && surfaces.Next(out float floor, out int fragment))
             {
-                if (fragment != sourceComponent ||
+                if (fragment != sourceComponent || (sea && floor <= sea.Height) ||
                     !BuildingGroundPose.TrySolveAtSurface(sourceTerrain, new Vector2(groundAnchor.x, floor), fragment,
                         grounding.HalfSize, grounding, out var target, out _) ||
+                    (sea && !sea.IsDry(target)) ||
                     Mathf.Abs(target.Anchor.y - height) > grounding.GroundContactTolerance * 1.5f)
                     continue;
                 SetSurfaceAnchor(target);
@@ -458,18 +469,19 @@ namespace PirateGame.Gameplay.Terrain
             Vector2 size = grounding.HalfSize;
             float nextY = TerrainLandingUtility.Drop(groundAnchor.y, dt, gravity,
                 float.PositiveInfinity, worldKillY, ref fallSpeed);
+            bool reachesWater = LimitFallAtWater(groundAnchor.y, ref nextY);
             float lip = Mathf.Abs(transform.right.y) * size.x;
             float x = groundAnchor.x;
             float top = groundAnchor.y + lip + .002f;
             float bottom = nextY - lip - .002f;
-            bool found = TerrainLandingUtility.TryFindFloor(sourceTerrain, x - size.x, x + size.x,
+            bool found = TryFindDryFloor(sourceTerrain, x - size.x, x + size.x,
                 top, bottom, out var hit);
             if (otherTerrains != null)
             {
                 foreach (var terrain in otherTerrains)
                 {
                     if (!terrain || !terrain.isActiveAndEnabled || terrain == sourceTerrain) continue;
-                    if (TerrainLandingUtility.TryFindFloor(terrain, x - size.x, x + size.x, top, bottom, out var other) &&
+                    if (TryFindDryFloor(terrain, x - size.x, x + size.x, top, bottom, out var other) &&
                         (!found || other.WorldY >= hit.WorldY))
                     {
                         hit = other;
@@ -491,11 +503,30 @@ namespace PirateGame.Gameplay.Terrain
             }
 
             ApplyGroundAnchor(new Vector2(x, nextY), transform.rotation);
-            if (nextY <= worldKillY)
+            if (reachesWater)
+                actor.TryDestroy(DestructionReason.WaterDeath);
+            else if (nextY <= worldKillY)
             {
                 LogSurface("WorldKillBoundary", groundAnchor, 0);
                 actor.TryDestroy(DestructionReason.WorldKillBoundary);
             }
+        }
+
+        private bool LimitFallAtWater(float currentY, ref float nextY)
+        {
+            if (!sea || !waterDeathPoint) return false;
+            float deathY = currentY + (sea.Height - waterDeathPoint.transform.position.y);
+            if (nextY > deathY) return false;
+            nextY = Mathf.Min(currentY, deathY);
+            return true;
+        }
+
+        private bool TryFindDryFloor(DestructibleTerrain terrain, float fromX, float toX, float top, float bottom,
+            out TerrainLandingUtility.FloorHit hit)
+        {
+            if (sea) bottom = Mathf.Max(bottom, sea.Height);
+            return TerrainLandingUtility.TryFindFloor(terrain, fromX, toX, top, bottom, out hit) &&
+                (!sea || hit.WorldY > sea.Height);
         }
 
         private bool ResolveGroundImpact(float top, float nextY, Vector2 size)
@@ -508,11 +539,12 @@ namespace PirateGame.Gameplay.Terrain
             bool blocked = false;
             while (surfaces.Next(out float height, out int component))
             {
+                if (sea && height <= sea.Height) break;
                 var contact = new Vector2(x, height);
                 bool crossedSurface = height <= groundAnchor.y + tolerance && height >= nextY;
                 if (component == sourceComponent &&
                     BuildingGroundPose.TrySolveAtSurface(sourceTerrain, contact, component, size, grounding,
-                        out var target, out _))
+                        out var target, out _) && (!sea || sea.IsDry(target)))
                 {
                     Vector2 oldTangent = transform.right;
                     Vector2 nextTangent = target.Surface.Tangent;
@@ -584,7 +616,7 @@ namespace PirateGame.Gameplay.Terrain
                 if (!surfaces.Next(out float height, out int component) || component != sourceComponent)
                     continue;
                 float anchorY = height - offset;
-                if (anchorY <= best) continue;
+                if (anchorY <= best || (sea && (height <= sea.Height || anchorY <= sea.Height))) continue;
                 best = anchorY;
                 cell = new Vector2Int(column, Mathf.RoundToInt((height - origin.y) / cellSize) - 1);
                 interval = span;

@@ -193,6 +193,7 @@ namespace PirateGame.Gameplay.Buildings
             nodes = new();
 
         private DestructibleTerrain[] terrains;
+        private SeaLevel sea;
 
         private Transform stagingRoot;
         private CombatTarget shipTarget;
@@ -207,6 +208,7 @@ namespace PirateGame.Gameplay.Buildings
 
         private void Start()
         {
+            sea = SeaLevel.FindIn(gameObject.scene);
             terrains =
                 FindObjectsByType<DestructibleTerrain>(
                     FindObjectsInactive.Include, FindObjectsSortMode.None);
@@ -692,6 +694,7 @@ namespace PirateGame.Gameplay.Buildings
             {
                 if (!deposit || !deposit.IsAvailable || deposit.gameObject.scene != gameObject.scene) continue;
                 Vector2 p = deposit.Position;
+                if (sea && p.y <= sea.Height) continue;
                 if (matchSlots != null && !territorySystem.CanBuildInTerritory(owner, p)) continue;
                 var terrain = CurrentDepositTerrain(deposit);
                 if (!terrain) continue;
@@ -721,6 +724,7 @@ namespace PirateGame.Gameplay.Buildings
         private void AddGroundNode(BuildingSlot slot, DestructibleTerrain terrain, Vector2 contact, int component,
             BuildingFootprint settings)
         {
+            if (sea && contact.y <= sea.Height) return;
             var position = contact + Vector2.up * slot.halfSize.y;
             if (settings && BuildingGroundPose.TrySolveAtSurface(terrain, contact, component, slot.halfSize, settings,
                     out var pose, out _) &&
@@ -746,12 +750,19 @@ namespace PirateGame.Gameplay.Buildings
             BuildingGroundPose? pose = null,
             bool invalidGround = false, GoldDeposit resource = null, DestructibleTerrain resourceTerrain = null)
         {
+            Vector2 anchor = visualAnchor ?? point;
+            if (!AllowsWaterPlacement(slot, anchor, pose, resource)) return;
             Vector2 territoryPoint = resource ? resource.Position : point;
             var coverage = territorySystem.GetCoverage(territoryPoint);
             if (NodeRejection(slot, point, pose?.Rotation ?? Quaternion.identity, coverage) != null) return;
-            nodes.Add(new PlacementNode(point, visualAnchor ?? point, coverage == TerritoryCoverage.Contested || invalidGround,
+            nodes.Add(new PlacementNode(point, anchor, coverage == TerritoryCoverage.Contested || invalidGround,
                 pose, resource, resourceTerrain));
         }
+
+        private bool AllowsWaterPlacement(BuildingSlot slot, Vector2 anchor, BuildingGroundPose? pose, GoldDeposit deposit) =>
+            !sea || slot.placementMode == PlacementMode.Floating ||
+            anchor.y > sea.Height && (!deposit || deposit.Position.y > sea.Height) &&
+            (!pose.HasValue || sea.IsDry(pose.Value));
 
         private string NodeRejection(BuildingSlot slot, Vector2 point, Quaternion rotation, TerritoryCoverage coverage)
         {
@@ -891,7 +902,8 @@ namespace PirateGame.Gameplay.Buildings
 
             foreach (var node in nodes)
             {
-                if (node.Contested || node.GroundPose.HasValue && !node.GroundPose.Value.IsCurrent ||
+                if (node.Contested || !AllowsWaterPlacement(carriedSlot, node.VisualAnchor, node.GroundPose, node.Deposit) ||
+                    node.GroundPose.HasValue && !node.GroundPose.Value.IsCurrent ||
                     node.Deposit && !SameAvailableDeposit(node.Deposit, node.DepositTerrain,
                         node.DepositPosition, node.DepositSupport))
                     continue;
@@ -1127,6 +1139,7 @@ namespace PirateGame.Gameplay.Buildings
             Vector2 node = nearest.Position;
             if (nearest.IsOccupied) reason = "DepositClaimed";
             else if (!nearest.IsAvailable) reason = "DepositUnavailable";
+            else if (sea && nearest.Position.y <= sea.Height) reason = "BelowSeaLevel";
             else if (coverage == TerritoryCoverage.Contested) reason = "ContestedTerritory";
             else if (!territorySystem.CanBuildInTerritory(owner, nearest.Position)) reason = "OutsideTeamTerritory";
             else
@@ -1140,7 +1153,9 @@ namespace PirateGame.Gameplay.Buildings
                     if (reason == null)
                     {
                         node = pose.Position;
-                        reason = NodeRejection(carriedSlot, node, pose.Rotation, coverage) ?? "OutsideCaptureRange";
+                        reason = AllowsWaterPlacement(carriedSlot, nearest.Position, pose, nearest)
+                            ? NodeRejection(carriedSlot, node, pose.Rotation, coverage) ?? "OutsideCaptureRange"
+                            : "BelowSeaLevel";
                     }
                 }
             }

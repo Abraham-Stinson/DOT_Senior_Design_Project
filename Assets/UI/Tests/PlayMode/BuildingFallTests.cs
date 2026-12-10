@@ -149,7 +149,9 @@ namespace PirateGame.UI.Tests
             Assert.AreEqual(BuildingPhase.Destroyed,actor.Phase);
             Assert.IsFalse(actor.gameObject.activeSelf);
         }
-        [Test] public void ReplicaWaitsForTerrainAndSnapsToAuthoritativeLanding()
+        [TestCase(DestructionReason.WorldKillBoundary)]
+        [TestCase(DestructionReason.WaterDeath)]
+        public void ReplicaWaitsForTerrainAndSnapsToAuthoritativeLanding(DestructionReason reason)
         {
             var view = root.AddComponent<BuildingActor>();
             view.InitializeReplica(7,"sample");
@@ -177,11 +179,11 @@ namespace PirateGame.UI.Tests
             view.PresentReplica(4);
             Assert.AreEqual(BuildingPhase.Settling,view.Phase);
             Assert.That(Quaternion.Angle(snapshot.Rotation,root.transform.rotation), Is.LessThan(.001f));
-            snapshot.Serial++; snapshot.Phase=BuildingPhase.Destroyed; snapshot.Reason=DestructionReason.WorldKillBoundary;
+            snapshot.Serial++; snapshot.Phase=BuildingPhase.Destroyed; snapshot.Reason=reason;
             snapshot.TerrainSequence = 5;
             int delivered=0;
             view.Destroyed += record => { delivered++; Assert.AreEqual(snapshot.Position,record.Position); };
-            Assert.IsFalse(view.TryDestroy(DestructionReason.DevelopmentTest));
+            Assert.IsFalse(view.TryDestroy(reason));
             view.Receive(snapshot,FishNet.Transporting.Channel.Reliable);
             view.Receive(snapshot,FishNet.Transporting.Channel.Reliable);
             view.PresentReplica(4);
@@ -193,6 +195,7 @@ namespace PirateGame.UI.Tests
             view.PresentReplica(5);
             Assert.AreEqual(1,delivered);
             Assert.IsFalse(root.activeSelf);
+            Assert.AreEqual(reason, view.Destruction.Value.Reason);
         }
         [TestCase(false)] [TestCase(true)]
         public void AuthoritativeCleanupIsIdempotent(bool falling)

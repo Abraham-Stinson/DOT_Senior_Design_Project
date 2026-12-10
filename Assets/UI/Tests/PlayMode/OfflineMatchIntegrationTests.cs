@@ -400,6 +400,168 @@ namespace PirateGame.UI.Tests
             Assert.That(replacement.GroundAnchor.y, Is.LessThan(baseBefore.y - .20f));
         }
 
+        [UnityTest] public IEnumerator CampaignStaticEnvironmentKeepsUnderwaterProjectileCutsVisible()
+        {
+            yield return Launch(BattleMode.Campaign);
+            var environment = GameObject.Find("Environment").transform;
+            var sea = environment.Find("Sea");
+            var surface = sea.Find("Surface").GetComponent<SpriteRenderer>();
+            var original = sea.Find("SeaVisual").GetComponent<SpriteRenderer>();
+            var overlay = sea.Find("UnderwaterOverlay").GetComponent<SpriteRenderer>();
+            var sky = environment.Find("Background/Sky").GetComponent<SpriteRenderer>();
+            Assert.IsFalse(original.enabled);
+            Assert.That(surface.transform.position.y, Is.EqualTo(original.bounds.max.y).Within(.001f));
+            Assert.That(surface.transform.position.y, Is.EqualTo(-3.4f).Within(.001f));
+            Assert.That(overlay.bounds.max.y, Is.EqualTo(surface.transform.position.y).Within(.001f));
+            Assert.That(overlay.bounds.min.y, Is.LessThan(-5.625f));
+            Assert.That(sky.bounds.min.x, Is.LessThan(-10f));
+            Assert.That(sky.bounds.max.x, Is.GreaterThan(10f));
+            Assert.That(sky.bounds.min.y, Is.LessThan(-5.625f));
+            Assert.That(sky.bounds.max.y, Is.GreaterThan(5.625f));
+            Assert.That(overlay.sortingOrder, Is.LessThan(surface.sortingOrder));
+            Assert.IsEmpty(sea.GetComponentsInChildren<Collider2D>(true));
+
+            var island = Object.FindObjectsByType<DestructibleTerrain>(FindObjectsSortMode.None).Single(field => field.TerrainId == 11);
+            Vector2 sample = new(-6.22f, -3.75f);
+            Vector2Int cell = island.Grid.WorldToCell(sample);
+            Assert.IsTrue(island.Mask.IsSolid(cell.x, cell.y));
+            Color rock = RenderTerrainPixel(sample);
+            overlay.enabled = false;
+            Color dryRock = RenderTerrainPixel(sample);
+            overlay.enabled = true;
+            Assert.Greater(rock.b, dryRock.b, "Submerged rock is tinted blue");
+
+            var projectile = Object.Instantiate(Placement(TerritoryOwner.Blue).FindShotPrefab(),
+                new Vector3(-6.73f, sample.y, 0f), Quaternion.identity);
+            int revision = island.Topology.Revision;
+            projectile.Launch(TerritoryOwner.Blue, Vector2.right * 4f, 3, 10, .60f);
+            yield return Until(() => island.Topology.Revision > revision, "Cannon projectile cuts the submerged rock");
+            Assert.IsFalse(island.Mask.IsSolid(cell.x, cell.y));
+            Assert.IsFalse(island.ArtworkVisual.IsVisible(cell.x, cell.y));
+            yield return Until(() => !projectile, "Cannon impact finishes");
+            Color water = RenderTerrainPixel(sample);
+            var artwork = island.transform.Find("Terrain artwork").gameObject;
+            artwork.SetActive(false);
+            Color waterWithoutIsland = RenderTerrainPixel(sample);
+            artwork.SetActive(true);
+            Assert.That(ColorDistance(water, waterWithoutIsland), Is.LessThan(.015f), "The hole shows only the environment");
+            Assert.That(ColorDistance(water, rock), Is.GreaterThan(.06f), "The cut visibly changes the submerged pixel");
+        }
+
+        static readonly Key[] waterDeathCards = { Key.Digit3, Key.Digit4, Key.Digit2 };
+
+        [UnityTest] public IEnumerator CampaignFallingBuildingReachesItsWaterDeathPoint(
+            [ValueSource(nameof(waterDeathCards))] Key card)
+        {
+            bool oldUnlock = BattleCards.EditorUnlockEnabled;
+            try
+            {
+                BattleCards.EditorUnlockEnabled = true;
+                ushort hand = (ushort)(BattleCards.Starters | BattleCards.EncodeSlot(BattleCards.Shield, 3, true));
+                ui.launch.LaunchOffline(new BattleLaunchContext(BattleMode.Campaign, 1, 0, hand, BattleCards.Starters,
+                    mapId: BattleLaunchContext.CampaignMap));
+            }
+            finally { BattleCards.EditorUnlockEnabled = oldUnlock; }
+            yield return Until(() => ui.launch.IsActive && SceneManager.GetActiveScene().name == BattleLaunchContext.CampaignMap,
+                "Campaign is active");
+            var blue = TerritoryOwner.Blue;
+            var sea = Object.FindFirstObjectByType<SeaLevel>();
+            AddGroundingTerritory(blue, -5).Configure(blue, 4f);
+            bool mineCard = card == Key.Digit2;
+            yield return BuyAndPlace(blue, card, mineCard ? 15 : 45, nodes => NearX(nodes, mineCard ? -3.60417f : -6f));
+            var footprint = BuildingFootprint.ActiveBuildings.Single();
+            var actor = footprint.GetComponent<BuildingActor>();
+            var support = footprint.GetComponent<BuildingSupport>();
+            var marker = footprint.GetComponentInChildren<WaterDeathPoint>();
+            var field = support.SourceTerrain;
+            var ore = Resource(1);
+            Vector3 markerOffset = marker.transform.localPosition;
+            float expectedOffset = card == Key.Digit3 ? -.3775f : card == Key.Digit4 ? -.3675f : -.2425f;
+            Assert.That(markerOffset.y, Is.EqualTo(expectedOffset).Within(.0001f));
+            Assert.IsNull(marker.GetComponent<Collider2D>());
+            yield return Until(() => footprint.GetComponent<BuildingConstruction>().Completed, "Structure completes");
+            if (mineCard) yield return Until(() => footprint.GetComponent<MiningCamp>().GoldPerSecond > 0, "Mine pays gold");
+
+            int notifications = 0;
+            actor.Destroyed += _ => notifications++;
+            Vector2 start = footprint.GroundAnchor;
+            int radius = Mathf.CeilToInt((start.y - sea.Height + .24f) * field.Mask.Resolution);
+            int removed = 0;
+            for (int i = -2; i <= 2; i++) removed += CutAt(field, start + Vector2.right * (.20f * i), radius);
+            Assert.Positive(removed);
+            Assert.AreEqual(BuildingPhase.Falling, support.Phase);
+            var belowWater = DynamicSurfaceSolver.FindBelow(field, new SurfaceQuery(new Vector2(start.x, sea.Height), 0f, 1.2f));
+            Assert.IsTrue(belowWater.Found, "Solid submerged floor still exists");
+            Assert.Less(belowWater.Contact.y, sea.Height);
+
+            for (int i = 0; i < 1800 && footprint.GroundAnchor.y > sea.Height && !actor.Destruction.HasValue; i++)
+                support.Step(.001f);
+            Assert.That(footprint.GroundAnchor.y, Is.LessThanOrEqualTo(sea.Height));
+            Assert.That(marker.transform.position.y, Is.GreaterThan(sea.Height));
+            Assert.IsFalse(actor.Destruction.HasValue, "Base enters water before the platform top");
+
+            for (int i = 0; i < 600 && !actor.Destruction.HasValue; i++) support.Step(.001f);
+            Assert.IsTrue(actor.Destruction.HasValue);
+            var result = actor.Destruction.Value;
+            Assert.AreEqual(DestructionReason.WaterDeath, result.Reason);
+            Assert.That((result.Position + result.Rotation * markerOffset).y, Is.EqualTo(sea.Height).Within(.001f));
+            Assert.IsFalse(footprint.gameObject.activeSelf);
+            Assert.IsFalse(BuildingFootprint.ActiveBuildings.Contains(footprint));
+            Assert.AreEqual(1, sea.GetComponentsInChildren<CannonProjectile>().Length);
+            support.Step(.02f);
+            Assert.IsFalse(actor.TryDestroy(DestructionReason.WaterDeath));
+            Assert.AreEqual(1, notifications);
+            Assert.AreEqual(1, sea.GetComponentsInChildren<CannonProjectile>().Length);
+            if (mineCard)
+            {
+                Assert.IsFalse(ore.IsOccupied);
+                Assert.That(Economy.IncomePerMinute(blue), Is.EqualTo(60f));
+                yield return Until(() => ore.IsAvailable && ore.Position.y < sea.Height, "The released deposit still settles under water");
+            }
+            Assert.IsTrue(Ship(blue).isActiveAndEnabled);
+            Assert.IsTrue(Zeppelin(blue).gameObject.activeInHierarchy);
+        }
+
+        [UnityTest] public IEnumerator CampaignWaterlineRejectsGroundAndOreWhileAirNodesRemainUsable()
+        {
+            yield return Launch(BattleMode.Campaign);
+            var blue = TerritoryOwner.Blue;
+            var sea = Object.FindFirstObjectByType<SeaLevel>();
+            Vector3 original = sea.transform.position;
+            var placement = Placement(blue);
+            AddGroundingTerritory(blue, -5).Configure(blue, 4f);
+            IEnumerator RejectAtWaterline(BuildingPlacementController controller, Vector2 node)
+            {
+                Move(Zeppelin(blue), node + Vector2.up * 1.1f);
+                yield return Until(() => controller.Captured, "A dry ground candidate can be captured");
+                var pose = Read<BuildingGroundPose?>(placement, "capturedGroundPose").Value;
+                sea.transform.position = new Vector3(original.x, pose.Surface.Contact.y, original.z);
+                Assert.IsFalse(controller.TryPlaceBuilding(), "Final placement rejects the captured surface at the waterline");
+                Assert.IsFalse(controller.Captured);
+                Assert.IsFalse(Nodes(controller).Any(p => Vector2.Distance(p, node) < .01f));
+                Assert.IsTrue(Read<IList>(controller, "nodes").Cast<object>().All(candidate =>
+                    ((Vector2)candidate.GetType().GetField("VisualAnchor").GetValue(candidate)).y > sea.Height),
+                    "Even invalid ground markers stay off the submerged surface");
+                sea.transform.position = original;
+                yield return Until(() => controller.Captured, "The dry candidate returns on the next refresh");
+            }
+            yield return BuyAndPlace(blue, Key.Digit3, 45, nodes => NearX(nodes, -6f), RejectAtWaterline);
+            Assert.AreEqual(1, CannonTower.ActiveTowers.Count);
+
+            var ore = Resource(1);
+            yield return BuyMineToCarry(blue);
+            var gold = NearX(Nodes(placement), ore.Position.x);
+            sea.transform.position = new Vector3(original.x, ore.Position.y + .01f, original.z);
+            Move(Zeppelin(blue), gold + Vector2.up * 1.1f);
+            Assert.IsFalse(placement.TryPlaceBuilding());
+            Assert.IsFalse(placement.Captured);
+            Assert.IsFalse(Nodes(placement).Any(p => Mathf.Abs(p.x - gold.x) < .12f));
+            Assert.IsTrue(ore.IsAvailable);
+            yield return KeyPress(Key.X);
+            sea.transform.position = new Vector3(original.x, -1.9f, original.z);
+            yield return CampaignBalloon(blue, new Vector2(-7, -2));
+        }
+
         IEnumerator CampaignBalloon(TerritoryOwner team, Vector2 point)
         {
             yield return BuyAndPlace(team, team == TerritoryOwner.Blue ? Key.Digit1 : Key.Numpad1, 20,

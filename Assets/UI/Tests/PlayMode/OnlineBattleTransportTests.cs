@@ -228,7 +228,7 @@ namespace PirateGame.UI.Tests
                 var input = new BattleInputAction { Match = "local-wire", Sequence = 12, Button = (byte)BattleButtons.Action };
                 int first = 0, second = 0, final = 0;
                 bool seatReceived = false, heldReceived = false;
-                bool groundCreated = false, groundSettled = false;
+                bool groundCreated = false, groundSettled = false, waterDeathReceived = false;
                 bool depositReceived = false;
                 int pilotStages = 0;
                 host.ServerManager.RegisterBroadcast<BattleInputAction>(Respond);
@@ -262,6 +262,13 @@ namespace PirateGame.UI.Tests
                     Assert.IsTrue(groundCreated);
                     Assert.AreEqual(10007, view.Building);
                     Assert.AreEqual(6, view.TerrainSequence);
+                    if (view.Phase == BuildingPhase.Destroyed)
+                    {
+                        Assert.IsTrue(groundSettled);
+                        Assert.AreEqual(DestructionReason.WaterDeath, view.Reason);
+                        waterDeathReceived = true;
+                        return;
+                    }
                     Assert.AreEqual(BuildingPhase.Settling, view.Phase);
                     Assert.That(Quaternion.Angle(view.Rotation, Quaternion.Euler(0, 0, -19f)), Is.LessThan(.01f));
                     groundSettled = true;
@@ -301,12 +308,13 @@ namespace PirateGame.UI.Tests
                 guest.ClientManager.Broadcast(new BattleInputHeld
                     { Match = input.Match, Sequence = 7, X = -1, Y = 1, Cancel = true }, Channel.Unreliable);
                 deadline = Time.realtimeSinceStartup + 8;
-                while ((!seatReceived || !heldReceived || !groundSettled || !depositReceived || final == 0 || pilotStages < 2) &&
+                while ((!seatReceived || !heldReceived || !groundSettled || !waterDeathReceived || !depositReceived || final == 0 || pilotStages < 2) &&
                     Time.realtimeSinceStartup < deadline)
                     yield return null;
                 Assert.IsTrue(seatReceived);
                 Assert.IsTrue(heldReceived);
                 Assert.IsTrue(groundSettled);
+                Assert.IsTrue(waterDeathReceived);
                 Assert.IsTrue(depositReceived);
                 Assert.AreEqual(2, pilotStages);
                 Assert.AreEqual(1, first);
@@ -340,6 +348,12 @@ namespace PirateGame.UI.Tests
                         Match = request.Match, Building = 10007, Serial = 3, TerrainSequence = 6,
                         Phase = BuildingPhase.Settling, Position = new Vector3(2.3f, -2f, 0f),
                         Rotation = Quaternion.Euler(0, 0, -19f)
+                    }, true, Channel.Reliable);
+                    host.ServerManager.Broadcast(peer, new BuildingSnapshot
+                    {
+                        Match = request.Match, Building = 10007, Serial = 4, TerrainSequence = 6,
+                        Phase = BuildingPhase.Destroyed, Reason = DestructionReason.WaterDeath,
+                        Position = new Vector3(2.3f, -3f, 0f)
                     }, true, Channel.Reliable);
                     host.ServerManager.Broadcast(peer, new BattleDepositView
                     {

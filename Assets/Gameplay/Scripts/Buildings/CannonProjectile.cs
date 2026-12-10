@@ -398,6 +398,12 @@ namespace PirateGame.Gameplay.Buildings
             ShowExplosion(explosionRadius * 2f);
         }
 
+        internal void PlayImpactOnly(float diameter)
+        {
+            rb.simulated = false;
+            ShowExplosion(diameter);
+        }
+
         private void ShowExplosion(float effectDiameter)
         {
             if (!replicaShot && online) online.SendShot(this,BattleShotPhase.Impact,effectDiameter);

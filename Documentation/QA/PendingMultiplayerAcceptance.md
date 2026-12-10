@@ -1,5 +1,7 @@
 # Bekleyen çok oyunculu kabul testleri
 
+10 Aralık 2026 · Campaign_01 harita altyapısı manuel kabulü geçti. Gerçek iki bilgisayarlı Steam kabulü bekliyor. [Campaign_01 kapanış kaydı](M3_5_C_Campaign_01_Final_Acceptance.md)
+
 29 Kasım 2026 · İki fiziksel bilgisayar ve iki ayrı Steam hesabı henüz kullanılamıyor. Aşağıdaki satırların tümü **bekliyor**. Önceki M0 ve M2.2 Steam/zeplin kabul sonuçları geçerlidir.
 
 Her satırı geçildi olarak işaretlemek için tarih, build kimliği, host ve konuk Player.log dosyaları, gözlem ve kanıt yolunu ekleyin. Bir regresyon görülürse ilgili satıra yeniden üretme adımlarını ve son geçen build’i yazın. İki hesabın rollerini değiştirerek tekrarlayın.

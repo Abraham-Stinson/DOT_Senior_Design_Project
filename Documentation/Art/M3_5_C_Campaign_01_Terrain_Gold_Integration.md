@@ -1,5 +1,7 @@
 # M3.5-C — Campaign_01 arazi ve altın yatağı entegrasyonu
 
+10 Aralık 2026 · Campaign_01 nihai manuel kabulü geçti. [Kapanış kaydı](../QA/M3_5_C_Campaign_01_Final_Acceptance.md)
+
 Unity 6000.3.26f1 · 9 Aralık 2026
 
 ## Sahne ve import
