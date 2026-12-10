@@ -228,6 +228,192 @@ namespace PirateGame.UI.Tests
 
         static Vector2 ClosestToCenter(Vector2[] points) => points.OrderBy(p=>Mathf.Abs(p.x)).First();
 
+        [UnityTest] public IEnumerator CampaignArtworkStartsThroughMainMenu()
+        {
+            yield return Launch(BattleMode.Campaign);
+            Assert.AreEqual(BattleLaunchContext.CampaignMap, SceneManager.GetActiveScene().name);
+            var fields = Object.FindObjectsByType<DestructibleTerrain>(FindObjectsSortMode.None).OrderBy(t => t.TerrainId).ToArray();
+            CollectionAssert.AreEqual(new[] { 11, 12, 13 }, fields.Select(t => t.TerrainId));
+            var maskSizes = new[] { new Vector2Int(240, 272), new Vector2Int(544, 384), new Vector2Int(136, 76) };
+            for (int i = 0; i < fields.Length; i++)
+            {
+                var field = fields[i];
+                Assert.That(field.Artwork.CollisionResolution, Is.EqualTo(maskSizes[i]));
+                Assert.That(field.Artwork.ArtworkResolution, Is.EqualTo(maskSizes[i] * 3));
+                Assert.That(field.Mask.Resolution, Is.EqualTo(64));
+                Assert.AreEqual(1, field.Topology.ComponentCount);
+                Assert.Positive(field.GetComponent<TerrainColliderBuilder>().GeneratedShapeCount);
+                var layers = field.transform.Find("Terrain artwork");
+                Assert.AreEqual(3, layers.childCount);
+                CollectionAssert.AreEquivalent(new[] { -1, 0, 24 }, layers.GetComponentsInChildren<SpriteRenderer>().Select(r => r.sortingOrder));
+            }
+
+            CheckBerth(TerritoryOwner.Blue, false);
+            CheckBerth(TerritoryOwner.Red, false);
+            Assert.IsEmpty(CannonTower.ActiveTowers);
+            Assert.AreEqual(2, GoldDeposit.ActiveDeposits.Count);
+            Assert.AreEqual(11, Resource(1).TerrainId);
+            Assert.AreEqual(12, Resource(2).TerrainId);
+            foreach (var ore in GoldDeposit.ActiveDeposits)
+            {
+                Assert.That(ore.transform.Find("Visual").GetComponent<SpriteRenderer>().sprite.pixelsPerUnit, Is.EqualTo(400f));
+                Assert.IsTrue(HasDepositGlow(ore));
+            }
+            Assert.That(Camera.main.orthographicSize, Is.EqualTo(5.625f));
+            var resource = Resource(2);
+            var territory = Object.FindFirstObjectByType<TerritorySystem>();
+            Assert.AreEqual(TerritoryCoverage.None, territory.GetCoverage(resource.Position));
+            foreach (var team in new[] { TerritoryOwner.Red, TerritoryOwner.Blue })
+            {
+                var source = AddGroundingTerritory(team, resource.Position.x);
+                source.transform.position = resource.Position;
+                source.Configure(team, .4f);
+                yield return null;
+                Assert.AreEqual(team == TerritoryOwner.Red ? TerritoryCoverage.Red : TerritoryCoverage.Contested,
+                    territory.GetCoverage(resource.Position));
+                Assert.IsTrue(HasDepositGlow(resource));
+            }
+            var sparkle = resource.transform.Find("Visual/Gold Deposit Sparkle").GetComponent<SpriteRenderer>();
+            yield return Until(() => sparkle.enabled && sparkle.color.a > .2f, "Visible sparkle animates in contested territory");
+            yield return Until(() => !sparkle.enabled, "Sparkle pauses between pulses");
+        }
+
+        [UnityTest] public IEnumerator CampaignTerracesAreReachableFromBothShips()
+        {
+            bool oldUnlock = BattleCards.EditorUnlockEnabled;
+            try
+            {
+                BattleCards.EditorUnlockEnabled = true;
+                ushort hand = (ushort)(BattleCards.Starters | BattleCards.EncodeSlot(BattleCards.Shield, 3, true));
+                ui.launch.LaunchOffline(new BattleLaunchContext(BattleMode.LocalPvP, 0, 0, hand, hand,
+                    mapId: BattleLaunchContext.CampaignMap));
+            }
+            finally { BattleCards.EditorUnlockEnabled = oldUnlock; }
+            yield return Until(() => ui.launch.IsActive, "Campaign map opens in two-seat test setup");
+            var blue = TerritoryOwner.Blue;
+            var red = TerritoryOwner.Red;
+            Economy.AddGold(blue, 160);
+            yield return KeyPress(Key.X, Key.Backspace);
+            yield return WaitForShipDeparture(Zeppelin(blue));
+            yield return WaitForShipDeparture(Zeppelin(red));
+
+            yield return CampaignBalloon(blue, new Vector2(-7, -2));
+            yield return CampaignBalloon(blue, new Vector2(-5, -1));
+            var ore = Resource(1);
+            yield return BuyAndPlace(blue, Key.Digit2, 15, nodes => NearX(nodes, ore.Position.x));
+            var mine = MiningCamp.Active.Single();
+            Assert.AreSame(ore, mine.Deposit);
+            Assert.IsFalse(HasDepositGlow(ore));
+            yield return Until(() => mine.GoldPerSecond > 0, "Island_01 mine produces gold");
+
+            yield return CampaignBalloon(red, new Vector2(7, -2));
+            yield return BuyAndPlace(red, Key.Numpad4, 45, nodes => NearX(nodes, 6));
+            var shield = Object.FindFirstObjectByType<ShieldTower>();
+            Assert.AreEqual(12, shield.GetComponent<BuildingSupport>().SourceTerrain.TerrainId);
+
+            foreach (var point in new[] { new Vector2(-3, -1), new Vector2(-1, 0), new Vector2(1, 1), new Vector2(2, 2) })
+                yield return CampaignBalloon(blue, point);
+            yield return BuyAndPlace(blue, Key.Digit3, 45, nodes => NearX(nodes.Where(p => p.y > 1.8f).ToArray(), 3));
+            var cannon = CannonTower.ActiveTowers.Single();
+            var support = cannon.GetComponent<BuildingSupport>();
+            var floating = support.SourceTerrain;
+            Assert.AreEqual(13, floating.TerrainId);
+            yield return Until(() => cannon.GetComponent<BuildingConstruction>().Completed, "Floating island cannon completes");
+            var actor = cannon.GetComponent<BuildingActor>();
+            BuildingDestruction? destroyed = null;
+            actor.Destroyed += result => destroyed = result;
+            Assert.Positive(CutAt(floating, cannon.GetComponent<BuildingFootprint>().GroundAnchor, 64));
+            yield return Until(() => destroyed.HasValue, "Building falls from the floating island onto Island_02");
+            Assert.That(destroyed.Value.Reason, Is.EqualTo(DestructionReason.DifferentTerrain));
+
+            Move(Zeppelin(blue), mine.transform.position);
+            yield return Hold(1.7f, Key.X);
+            yield return Until(() => HasDepositGlow(ore), "Selling releases the ore visuals");
+        }
+
+        [UnityTest] public IEnumerator CampaignCannonDamageKeepsIndependentMasksAndRelocatesGold()
+        {
+            yield return Launch(BattleMode.Campaign);
+            var blue = TerritoryOwner.Blue;
+            Economy.AddGold(blue, 40);
+            yield return CampaignBalloon(blue, new Vector2(-7, -2));
+            yield return CampaignBalloon(blue, new Vector2(-5, -1));
+            yield return BuyAndPlace(blue, Key.Digit3, 45, nodes => NearX(nodes, -6));
+            var cannon = CannonTower.ActiveTowers.Single();
+            yield return Until(() => cannon.GetComponent<BuildingConstruction>().Completed, "Shooter completes");
+            var island = cannon.GetComponent<BuildingSupport>().SourceTerrain;
+            var remaining = Object.FindObjectsByType<DestructibleTerrain>(FindObjectsSortMode.None)
+                .Where(t => t != island).ToDictionary(t => t, t => (t.Mask.Checksum(), t.Topology.Revision));
+            var ore = Resource(1);
+            Vector2 start = ore.Position;
+            yield return ShootGroundAt(cannon, island, start + Vector2.right * .06f, 3, .09f);
+            var column = island.Grid.WorldToCell(start - Vector2.up * .04f);
+            Assert.IsFalse(island.Mask.IsSolid(column.x, column.y));
+            Assert.IsFalse(island.ArtworkVisual.IsVisible(column.x, column.y));
+            foreach (var entry in remaining)
+            {
+                Assert.That(entry.Key.Mask.Checksum(), Is.EqualTo(entry.Value.Item1));
+                Assert.That(entry.Key.Topology.Revision, Is.EqualTo(entry.Value.Item2));
+                Assert.AreNotSame(island.ArtworkVisual.Visibility, entry.Key.ArtworkVisual.Visibility);
+            }
+            Assert.IsTrue(HasDepositGlow(ore));
+            yield return Until(() => ore.IsAvailable && ore.Position.y < start.y - .05f, "Cannon crater relocates the ore");
+            Assert.AreEqual(11, ore.TerrainId);
+            yield return CampaignBalloon(blue, new Vector2(-3, -2));
+            Assert.AreEqual(TerritoryCoverage.Blue, Object.FindFirstObjectByType<TerritorySystem>().GetCoverage(ore.Position));
+            yield return BuyAndPlace(blue, Key.Digit2, 15, nodes => NearX(nodes, ore.Position.x));
+            var mine = MiningCamp.Active.Single();
+            Assert.AreSame(ore, mine.Deposit);
+            mine.GetComponent<CombatHealth>().ApplyDamage(100);
+            yield return Until(() => HasDepositGlow(ore), "Destroyed camp releases the R1 visuals");
+        }
+
+        [UnityTest] public IEnumerator CampaignDamagedTerraceSupportsLandingAndNewBuildings()
+        {
+            yield return Launch(BattleMode.Campaign);
+            var blue = TerritoryOwner.Blue;
+            AddGroundingTerritory(blue, -1f).Configure(blue, 4f);
+            yield return BuyAndPlace(blue, Key.Digit3, 45, nodes => NearX(nodes, -1f));
+            var cannon = CannonTower.ActiveTowers.Single();
+            yield return Until(() => cannon.GetComponent<BuildingConstruction>().Completed, "Cannon completes");
+            var support = cannon.GetComponent<BuildingSupport>();
+            var mainland = support.SourceTerrain;
+            Assert.AreEqual(12, mainland.TerrainId);
+            Vector2 baseBefore = cannon.GetComponent<BuildingFootprint>().GroundAnchor;
+            Assert.That(baseBefore.x, Is.EqualTo(-1f).Within(.01f));
+            int fragment = support.SourceComponent;
+
+            CutMiningBench(mainland, baseBefore, 36);
+            Assert.AreEqual(BuildingPhase.Falling, support.Phase);
+            yield return Until(() => support && support.Phase == BuildingPhase.Grounded,
+                "Cannon lands on the connected damaged terrace");
+            Assert.AreSame(mainland, support.SourceTerrain);
+            Assert.AreEqual(fragment, support.SourceComponent);
+            Assert.That(cannon.GetComponent<BuildingFootprint>().GroundAnchor.y, Is.LessThan(baseBefore.y - .20f));
+
+            Move(Zeppelin(blue), cannon.transform.position);
+            yield return Hold(1.7f, Key.X);
+            yield return Until(() => CannonTower.ActiveTowers.Count == 0, "Damaged site is no longer occupied");
+            yield return BuyAndPlace(blue, Key.Digit3, 45, nodes => NearX(nodes, -1f));
+            var replacement = CannonTower.ActiveTowers.Single().GetComponent<BuildingFootprint>();
+            Assert.That(replacement.GroundAnchor.x, Is.EqualTo(-1f).Within(.01f));
+            Assert.That(replacement.GroundAnchor.y, Is.LessThan(baseBefore.y - .20f));
+        }
+
+        IEnumerator CampaignBalloon(TerritoryOwner team, Vector2 point)
+        {
+            yield return BuyAndPlace(team, team == TerritoryOwner.Blue ? Key.Digit1 : Key.Numpad1, 20,
+                nodes => nodes.Single(node => Vector2.Distance(node, point) < .01f));
+            var building = BuildingFootprint.ActiveBuildings.Single(b => Vector2.Distance(b.Center, point) < .01f);
+            yield return Until(() => building.GetComponent<BuildingConstruction>().Completed, "Balloon extends territory");
+        }
+
+        static bool HasDepositGlow(GoldDeposit ore)
+        {
+            var glow = ore.transform.Find("Visual/Gold Deposit Glow").GetComponent<SpriteRenderer>();
+            return glow.enabled && glow.gameObject.activeInHierarchy;
+        }
+
         [UnityTest] public IEnumerator RealBalloonAboveGroundNodeAllowsCannonPurchaseCaptureAndBuild()
         {
             yield return Launch(BattleMode.LocalPvP, true);
@@ -733,8 +919,10 @@ namespace PirateGame.UI.Tests
             Assert.GreaterOrEqual(Economy.GetGold(TerritoryOwner.Red),redGold);
             if (mode==BattleMode.Campaign)
                 Assert.AreEqual(BattleCards.Starters,ui.launch.Context.RedLoadout);
-            yield return ExpandGroundCoverage(TerritoryOwner.Blue);
-            yield return BuyAndPlace(TerritoryOwner.Blue,Key.Digit3,45,ClosestToCenter);
+            if (mode == BattleMode.Campaign)
+                yield return CampaignBalloon(TerritoryOwner.Blue, new Vector2(-7, -2));
+            else yield return ExpandGroundCoverage(TerritoryOwner.Blue);
+            yield return BuyAndPlace(TerritoryOwner.Blue, Key.Digit3, 45, ClosestToCenter);
             var cannon=CannonTower.ActiveTowers.Single();
             yield return Until(()=>cannon.GetComponent<BuildingConstruction>().Completed,"Construction");
             Move(Zeppelin(TerritoryOwner.Blue),cannon.DockPoint.position);
@@ -1146,7 +1334,6 @@ namespace PirateGame.UI.Tests
         static TerritorySource AddGroundingTerritory(TerritoryOwner team, float x)
         {
             var source = new GameObject($"QA {team} terrain coverage").AddComponent<TerritorySource>();
-            SceneManager.MoveGameObjectToScene(source.gameObject, SceneManager.GetSceneByName("Level_01"));
             source.transform.position = new Vector3(x, -1.65f);
             source.Configure(team, 3.05f);
             return source;
@@ -1215,7 +1402,7 @@ namespace PirateGame.UI.Tests
             yield return KeyPress(Key.Space);
             Assert.IsTrue(placement.IsCarrying, "A moving ore cannot be placed");
             Assert.IsEmpty(MiningCamp.Active);
-            Assert.IsFalse(center.GetComponentsInChildren<SpriteRenderer>().Any(r => r.name == "Deposit sparkle" && r.enabled));
+            Assert.IsTrue(HasDepositGlow(center), "Unclaimed falling ore keeps its glow");
             yield return Until(() => center.Phase == DepositPhase.Falling && center.Position.y < start.y - .08f,
                 "Resource falls under gravity");
             CutMiningBench(field, start + Vector2.down * .30f, 48);

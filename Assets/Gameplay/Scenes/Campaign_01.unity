@@ -119,67 +119,6 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1001 &23147056
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 1995789413}
-    m_Modifications:
-    - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 5
-      objectReference: {fileID: 0}
-    - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: -1.965625
-      objectReference: {fileID: 0}
-    - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 6938226589336034971, guid: d0164c891b418a14788dc256e158b60c, type: 3}
-      propertyPath: depositId
-      value: 3
-      objectReference: {fileID: 0}
-    - target: {fileID: 4109190897750140864, guid: d0164c891b418a14788dc256e158b60c, type: 3}
-      propertyPath: m_Name
-      value: GoldDeposits_03
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: d0164c891b418a14788dc256e158b60c, type: 3}
 --- !u!4 &40166976 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 1386927066673920312, guid: ceb896ae3b017bd4d81a02307c072348, type: 3}
@@ -294,6 +233,11 @@ MonoBehaviour:
   gridSortingOrder: 11
   blueColor: {r: 0.06, g: 0.52, b: 1, a: 1}
   redColor: {r: 1, g: 0.23, b: 0.42, a: 1}
+  fillOpacity: 0.22
+  contourWidth: 0.065
+  contourOpacity: 0.72
+  glowWidth: 0.16
+  glowOpacity: 0.15
   refreshInterval: 0.07
 --- !u!114 &67821103
 MonoBehaviour:
@@ -314,215 +258,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 6772181424842887803, guid: bd8edf857c56c80469fc36405957c68f, type: 3}
   m_PrefabInstance: {fileID: 3904958190480307408}
   m_PrefabAsset: {fileID: 0}
---- !u!1 &136813563
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 136813564}
-  - component: {fileID: 136813569}
-  - component: {fileID: 136813570}
-  - component: {fileID: 136813568}
-  - component: {fileID: 136813567}
-  - component: {fileID: 136813566}
-  - component: {fileID: 136813565}
-  m_Layer: 6
-  m_Name: UpperIsland
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 0
---- !u!4 &136813564
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 136813563}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -6.25, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1392837020}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!50 &136813565
-Rigidbody2D:
-  serializedVersion: 5
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 136813563}
-  m_BodyType: 2
-  m_Simulated: 1
-  m_UseFullKinematicContacts: 0
-  m_UseAutoMass: 0
-  m_Mass: 1
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
-  m_GravityScale: 1
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_Interpolate: 0
-  m_SleepingMode: 1
-  m_CollisionDetection: 0
-  m_Constraints: 0
---- !u!893571522 &136813566
-CustomCollider2D:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 136813563}
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Density: 1
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_ForceSendLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_ForceReceiveLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_ContactCaptureLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_CallbackLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_IsTrigger: 0
-  m_UsedByEffector: 0
-  m_CompositeOperation: 0
-  m_CompositeOrder: 0
-  m_Offset: {x: 0, y: 0}
-  m_CustomShapes:
-    m_Shapes: []
-    m_Vertices: []
---- !u!114 &136813567
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 136813563}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f126c4d625a3d3f4c8a3514f2c066bcc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.Terrain.TerrainColliderBuilder
-  generatedShapeCount: 0
---- !u!114 &136813568
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 136813563}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b307e58b62585b74d871b8247c87f5ca, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.Terrain.TerrainDestructionTester
-  battleCamera: {fileID: 1599298482}
-  explosionRadius: 0.65
---- !u!212 &136813569
-SpriteRenderer:
-  serializedVersion: 2
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 136813563}
-  m_Enabled: 1
-  m_CastShadows: 0
-  m_ReceiveShadows: 0
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 0
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_ForceMeshLod: -1
-  m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 0
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  m_MaskInteraction: 0
-  m_Sprite: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_FlipX: 0
-  m_FlipY: 0
-  m_DrawMode: 0
-  m_Size: {x: 1, y: 1}
-  m_AdaptiveModeThreshold: 0.5
-  m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 0
-  m_SpriteSortPoint: 0
---- !u!114 &136813570
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 136813563}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a488fd2e9064b4940b746d478c4e2e7c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.Terrain.DestructibleTerrain
-  groundColor:
-    serializedVersion: 2
-    rgba: 4283924650
-  grassColor:
-    serializedVersion: 2
-    rgba: 4282492280
-  grassThickness: 6
-  terrainId: 2
-  minimumComponentPixels: 16
 --- !u!1 &188604445
 GameObject:
   m_ObjectHideFlags: 0
@@ -606,6 +341,7 @@ MonoBehaviour:
   slots:
   - buildingName: Territory Balloon
     prefab: {fileID: 7957357700005701110, guid: 558ffdaba56b1154c9719ac72c6d1494, type: 3}
+    icon: {fileID: 0}
     cost: 20
     placementMode: 0
     halfSize: {x: 0.28, y: 0.28}
@@ -613,6 +349,7 @@ MonoBehaviour:
     constructionSeconds: 1.5
   - buildingName: Mining Camp
     prefab: {fileID: 1517663027772515428, guid: 744ad35218e63424788479a808caabfd, type: 3}
+    icon: {fileID: 0}
     cost: 15
     placementMode: 2
     halfSize: {x: 0.4, y: 0.3}
@@ -620,6 +357,7 @@ MonoBehaviour:
     constructionSeconds: 1.5
   - buildingName: Cannon Tower
     prefab: {fileID: 2878191106000213506, guid: f489d927c5d3d0c4ea77a739b43ea175, type: 3}
+    icon: {fileID: 0}
     cost: 45
     placementMode: 1
     halfSize: {x: 0.3, y: 0.45}
@@ -627,6 +365,7 @@ MonoBehaviour:
     constructionSeconds: 1.5
   - buildingName: Shield Tower
     prefab: {fileID: 6666405800120574833, guid: 87c501e219c0dbd4f87807d2db9e2a1a, type: 3}
+    icon: {fileID: 0}
     cost: 45
     placementMode: 1
     halfSize: {x: 0.3, y: 0.45}
@@ -634,12 +373,12 @@ MonoBehaviour:
     constructionSeconds: 1.5
   - buildingName: Empty
     prefab: {fileID: 0}
+    icon: {fileID: 0}
     cost: 0
     placementMode: 0
     halfSize: {x: 0.3, y: 0.3}
     territoryRadius: 0
     constructionSeconds: 1.5
-  cardCatalog: {fileID: 11400000, guid: b320bb3a42314a03bca323c6201420f5, type: 2}
   normalBuildingTerritoryRadius: 1.5
   purchaseDistance: 2.3
   carryScale: 0.45
@@ -651,6 +390,7 @@ MonoBehaviour:
   groundNodeSprite: {fileID: 21300000, guid: aaaf944b854c4cdf8917aedd505d02c7, type: 3}
   goldNodeSprite: {fileID: 21300000, guid: 928520034f3f451aa30e0f1f35be1c35, type: 3}
   invalidNodeSprite: {fileID: 21300000, guid: cf29d365d6b94c3f909f066a428e4981, type: 3}
+  goldNodeVisualOffset: 0.3
   refreshInterval: 0.12
   minimum: {x: -9.6, y: -3.1}
   maximum: {x: 9.6, y: 4.8}
@@ -658,6 +398,10 @@ MonoBehaviour:
   isCarrying: 0
   nodeCaptured: 0
   capturedPosition: {x: 0, y: 0}
+  saleRefundRatio: 0.5
+  cardCatalog: {fileID: 11400000, guid: b320bb3a42314a03bca323c6201420f5, type: 2}
+  capturedNodeVisualScale: 1.27
+  capturedNodeTint: {r: 0.55, g: 1, b: 0.68, a: 1}
 --- !u!1 &277054893
 GameObject:
   m_ObjectHideFlags: 0
@@ -983,7 +727,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6f7e118645c8e4d4e877dac169be3243, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ZeppelinMotor
---- !u!1 &446543964
+--- !u!1 &419277116
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -991,177 +735,50 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 446543965}
-  - component: {fileID: 446543966}
-  m_Layer: 0
-  m_Name: TerrainLayerTest
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 0
---- !u!4 &446543965
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 446543964}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 2140111599}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &446543966
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 446543964}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 06ec64ac0f90fe542b37885e8415f681, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.Terrain.TerrainLayerScenarioTester
-  terrain: {fileID: 550157456}
-  prepareOnStart: 1
-  openCavity: 1
-  cavityX: 400
-  cavityY: 175
-  cavityRadius: 55
-  blastX: 400
-  blastY: 230
-  blastRadius: 115
---- !u!4 &475392548 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 8040973580325107694, guid: 558ffdaba56b1154c9719ac72c6d1494, type: 3}
-  m_PrefabInstance: {fileID: 3443676862752728845}
-  m_PrefabAsset: {fileID: 0}
---- !u!1 &511192148
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 511192149}
-  m_Layer: 0
-  m_Name: Buildings
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &511192149
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 511192148}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: -0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 1818368706}
-  - {fileID: 475392548}
-  - {fileID: 8040973579418035512}
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &536457961
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 536457962}
-  m_Layer: 0
-  m_Name: Player1
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &536457962
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 536457961}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 100094176}
-  - {fileID: 40166976}
-  m_Father: {fileID: 43759826}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &550157454
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 550157455}
-  - component: {fileID: 550157457}
-  - component: {fileID: 550157456}
-  - component: {fileID: 550157458}
-  - component: {fileID: 550157461}
-  - component: {fileID: 550157460}
-  - component: {fileID: 550157459}
-  - component: {fileID: 550157490}
-  - component: {fileID: 550157491}
+  - component: {fileID: 419277117}
+  - component: {fileID: 419277122}
+  - component: {fileID: 419277121}
+  - component: {fileID: 419277120}
+  - component: {fileID: 419277119}
+  - component: {fileID: 419277118}
   m_Layer: 6
-  m_Name: DestructibleIsland
+  m_Name: Island_02
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &550157455
+--- !u!4 &419277117
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 550157454}
+  m_GameObject: {fileID: 419277116}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -6.25, y: -4.2, z: 0}
+  m_LocalPosition: {x: -1.953125, y: -5.1875, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1392837020}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &550157456
+--- !u!114 &419277118
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 550157454}
+  m_GameObject: {fileID: 419277116}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a488fd2e9064b4940b746d478c4e2e7c, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.Terrain.DestructibleTerrain
-  surfaceAppearance: {fileID: 550157490}
-  artwork: {fileID: 11400000, guid: f4fc37cb37504e0cb408dfd15c67c70f, type: 2}
-  roundLevel01Corners: 1
+  surfaceAppearance: {fileID: 0}
+  artwork: {fileID: 11400000, guid: ac52e9d7b6d93764f82ca856ca3665d0, type: 2}
+  roundLevel01Corners: 0
+  authoredCoverage: {fileID: 0}
   groundColor:
     serializedVersion: 2
     rgba: 4283924650
@@ -1169,55 +786,17 @@ MonoBehaviour:
     serializedVersion: 2
     rgba: 4282492280
   grassThickness: 6
-  terrainId: 1
+  terrainId: 12
   minimumComponentPixels: 16
---- !u!114 &550157490
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 550157454}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d0bc8ddb6a9d41138329cdc69281ae8e, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
-  surfaceShader: {fileID: 4800000, guid: 3f176e62910e4e57ade20c330e2f6aa1, type: 3}
-  contactShader: {fileID: 4800000, guid: 82b0a96363c0446b887a18e13e68d6b2, type: 3}
---- !u!114 &550157491
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 550157454}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2eb86a703cd445d58bd2f92075d5eba6, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
-  vines:
-  - start: {x: 2.38, y: 2.16}
-    end: {x: 3.28, y: 2.49}
-    sag: 0.49
-    bend: -0.067
-  - start: {x: 8.35, y: 3.21}
-    end: {x: 9.55, y: 2.24}
-    sag: 0.58
-    bend: 0.092
-  - start: {x: 7.20, y: 3.56}
-    end: {x: 7.62, y: 3.48}
-    sag: 0.25
-    bend: 0.036
---- !u!212 &550157457
+  showArtworkAlignment: 0
+--- !u!212 &419277119
 SpriteRenderer:
   serializedVersion: 2
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 550157454}
+  m_GameObject: {fileID: 419277116}
   m_Enabled: 1
   m_CastShadows: 0
   m_ReceiveShadows: 0
@@ -1269,28 +848,27 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
---- !u!114 &550157458
+--- !u!114 &419277120
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 550157454}
+  m_GameObject: {fileID: 419277116}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b307e58b62585b74d871b8247c87f5ca, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.Terrain.TerrainDestructionTester
-  battleCamera: {fileID: 1599298482}
-  explosionRadius: 0.65
---- !u!50 &550157459
+  m_Script: {fileID: 11500000, guid: f126c4d625a3d3f4c8a3514f2c066bcc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.Terrain.TerrainColliderBuilder
+  generatedShapeCount: 0
+--- !u!50 &419277121
 Rigidbody2D:
   serializedVersion: 5
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 550157454}
+  m_GameObject: {fileID: 419277116}
   m_BodyType: 2
   m_Simulated: 1
   m_UseFullKinematicContacts: 0
@@ -1310,13 +888,13 @@ Rigidbody2D:
   m_SleepingMode: 1
   m_CollisionDetection: 0
   m_Constraints: 0
---- !u!893571522 &550157460
+--- !u!893571522 &419277122
 CustomCollider2D:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 550157454}
+  m_GameObject: {fileID: 419277116}
   m_Enabled: 1
   serializedVersion: 3
   m_Density: 1
@@ -1348,19 +926,77 @@ CustomCollider2D:
   m_CustomShapes:
     m_Shapes: []
     m_Vertices: []
---- !u!114 &550157461
-MonoBehaviour:
+--- !u!4 &475392548 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8040973580325107694, guid: 558ffdaba56b1154c9719ac72c6d1494, type: 3}
+  m_PrefabInstance: {fileID: 3443676862752728845}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &511192148
+GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 550157454}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f126c4d625a3d3f4c8a3514f2c066bcc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.Terrain.TerrainColliderBuilder
-  generatedShapeCount: 0
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 511192149}
+  m_Layer: 0
+  m_Name: Buildings
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &511192149
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 511192148}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: -0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 475392548}
+  - {fileID: 8040973579418035512}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &536457961
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 536457962}
+  m_Layer: 0
+  m_Name: Player1
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &536457962
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 536457961}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 100094176}
+  - {fileID: 40166976}
+  m_Father: {fileID: 43759826}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &696603828
 GameObject:
   m_ObjectHideFlags: 0
@@ -1392,6 +1028,205 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &709031933
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 709031934}
+  - component: {fileID: 709031939}
+  - component: {fileID: 709031938}
+  - component: {fileID: 709031937}
+  - component: {fileID: 709031936}
+  - component: {fileID: 709031935}
+  m_Layer: 6
+  m_Name: Island_01
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &709031934
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 709031933}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -6.625, y: -5.1875, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1392837020}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &709031935
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 709031933}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a488fd2e9064b4940b746d478c4e2e7c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.Terrain.DestructibleTerrain
+  surfaceAppearance: {fileID: 0}
+  artwork: {fileID: 11400000, guid: 79bbe3edccbf94a40b6a7b1ba20cb2e6, type: 2}
+  roundLevel01Corners: 0
+  authoredCoverage: {fileID: 0}
+  groundColor:
+    serializedVersion: 2
+    rgba: 4283924650
+  grassColor:
+    serializedVersion: 2
+    rgba: 4282492280
+  grassThickness: 6
+  terrainId: 11
+  minimumComponentPixels: 16
+  showArtworkAlignment: 0
+--- !u!212 &709031936
+SpriteRenderer:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 709031933}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 0
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 0
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_Sprite: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_FlipX: 0
+  m_FlipY: 0
+  m_DrawMode: 0
+  m_Size: {x: 1, y: 1}
+  m_AdaptiveModeThreshold: 0.5
+  m_SpriteTileMode: 0
+  m_WasSpriteAssigned: 0
+  m_SpriteSortPoint: 0
+--- !u!114 &709031937
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 709031933}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f126c4d625a3d3f4c8a3514f2c066bcc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.Terrain.TerrainColliderBuilder
+  generatedShapeCount: 0
+--- !u!50 &709031938
+Rigidbody2D:
+  serializedVersion: 5
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 709031933}
+  m_BodyType: 2
+  m_Simulated: 1
+  m_UseFullKinematicContacts: 0
+  m_UseAutoMass: 0
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_GravityScale: 1
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_Interpolate: 0
+  m_SleepingMode: 1
+  m_CollisionDetection: 0
+  m_Constraints: 0
+--- !u!893571522 &709031939
+CustomCollider2D:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 709031933}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Density: 1
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_ForceSendLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ForceReceiveLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ContactCaptureLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_CallbackLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_IsTrigger: 0
+  m_UsedByEffector: 0
+  m_CompositeOperation: 0
+  m_CompositeOrder: 0
+  m_Offset: {x: 0, y: 0}
+  m_CustomShapes:
+    m_Shapes: []
+    m_Vertices: []
 --- !u!1 &889241582
 GameObject:
   m_ObjectHideFlags: 0
@@ -1475,6 +1310,7 @@ MonoBehaviour:
   slots:
   - buildingName: Territory Balloon
     prefab: {fileID: 7957357700005701110, guid: 558ffdaba56b1154c9719ac72c6d1494, type: 3}
+    icon: {fileID: 0}
     cost: 20
     placementMode: 0
     halfSize: {x: 0.28, y: 0.28}
@@ -1482,6 +1318,7 @@ MonoBehaviour:
     constructionSeconds: 1.5
   - buildingName: Mining Camp
     prefab: {fileID: 1517663027772515428, guid: 744ad35218e63424788479a808caabfd, type: 3}
+    icon: {fileID: 0}
     cost: 15
     placementMode: 2
     halfSize: {x: 0.4, y: 0.3}
@@ -1489,6 +1326,7 @@ MonoBehaviour:
     constructionSeconds: 1.5
   - buildingName: Cannon Tower
     prefab: {fileID: 2878191106000213506, guid: f489d927c5d3d0c4ea77a739b43ea175, type: 3}
+    icon: {fileID: 0}
     cost: 45
     placementMode: 1
     halfSize: {x: 0.3, y: 0.45}
@@ -1496,6 +1334,7 @@ MonoBehaviour:
     constructionSeconds: 1.5
   - buildingName: Shield Tower
     prefab: {fileID: 6666405800120574833, guid: 87c501e219c0dbd4f87807d2db9e2a1a, type: 3}
+    icon: {fileID: 0}
     cost: 45
     placementMode: 1
     halfSize: {x: 0.3, y: 0.45}
@@ -1503,12 +1342,12 @@ MonoBehaviour:
     constructionSeconds: 1.5
   - buildingName: Empty
     prefab: {fileID: 0}
+    icon: {fileID: 0}
     cost: 0
     placementMode: 0
     halfSize: {x: 0.3, y: 0.3}
     territoryRadius: 0
     constructionSeconds: 1.5
-  cardCatalog: {fileID: 11400000, guid: b320bb3a42314a03bca323c6201420f5, type: 2}
   normalBuildingTerritoryRadius: 1.5
   purchaseDistance: 2.3
   carryScale: 0.45
@@ -1520,6 +1359,7 @@ MonoBehaviour:
   groundNodeSprite: {fileID: 21300000, guid: aaaf944b854c4cdf8917aedd505d02c7, type: 3}
   goldNodeSprite: {fileID: 21300000, guid: 928520034f3f451aa30e0f1f35be1c35, type: 3}
   invalidNodeSprite: {fileID: 21300000, guid: cf29d365d6b94c3f909f066a428e4981, type: 3}
+  goldNodeVisualOffset: 0.3
   refreshInterval: 0.12
   minimum: {x: -9.6, y: -3.1}
   maximum: {x: 9.6, y: 4.8}
@@ -1527,6 +1367,10 @@ MonoBehaviour:
   isCarrying: 0
   nodeCaptured: 0
   capturedPosition: {x: 0, y: 0}
+  saleRefundRatio: 0.5
+  cardCatalog: {fileID: 11400000, guid: b320bb3a42314a03bca323c6201420f5, type: 2}
+  capturedNodeVisualScale: 1.27
+  capturedNodeTint: {r: 0.55, g: 1, b: 0.68, a: 1}
 --- !u!1001 &908788149
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1625,8 +1469,61 @@ MonoBehaviour:
   goldEconomy: {fileID: 353978393}
   projectilesRoot: {fileID: 696603829}
   dockDistance: 1.2
+  shipDockSeconds: 0.4
+  shipDepartureSeconds: 0.3
+  shipDepartureDistance: 0.55
+  shipDockCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  shipDepartureCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 2
+      outSlope: 2
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
   isDocked: 0
   dockedTower: {fileID: 0}
+  dockedShield: {fileID: 0}
+  sellSeconds: 1.5
 --- !u!1 &979444020
 GameObject:
   m_ObjectHideFlags: 0
@@ -2084,24 +1981,6 @@ MonoBehaviour:
   leave: {fileID: 277054895}
   pausePanel: {fileID: 1128081883}
   presentation: {fileID: 1335849730}
---- !u!114 &1335849730
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1335849724}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e83303c284746814cb02d313e596e6f9, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.BattlePresentation
-  gold: {r: 0.99, g: 0.78, b: 0.36, a: 1}
-  blue: {r: 0.36, g: 0.78, b: 0.94, a: 1}
-  red: {r: 1, g: 0.51, b: 0.52, a: 1}
-  shopSize: {x: 382, y: 134}
-  purse: {fileID: 21300000, guid: 19259cdf159b440796a0f1cf5b8219fb, type: 3}
-  incomeCoin: {fileID: 21300000, guid: db7c266ac8e540d8917e01f034e48b05, type: 3}
 --- !u!114 &1335849727
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2165,6 +2044,27 @@ Canvas:
   m_SortingLayerID: 0
   m_SortingOrder: 0
   m_TargetDisplay: 0
+--- !u!114 &1335849730
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1335849724}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e83303c284746814cb02d313e596e6f9, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.BattlePresentation
+  theme: {fileID: 0}
+  cueClearance: 13
+  gold: {r: 0.99, g: 0.78, b: 0.36, a: 1}
+  blue: {r: 0.36, g: 0.78, b: 0.94, a: 1}
+  red: {r: 1, g: 0.51, b: 0.52, a: 1}
+  shopSize: {x: 382, y: 134}
+  purse: {fileID: 21300000, guid: 19259cdf159b440796a0f1cf5b8219fb, type: 3}
+  incomeCoin: {fileID: 21300000, guid: db7c266ac8e540d8917e01f034e48b05, type: 3}
+  coinSeconds: 0.58
 --- !u!4 &1349147069 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
@@ -2199,8 +2099,9 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 550157455}
-  - {fileID: 136813564}
+  - {fileID: 709031934}
+  - {fileID: 419277117}
+  - {fileID: 1703366633}
   m_Father: {fileID: 1995789413}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1548602079
@@ -2213,11 +2114,11 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0
+      value: 0.40104
       objectReference: {fileID: 0}
     - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -0.496875
+      value: -0.828125
       objectReference: {fileID: 0}
     - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
       propertyPath: m_LocalPosition.z
@@ -2251,13 +2152,13 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 6938226589336034971, guid: d0164c891b418a14788dc256e158b60c, type: 3}
-      propertyPath: depositId
-      value: 2
-      objectReference: {fileID: 0}
     - target: {fileID: 4109190897750140864, guid: d0164c891b418a14788dc256e158b60c, type: 3}
       propertyPath: m_Name
       value: GoldDeposits_02
+      objectReference: {fileID: 0}
+    - target: {fileID: 6938226589336034971, guid: d0164c891b418a14788dc256e158b60c, type: 3}
+      propertyPath: depositId
+      value: 2
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -2317,19 +2218,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1599298485
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1599298480}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 180a9586c23b43f3bca5b2632f39e5c2, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
-  battleCanvas: {fileID: 1335849725}
 --- !u!81 &1599298481
 AudioListener:
   m_ObjectHideFlags: 0
@@ -2448,6 +2336,19 @@ MonoBehaviour:
     m_VarianceClampScale: 0.9
     m_ContrastAdaptiveSharpening: 0
   m_Version: 2
+--- !u!114 &1599298485
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1599298480}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 180a9586c23b43f3bca5b2632f39e5c2, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  battleCanvas: {fileID: 1335849725}
 --- !u!1001 &1684872452
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2521,11 +2422,205 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: bd8edf857c56c80469fc36405957c68f, type: 3}
---- !u!4 &1782260701 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
-  m_PrefabInstance: {fileID: 23147056}
+--- !u!1 &1703366632
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1703366633}
+  - component: {fileID: 1703366638}
+  - component: {fileID: 1703366637}
+  - component: {fileID: 1703366636}
+  - component: {fileID: 1703366635}
+  - component: {fileID: 1703366634}
+  m_Layer: 6
+  m_Name: Island_03
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1703366633
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1703366632}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 1.515625, y: 0.78125, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1392837020}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1703366634
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1703366632}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a488fd2e9064b4940b746d478c4e2e7c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.Terrain.DestructibleTerrain
+  surfaceAppearance: {fileID: 0}
+  artwork: {fileID: 11400000, guid: 143b7b81f19300f4e8049954bd7a3fe2, type: 2}
+  roundLevel01Corners: 0
+  authoredCoverage: {fileID: 0}
+  groundColor:
+    serializedVersion: 2
+    rgba: 4283924650
+  grassColor:
+    serializedVersion: 2
+    rgba: 4282492280
+  grassThickness: 6
+  terrainId: 13
+  minimumComponentPixels: 16
+  showArtworkAlignment: 0
+--- !u!212 &1703366635
+SpriteRenderer:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1703366632}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 0
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 0
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_Sprite: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_FlipX: 0
+  m_FlipY: 0
+  m_DrawMode: 0
+  m_Size: {x: 1, y: 1}
+  m_AdaptiveModeThreshold: 0.5
+  m_SpriteTileMode: 0
+  m_WasSpriteAssigned: 0
+  m_SpriteSortPoint: 0
+--- !u!114 &1703366636
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1703366632}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f126c4d625a3d3f4c8a3514f2c066bcc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.Terrain.TerrainColliderBuilder
+  generatedShapeCount: 0
+--- !u!50 &1703366637
+Rigidbody2D:
+  serializedVersion: 5
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1703366632}
+  m_BodyType: 2
+  m_Simulated: 1
+  m_UseFullKinematicContacts: 0
+  m_UseAutoMass: 0
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_GravityScale: 1
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_Interpolate: 0
+  m_SleepingMode: 1
+  m_CollisionDetection: 0
+  m_Constraints: 0
+--- !u!893571522 &1703366638
+CustomCollider2D:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1703366632}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Density: 1
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_ForceSendLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ForceReceiveLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ContactCaptureLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_CallbackLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_IsTrigger: 0
+  m_UsedByEffector: 0
+  m_CompositeOperation: 0
+  m_CompositeOrder: 0
+  m_Offset: {x: 0, y: 0}
+  m_CustomShapes:
+    m_Shapes: []
+    m_Vertices: []
 --- !u!1 &1807673394
 GameObject:
   m_ObjectHideFlags: 0
@@ -2590,116 +2685,6 @@ Transform:
   - {fileID: 2143953406}
   m_Father: {fileID: 1995789413}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1818368705
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1818368706}
-  - component: {fileID: 1818368708}
-  - component: {fileID: 1818368707}
-  m_Layer: 0
-  m_Name: TestCannonTower
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 0
---- !u!4 &1818368706
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1818368705}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: -0.196875, z: 0}
-  m_LocalScale: {x: 0.6, y: 0.6, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 511192149}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1818368707
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1818368705}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 93ff9eb2e25e21b4fbe9d30ba8092b13, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.Terrain.BuildingFallTester
-  prototype: {fileID: 1818368705, guid: 342df7627b5b4e149a4439757c1429fa, type: 3}
-  buildingId: 1
-  sourceTerrain: {fileID: 550157456}
-  otherTerrains: []
-  gravity: 9.81
-  worldKillY: -6.5
---- !u!212 &1818368708
-SpriteRenderer:
-  serializedVersion: 2
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1818368705}
-  m_Enabled: 1
-  m_CastShadows: 0
-  m_ReceiveShadows: 0
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 0
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_ForceMeshLod: -1
-  m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 0
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 10
-  m_MaskInteraction: 0
-  m_Sprite: {fileID: 7482667652216324306, guid: 311925a002f4447b3a28927169b83ea6, type: 3}
-  m_Color: {r: 0.19215687, g: 0.45882353, b: 0.8352941, a: 1}
-  m_FlipX: 0
-  m_FlipY: 0
-  m_DrawMode: 0
-  m_Size: {x: 1, y: 1}
-  m_AdaptiveModeThreshold: 0.5
-  m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 1
-  m_SpriteSortPoint: 0
 --- !u!1 &1885789794
 GameObject:
   m_ObjectHideFlags: 0
@@ -2909,7 +2894,6 @@ Transform:
   - {fileID: 1392837020}
   - {fileID: 2505181753247630164}
   - {fileID: 1349147069}
-  - {fileID: 1782260701}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2030358253
@@ -3049,51 +3033,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2030358253}
   m_CullTransparentMesh: 1
---- !u!1 &2078148016
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 2078148017}
-  - component: {fileID: 2078148018}
-  m_Layer: 0
-  m_Name: TerrainSeparationTest
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 0
---- !u!4 &2078148017
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2078148016}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 2140111599}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &2078148018
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2078148016}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d6e1a3e91155d1c4a98f8c837dd3ea35, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.Terrain.TerrainSeparationTester
-  terrain: {fileID: 550157456}
 --- !u!1 &2140111598
 GameObject:
   m_ObjectHideFlags: 0
@@ -3124,8 +3063,6 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1908178372}
-  - {fileID: 446543965}
-  - {fileID: 2078148017}
   - {fileID: 67821101}
   - {fileID: 353978392}
   - {fileID: 188604446}
@@ -3305,8 +3242,61 @@ MonoBehaviour:
   goldEconomy: {fileID: 353978393}
   projectilesRoot: {fileID: 696603829}
   dockDistance: 1.2
+  shipDockSeconds: 0.4
+  shipDepartureSeconds: 0.3
+  shipDepartureDistance: 0.55
+  shipDockCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  shipDepartureCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 2
+      outSlope: 2
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
   isDocked: 0
   dockedTower: {fileID: 0}
+  dockedShield: {fileID: 0}
+  sellSeconds: 1.5
 --- !u!212 &2373881861026633411
 SpriteRenderer:
   serializedVersion: 2
@@ -3376,11 +3366,11 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -5
+      value: -3.60417
       objectReference: {fileID: 0}
     - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -1.965625
+      value: -2.515625
       objectReference: {fileID: 0}
     - target: {fileID: 2153087774563910168, guid: d0164c891b418a14788dc256e158b60c, type: 3}
       propertyPath: m_LocalPosition.z
@@ -3414,13 +3404,13 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 6938226589336034971, guid: d0164c891b418a14788dc256e158b60c, type: 3}
-      propertyPath: depositId
-      value: 1
-      objectReference: {fileID: 0}
     - target: {fileID: 4109190897750140864, guid: d0164c891b418a14788dc256e158b60c, type: 3}
       propertyPath: m_Name
       value: GoldDeposits_01
+      objectReference: {fileID: 0}
+    - target: {fileID: 6938226589336034971, guid: d0164c891b418a14788dc256e158b60c, type: 3}
+      propertyPath: depositId
+      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents:
     - {fileID: 8992864084111002132, guid: d0164c891b418a14788dc256e158b60c, type: 3}

@@ -60,6 +60,7 @@ namespace PirateGame.Gameplay
     public sealed class BattleLaunchContext
     {
         public const string DefaultMap = "Level_01";
+        public const string CampaignMap = "Campaign_01";
         public readonly string MapId;
         public readonly BattleMode Mode;
         public readonly TerritoryOwner LocalTeam;
@@ -73,7 +74,8 @@ namespace PirateGame.Gameplay
         public BattleLaunchContext(BattleMode mode, int level, int difficulty, ushort blue, ushort red,
             ulong lobby = 0, string match = "", int blueId = 0, int redId = 1, string mapId = DefaultMap, TerritoryOwner localTeam = TerritoryOwner.Blue, int campaignVictory = 0)
         {
-            if (mapId != DefaultMap || !Enum.IsDefined(typeof(BattleMode), mode)
+            bool validMap = mapId == DefaultMap || mapId == CampaignMap && mode != BattleMode.OnlinePvP;
+            if (!validMap || !Enum.IsDefined(typeof(BattleMode), mode)
                 || level != (mode == BattleMode.Campaign ? 1 : 0) || difficulty < 0 || difficulty > 2)
                 throw new ArgumentException("Invalid battle configuration.");
             if (mode == BattleMode.OnlinePvP && (lobby == 0 || string.IsNullOrEmpty(match) || blueId < 0 || redId < 0 || blueId == redId))

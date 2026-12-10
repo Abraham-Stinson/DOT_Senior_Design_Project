@@ -101,7 +101,8 @@ namespace PirateGame.UI
                 Mode == PreviewMode.AI ? BattleMode.BattleVsAI : BattleMode.LocalPvP;
             if (EventSystem.current) EventSystem.current.sendNavigationEvents = true;
             launch.LaunchOffline(new BattleLaunchContext(mode,mode == BattleMode.Campaign ? SelectedLevel : 0,
-                difficulty,Hand(0),Hand(1),campaignVictory:progress.LastVictory));
+                difficulty,Hand(0),Hand(1),mapId:mode == BattleMode.Campaign ? BattleLaunchContext.CampaignMap :
+                    BattleLaunchContext.DefaultMap,campaignVictory:progress.LastVictory));
         }
         void BattleClosed()
         {

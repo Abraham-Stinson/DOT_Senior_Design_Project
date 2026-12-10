@@ -85,19 +85,6 @@ namespace PirateGame.Gameplay
             }
         }
 
-        internal void Sparkle(bool visible, Color color)
-        {
-            if (visible && !flash) flash = Make("Deposit sparkle", order);
-            if (!flash) return;
-            flash.enabled = visible;
-            if (!visible) return;
-            float t = Time.time * 3.8f + transform.position.x;
-            color.a = .23f + .51f * Mathf.Pow(Mathf.Max(0, Mathf.Sin(t)), 6);
-            flash.color = color;
-            flash.transform.localPosition = new(Mathf.Cos(t) * .16f, .18f + Mathf.Sin(t) * .08f, 0);
-            flash.transform.localScale = new(.49f, .33f, 1);
-        }
-
         void OnDestroy()
         {
             if (!ownsResource || --users != 0) return;

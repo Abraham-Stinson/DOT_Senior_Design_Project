@@ -92,7 +92,8 @@ namespace PirateGame.Gameplay
             if (launch && launch.Context?.MapId == gameObject.scene.name)
                 context = launch.Context;
             standalone = !launch && Application.isEditor && SceneManager.sceneCount == 1 &&
-                gameObject.scene.name == BattleLaunchContext.DefaultMap;
+                (gameObject.scene.name == BattleLaunchContext.DefaultMap ||
+                 gameObject.scene.name == BattleLaunchContext.CampaignMap);
             if (context != null) gameMode = context.Mode;
             fields.Add(gameObject.scene.handle,this);
 

@@ -169,16 +169,17 @@ namespace PirateGame.UI.Tests
             yield return LeaveField();
         }
 
-        IEnumerator Field(BattleMode mode)
+        IEnumerator Field(BattleMode mode, string map = null)
         {
+            map ??= mode == BattleMode.Campaign ? BattleLaunchContext.CampaignMap : BattleLaunchContext.DefaultMap;
             float limit = Time.realtimeSinceStartup + 15;
-            while (!SceneManager.GetSceneByName("Level_01").isLoaded && Time.realtimeSinceStartup < limit) yield return null;
+            while (!SceneManager.GetSceneByName(map).isLoaded && Time.realtimeSinceStartup < limit) yield return null;
             yield return null;
             Assert.AreEqual(mode,Object.FindFirstObjectByType<BattleSessionBootstrap>().CurrentMode);
             Assert.AreEqual(mode,ui.launch.Context.Mode);
             Assert.AreEqual(SceneManager.GetActiveScene().name,ui.launch.Context.MapId);
             Assert.IsTrue(ui.launch.IsActive && ui.launch.IsAuthority);
-            Assert.AreEqual("Level_01",SceneManager.GetActiveScene().name);
+            Assert.AreEqual(map,SceneManager.GetActiveScene().name);
             Assert.AreEqual(1,Object.FindObjectsByType<Camera>(FindObjectsSortMode.None).Length);
             Assert.AreEqual(1,Object.FindObjectsByType<AudioListener>(FindObjectsSortMode.None).Length);
             Assert.AreSame(ui.network.Session.Manager,Object.FindFirstObjectByType<FishNet.Managing.NetworkManager>());
@@ -223,11 +224,12 @@ namespace PirateGame.UI.Tests
             Assert.Less(actors[0].GetComponent<SpriteRenderer>().bounds.max.x,actors[1].GetComponent<SpriteRenderer>().bounds.min.x);
         }
 
-        [UnityTest] public IEnumerator OptedInCampaignBuildingsHaveIndependentHotkeys()
+        [UnityTest] public IEnumerator OptedInLevel01BuildingsHaveIndependentHotkeys()
         {
             GameplayDebugTools.Enabled = true;
-            Click("start"); Click("campaign"); Click("fight"); Click("fight"); Click("advance"); Click("advance");
-            yield return Field(BattleMode.Campaign);
+            ui.launch.LaunchOffline(new BattleLaunchContext(BattleMode.Campaign, 1, 0,
+                BattleCards.Starters, BattleCards.Starters));
+            yield return Field(BattleMode.Campaign, BattleLaunchContext.DefaultMap);
             var actors=Object.FindObjectsByType<PirateGame.Gameplay.Terrain.BuildingActor>(FindObjectsSortMode.None);
             var first=Array.Find(actors,a=>a.BuildingId==1);
             var second=Array.Find(actors,a=>a.BuildingId==2);
@@ -311,11 +313,12 @@ namespace PirateGame.UI.Tests
 
         IEnumerator LeaveField()
         {
+            string map = ui.launch.Context.MapId;
             ui.launch.Leave();
             float limit = Time.realtimeSinceStartup + 15;
             while(ui.launch.Busy && Time.realtimeSinceStartup < limit) yield return null;
             PageIs(Page.MainMenu);
-            Assert.IsFalse(SceneManager.GetSceneByName("Level_01").isLoaded);
+            Assert.IsFalse(SceneManager.GetSceneByName(map).isLoaded);
             Assert.IsNull(Object.FindFirstObjectByType<PirateGame.Gameplay.Terrain.BuildingActor>());
             Assert.IsNull(ui.launch.Context);
             Assert.IsTrue(ui.launch.menuCamera.isActiveAndEnabled);

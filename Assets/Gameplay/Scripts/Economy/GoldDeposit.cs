@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using UnityEngine;
 using PirateGame.Gameplay.Terrain;
 using PirateGame.Gameplay.Buildings;
-using PirateGame.Gameplay.Territory;
 
 namespace PirateGame.Gameplay.Economy
 {
@@ -21,8 +20,6 @@ namespace PirateGame.Gameplay.Economy
 
         [Header("Runtime State")]
         [SerializeField] private MiningCamp occupyingCamp;
-        TerritorySystem territory;
-        WorldFeedback feedback;
         TerrainDepositContact contact;
         Vector3 campOffset;
         Quaternion campRotation;
@@ -70,24 +67,6 @@ namespace PirateGame.Gameplay.Economy
         private void OnDisable()
         {
             availableDeposits.Remove(this);
-        }
-
-        private void Start()
-        {
-            foreach (var root in gameObject.scene.GetRootGameObjects())
-            {
-                territory = root.GetComponentInChildren<TerritorySystem>();
-                if (territory) break;
-            }
-            if (territory) feedback = WorldFeedback.Create(transform, 13);
-        }
-
-        private void LateUpdate()
-        {
-            if (!feedback) return;
-            var coverage = IsAvailable ? territory.GetCoverage(Position) : TerritoryCoverage.None;
-            feedback.Sparkle(coverage == TerritoryCoverage.Blue || coverage == TerritoryCoverage.Red,
-                coverage == TerritoryCoverage.Red ? new Color(1f, .65f, .32f) : new Color(1f, .89f, .44f));
         }
 
         private void OnDestroy()
