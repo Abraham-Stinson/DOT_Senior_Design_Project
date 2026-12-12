@@ -36,6 +36,74 @@ namespace PirateGame.UI.Tests
             Assert.IsTrue(EditorBuildSettings.scenes.Any(s=>s.enabled && s.path=="Assets/Scenes/NetworkTest.unity"));
         }
 
+        [Test] public void CampaignAssetsPreserveMapResolutionPivotAndBorders()
+        {
+            const string root = "Assets/UI/Art/Campaign/Sprites/";
+            foreach (string name in new[] { "Campaign_WorldMap_Background", "Campaign_WorldMap_Route" })
+            {
+                var importer = (TextureImporter)AssetImporter.GetAtPath(root + name + ".png");
+                var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(root + name + ".png");
+                Assert.AreEqual(8192, importer.GetPlatformTextureSettings("Standalone").maxTextureSize);
+                Assert.AreEqual(new Vector2(5760,2160), sprite.rect.size);
+                Assert.AreEqual(new Vector2(2880,1080), sprite.pivot);
+                Assert.AreEqual(100,sprite.pixelsPerUnit);
+                Assert.IsFalse(importer.mipmapEnabled);
+                Assert.IsFalse(importer.isReadable);
+            }
+            var ship = AssetDatabase.LoadAssetAtPath<Sprite>(root + "Campaign_Ship.png");
+            Assert.AreEqual(new Vector2(400,240),ship.rect.size);
+            Assert.AreEqual(new Vector2(200,120),ship.pivot);
+            Assert.AreEqual(400,ship.pixelsPerUnit);
+            var panel = AssetDatabase.LoadAssetAtPath<Sprite>(root + "Campaign_LevelPanel.png");
+            Assert.AreEqual(Vector4.one * 24,panel.border);
+            var track = AssetDatabase.LoadAssetAtPath<Sprite>(root + "Campaign_Progress_Track.png");
+            Assert.AreEqual(new Vector4(12,9,12,9),track.border);
+            var fill = AssetDatabase.LoadAssetAtPath<Sprite>(root + "Campaign_Progress_Fill.png");
+            Assert.AreEqual(new Vector4(8,6,8,6),fill.border);
+        }
+
+        [Test] public void MainMenuUsesImportedKitAndAuthenticFontFacesWithTurkishGlyphs()
+        {
+            const string kit = "Assets/UI/Art/Design_System";
+            var view = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/UI/Screens/02_MainMenu.prefab").GetComponent<ScreenView>();
+            var style = AssetDatabase.LoadAssetAtPath<MenuKitStyle>(kit + "/MenuKitStyle.asset");
+            foreach (Sprite sprite in new[] { style.normal, style.selected, style.pressed, style.disabled, style.secondaryFocus })
+            {
+                Assert.AreEqual(new Vector4(24, 24, 24, 24), sprite.border);
+                Assert.AreEqual(100, sprite.pixelsPerUnit);
+                var importer = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(sprite));
+                Assert.AreEqual(SpriteImportMode.Single, importer.spriteImportMode);
+                Assert.AreEqual(TextureImporterCompression.Uncompressed, importer.textureCompression);
+                Assert.IsTrue(importer.alphaIsTransparency);
+                Assert.IsFalse(importer.mipmapEnabled);
+            }
+            foreach (string weight in new[] { "Regular", "SemiBold", "Bold", "ExtraBold" })
+                CheckFace(kit + "/Fonts/Nunito/Nunito-" + weight, "Nunito", weight);
+            var title = view.Item("menu").transform.Find("Game Title").GetComponent<TMP_Text>();
+            Assert.AreSame(CheckFace(kit + "/Fonts/Pirata_One/PirataOne-Regular", "Pirata One", "Regular"), title.font);
+            Assert.AreEqual("UNTITLED PIRATE GAME", title.text);
+            foreach (string key in new[] { "campaign", "skirmish", "multiplayer", "settings", "credits", "quit" })
+            {
+                var item = view.Item(key);
+                Assert.IsNotNull(item.GetComponent<MenuKitButton>());
+                var label = item.GetComponentInChildren<TMP_Text>();
+                Assert.AreEqual(FontStyles.Normal, label.fontStyle);
+                Assert.AreEqual(label.fontSize == 43 ? "ExtraBold" : "Bold", label.font.faceInfo.styleName.Replace(" ", ""));
+                Assert.AreEqual(Image.Type.Sliced, item.transform.Find("Visual/Surface").GetComponent<Image>().type);
+            }
+
+            static TMP_FontAsset CheckFace(string path, string family, string weight)
+            {
+                var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(path + " SDF.asset");
+                Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<Font>(path + ".ttf"));
+                Assert.IsNotNull(font);
+                Assert.AreEqual(family, font.faceInfo.familyName);
+                Assert.AreEqual(weight, font.faceInfo.styleName.Replace(" ", ""));
+                Assert.IsTrue("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzÇĞİÖŞÜçğıöşü".All(letter => font.HasCharacter(letter)));
+                return font;
+            }
+        }
+
         [Test] public void BattleHudHasNoPreviewWorldOrNavigationDependency()
         {
             const string path="Assets/UI/Components/BattleHud.prefab";

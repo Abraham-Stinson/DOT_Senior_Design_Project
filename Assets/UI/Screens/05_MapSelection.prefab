@@ -1536,6 +1536,8 @@ MonoBehaviour:
     target: {fileID: 4255293641971032497}
   - key: hostPreview
     target: {fileID: 5616130900124331782}
+  - key: mapName
+    target: {fileID: 1515407448915662313}
 --- !u!1 &2769933108632305022
 GameObject:
   m_ObjectHideFlags: 0

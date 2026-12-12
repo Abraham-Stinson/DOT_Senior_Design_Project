@@ -1,0 +1,246 @@
+{
+  "schema_version": 1,
+  "status": "Pending Visual Acceptance",
+  "source_psd": "../Source/Campaign_Ship_Master.psd",
+  "sprite_png": "../Exports/Campaign_Ship.png",
+  "sprite_count": 1,
+  "source_canvas_px": [
+    400,
+    240
+  ],
+  "alpha_bbox_px_top_left_exclusive": [
+    8,
+    38,
+    393,
+    195
+  ],
+  "alpha_size_px": [
+    385,
+    157
+  ],
+  "nominal_display_canvas_px": [
+    100,
+    60
+  ],
+  "actual_display_alpha_px": [
+    96.25,
+    39.25
+  ],
+  "source_to_map_scale": 0.25,
+  "pivot_px_top_left": [
+    200,
+    120
+  ],
+  "pivot_normalized_bottom_left": [
+    0.5,
+    0.5
+  ],
+  "local_forward": [
+    1,
+    0,
+    0
+  ],
+  "rotation_axis": "Z",
+  "projection_reference_degrees": 67.5,
+  "unity_import": {
+    "sprite_mode": "Single",
+    "mesh": "Full Rect",
+    "ppu": 400,
+    "sRGB": true,
+    "max_size": 512,
+    "npot": "None",
+    "compression": "None",
+    "alpha_is_transparency": true,
+    "mipmaps": false,
+    "filter": "Bilinear",
+    "wrap": "Clamp",
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "nominal_world_size": [
+      1,
+      0.6
+    ],
+    "rotation_mapping": "atan2(-dyMap,dxMap)"
+  },
+  "geometry_source": "../../World_Map/Blockout/Geometry/Sea_Route_Spline.json",
+  "input_sha256": {
+    "Blockout/Geometry/Camera_Bounds.json": "9ec93a1384106a320de7a71aec98f7dc3bc3d125ed9c5b2fa3b77fd4c8bfb4ca",
+    "Blockout/Geometry/Campaign_Level_Nodes.json": "80c94eaff24a15d3ff625852314d6a1dd3ab2c1c3717ba245fa0a69f1494000f",
+    "Blockout/Geometry/Island_Geometry.json": "1d4e5d4a16d8583ef6c0d4c0293caead0e7427fe9c1c90be1545b67dd663f471",
+    "Blockout/Geometry/Sea_Route_Spline.json": "aa79d2d601192dfe124084c2ca1f794e22861ebb51f09efce358b3de279bae6a",
+    "Blockout/Geometry/World_Map_Metadata.json": "1bae8d0e9e90906b1d131f5febb658b1cc1a22f8a311645e0cea2ca44262a0cb",
+    "Blockout/Exports/Land_Mask.png": "2f4e0da3a440409a5c6f40b4d698c81080c1050708cfe7564277e9df70e81616",
+    "Artwork/Exports/Campaign_WorldMap_Background.png": "ea4667b3bdc9f7ff5172f26211a8795cd9c6a8e8983778ec175bf898687cc3e3",
+    "Artwork/Exports/Campaign_WorldMap_Route.png": "e3d516cf30a20ed4690897c3b754cc43686516895eaa54f77353109f4baff88b"
+  },
+  "design_reference": [
+    "03_Units/Ship/Classic_Pirate/Photoshop_R1/Source/ClassicPirateShip_Blue.psd",
+    "09_Unity_Exports/Units/Ship/Classic_Pirate/ClassicPirateShip_Blue_Composite.png"
+  ],
+  "route_validation": {
+    "samples": 3893,
+    "worst_step_px": 1.99787,
+    "min_sample_coast_center_px": 210.9097,
+    "sprite_swept_radius_px": 48.2526,
+    "resampling_padding_px": 1,
+    "verified_min_sprite_clearance_px": 160.6582,
+    "required_min_sprite_clearance_px": 151.6
+  },
+  "rotation_preview_validation": [
+    {
+      "degrees": 0,
+      "alpha_bounds_test_canvas_px": [
+        48,
+        158,
+        433,
+        315
+      ],
+      "minimum_canvas_margin_px": 47
+    },
+    {
+      "degrees": 45,
+      "alpha_bounds_test_canvas_px": [
+        86,
+        102,
+        377,
+        395
+      ],
+      "minimum_canvas_margin_px": 85
+    },
+    {
+      "degrees": 90,
+      "alpha_bounds_test_canvas_px": [
+        158,
+        47,
+        315,
+        432
+      ],
+      "minimum_canvas_margin_px": 47
+    },
+    {
+      "degrees": 135,
+      "alpha_bounds_test_canvas_px": [
+        102,
+        103,
+        395,
+        394
+      ],
+      "minimum_canvas_margin_px": 85
+    },
+    {
+      "degrees": 180,
+      "alpha_bounds_test_canvas_px": [
+        47,
+        165,
+        432,
+        322
+      ],
+      "minimum_canvas_margin_px": 47
+    },
+    {
+      "degrees": 225,
+      "alpha_bounds_test_canvas_px": [
+        103,
+        85,
+        394,
+        378
+      ],
+      "minimum_canvas_margin_px": 85
+    },
+    {
+      "degrees": 270,
+      "alpha_bounds_test_canvas_px": [
+        165,
+        48,
+        322,
+        433
+      ],
+      "minimum_canvas_margin_px": 47
+    },
+    {
+      "degrees": 315,
+      "alpha_bounds_test_canvas_px": [
+        85,
+        86,
+        378,
+        377
+      ],
+      "minimum_canvas_margin_px": 85
+    }
+  ],
+  "camera_samples": {
+    "Campaign_01": {
+      "ship_s_px": 88.56,
+      "position_world_px": [
+        531.0498,
+        1357.1639
+      ],
+      "angle_z_degrees": -141.6292,
+      "camera_rect_px": [
+        0,
+        907,
+        1920,
+        1987
+      ]
+    },
+    "Campaign_10": {
+      "ship_s_px": 5854.0471,
+      "position_world_px": [
+        5233.5992,
+        1056.4209
+      ],
+      "angle_z_degrees": -42.941,
+      "camera_rect_px": [
+        3840,
+        606,
+        5760,
+        1686
+      ]
+    },
+    "travel_1": {
+      "ship_s_px": 1650.262,
+      "position_world_px": [
+        1877.2832,
+        1523.2636
+      ],
+      "angle_z_degrees": -7.6737,
+      "camera_rect_px": [
+        1106,
+        1047,
+        3026,
+        2127
+      ]
+    },
+    "travel_2": {
+      "ship_s_px": 2355.0552,
+      "position_world_px": [
+        2415.3493,
+        1136.6023
+      ],
+      "angle_z_degrees": 58.303,
+      "camera_rect_px": [
+        1546,
+        542,
+        3466,
+        1622
+      ]
+    },
+    "travel_3": {
+      "ship_s_px": 3642.6993,
+      "position_world_px": [
+        3407.3863,
+        898.8875
+      ],
+      "angle_z_degrees": -40.0332,
+      "camera_rect_px": [
+        2613,
+        566,
+        4533,
+        1646
+      ]
+    }
+  }
+}

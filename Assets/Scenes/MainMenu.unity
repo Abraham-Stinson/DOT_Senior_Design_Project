@@ -450,20 +450,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Unity.InputSystem::UnityEngine.InputSystem.UI.InputSystemUIInputModule
   m_SendPointerHoverToParent: 1
-  m_MoveRepeatDelay: 0.5
+  m_MoveRepeatDelay: 3.4028235e+38
   m_MoveRepeatRate: 0.1
   m_XRTrackingOrigin: {fileID: 0}
   m_ActionsAsset: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
-  m_PointAction: {fileID: 476229004}
+  m_PointAction: {fileID: 0}
   m_MoveAction: {fileID: 1559471652}
   m_SubmitAction: {fileID: 1151773299}
-  m_CancelAction: {fileID: 1287114080}
-  m_LeftClickAction: {fileID: 320498023}
-  m_MiddleClickAction: {fileID: 276896138}
-  m_RightClickAction: {fileID: 1059514354}
-  m_ScrollWheelAction: {fileID: 1096012848}
-  m_TrackedDevicePositionAction: {fileID: 1091064343}
-  m_TrackedDeviceOrientationAction: {fileID: 390535661}
+  m_CancelAction: {fileID: 0}
+  m_LeftClickAction: {fileID: 0}
+  m_MiddleClickAction: {fileID: 0}
+  m_RightClickAction: {fileID: 0}
+  m_ScrollWheelAction: {fileID: 0}
+  m_TrackedDevicePositionAction: {fileID: 0}
+  m_TrackedDeviceOrientationAction: {fileID: 0}
   m_DeselectOnBackgroundClick: 0
   m_PointerBehavior: 0
   m_CursorLockBehavior: 0

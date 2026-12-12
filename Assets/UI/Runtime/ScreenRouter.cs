@@ -18,6 +18,8 @@ namespace PirateGame.UI
         public PreviewCatalog catalog;
         public ButtonTheme theme;
         public OnlineSessionCoordinator network;
+        [SerializeField] private bool showTitleOnBoot;
+        [SerializeField] private string skirmishMap = BattleLaunchContext.CompetitiveMap;
         public Page Current { get; private set; }
         public ScreenView View => screens[(int)Current];
         public PreviewMode Mode { get; private set; }
@@ -34,8 +36,10 @@ namespace PirateGame.UI
         private Page settingsBack, pauseBack;
         private ulong observedLobby;
         private float refreshAt;
-        private Vector2 markerStart, speechStart, captionStart;
+        private Vector2 speechStart, captionStart;
         private IDisposable anyButton;
+        private bool previousCursorVisibility;
+        private string mainFocus = "campaign";
         private LoadoutPresenter loadouts;
         private LobbyPresenter online;
         readonly bool[] armyReady = new bool[2], editingArmy = new bool[2];
@@ -63,10 +67,9 @@ namespace PirateGame.UI
             battlePreview = new BattlePreviewPresenter(catalog, loadouts);
             foreach (var screen in screens)
                 if (screen.battleHud) screen.battleHud.Requested += HandleHudIntent;
-            markerStart = Rect(Page.Campaign,"marker").anchoredPosition;
             speechStart = Rect(Page.Dialogue,"speech").anchoredPosition;
             captionStart = Rect(Page.Dialogue,"caption").anchoredPosition;
-            Go(Page.Title);
+            Go(showTitleOnBoot ? Page.Title : Page.MainMenu);
         }
         ulong configuredLobby;
         void RoomChanged()
@@ -102,7 +105,7 @@ namespace PirateGame.UI
             if (EventSystem.current) EventSystem.current.sendNavigationEvents = true;
             launch.LaunchOffline(new BattleLaunchContext(mode,mode == BattleMode.Campaign ? SelectedLevel : 0,
                 difficulty,Hand(0),Hand(1),mapId:mode == BattleMode.Campaign ? BattleLaunchContext.CampaignMap :
-                    BattleLaunchContext.DefaultMap,campaignVictory:progress.LastVictory));
+                    skirmishMap,campaignVictory:progress.LastVictory));
         }
         void BattleClosed()
         {
@@ -156,12 +159,26 @@ namespace PirateGame.UI
                 case HudIntent.Pause: Execute(Command.Pause); break;
             }
         }
-        void OnEnable() => anyButton = InputSystem.onAnyButtonPress.Call(_ => { if (Current == Page.Title) titlePressed = true; });
-        void OnDisable() { anyButton?.Dispose(); titlePressed = false; }
+        void OnEnable()
+        {
+            previousCursorVisibility = Cursor.visible;
+            Cursor.visible = false;
+            if (showTitleOnBoot)
+                anyButton = InputSystem.onAnyButtonPress.Call(_ => { if (Current == Page.Title) titlePressed = true; });
+        }
+        void OnDisable()
+        {
+            Cursor.visible = previousCursorVisibility;
+            anyButton?.Dispose();
+            titlePressed = false;
+        }
         static bool Prep(Page p) => p == Page.Local || p == Page.AI || p == Page.Mission || p == Page.Lobby;
+        bool campaignSubmitArmed;
+        bool UseMenuNavigation => Current != Page.Campaign && !OfflinePrep;
         RectTransform Rect(Page page, string key) => screens[(int)page].Item(key).GetComponent<RectTransform>();
         void Focus(string key)
         {
+            if (!EventSystem.current) return;
             var item = View.Item(key);
             if (item && item.activeInHierarchy && item.TryGetComponent<Selectable>(out var selectable) && selectable.IsInteractable())
             {
@@ -173,10 +190,15 @@ namespace PirateGame.UI
         }
         void Go(Page page)
         {
+            var selected = EventSystem.current?.currentSelectedGameObject;
+            if (Current == Page.MainMenu && page != Page.MainMenu && selected && selected.GetComponent<MenuKitButton>())
+                foreach (var entry in View.references)
+                    if (entry.target == selected) { mainFocus = entry.key; break; }
             if (EventSystem.current) EventSystem.current.SetSelectedGameObject(null);
-            bool wasOffline = OfflinePrep;
             Current = page;
-            if (wasOffline != OfflinePrep && EventSystem.current) EventSystem.current.sendNavigationEvents = !OfflinePrep;
+            var keyboard = Keyboard.current;
+            campaignSubmitArmed = page == Page.Campaign && keyboard?.enterKey.isPressed != true && keyboard?.spaceKey.isPressed != true;
+            if (EventSystem.current) EventSystem.current.sendNavigationEvents = UseMenuNavigation;
             if (OfflinePrep)
             {
                 Array.Clear(armyReady, 0, armyReady.Length);
@@ -186,19 +208,21 @@ namespace PirateGame.UI
             held = peeking = false;
             foreach (var screen in screens) screen.gameObject.SetActive(screen.page == page);
             Refresh();
-            var first = page switch
+            Focus(DefaultFocus());
+        }
+
+        string DefaultFocus() => QuitOpen && Current == Page.MainMenu ? "cancel" : Current switch
             {
-                Page.MainMenu => "campaign", Page.Campaign or Page.Mission or Page.AI => "fight",
+                Page.MainMenu => mainFocus, Page.Campaign => View.GetComponent<CampaignMapScreen>().CanFight ? "fight" : "back",
+                Page.Mission or Page.AI => "fight",
                 Page.Skirmish => "local", Page.Map or Page.Victory or Page.Defeat => "continue", Page.Lobby => ReadyPreview ? "edit" : "ready",
                 Page.Local => SecondJoined ? "localFight" : "joinSecond", Page.Multiplayer => network.Steam.IsReady ? "create" : "retry",
                 Page.Dialogue => "advance", Page.Hud => "interact", Page.Shop => "shopslot0", Page.Pause => "resume",
                 Page.Settings => "tab0", Page.Credits => "back", _ => "start"
             };
-            Focus(first);
-        }
         void Start()
         {
-            if (Current == Page.Title && EventSystem.current && !EventSystem.current.currentSelectedGameObject) Focus("start");
+            if (EventSystem.current && !EventSystem.current.currentSelectedGameObject) Focus(DefaultFocus());
         }
         void Update()
         {
@@ -208,6 +232,7 @@ namespace PirateGame.UI
             bool editing = Current == Page.Multiplayer && field.isFocused;
             focusedField = editing || previouslyFocused;
             previouslyFocused = editing;
+            if (EventSystem.current) EventSystem.current.sendNavigationEvents = UseMenuNavigation && !focusedField;
             ulong id = online.LobbyId;
             if (id != observedLobby && Current != Page.Title)
             {
@@ -232,17 +257,13 @@ namespace PirateGame.UI
             if (launch.Busy && !ViewingResult) return;
             if (Current == Page.Title && titlePressed) { titlePressed = false; Execute(Command.Start); return; }
             if (switchedFrame == Time.frameCount || focusedField) return;
-            var k = Keyboard.current; var pad = Gamepad.current;
-            if (k?.escapeKey.wasPressedThisFrame == true || pad?.buttonEast.wasPressedThisFrame == true) { Back(); return; }
+            var k = Keyboard.current;
+            if (k?.escapeKey.wasPressedThisFrame == true) { Back(); return; }
+            if (Current == Page.Campaign) { ReadCampaignNavigation(k); return; }
             if (Prep(Current))
             {
                 bool down = k?.zKey.isPressed == true;
                 if (held != down) { held = down; SetPanelsVisible(); Focus("peek"); }
-            }
-            if (Current == Page.Campaign && k != null)
-            {
-                if (k.leftArrowKey.wasPressedThisFrame) SelectLevel(SelectedLevel-1);
-                if (k.rightArrowKey.wasPressedThisFrame) SelectLevel(SelectedLevel+1);
             }
             if (OfflinePrep && !MapVisible)
             {
@@ -257,11 +278,58 @@ namespace PirateGame.UI
                 return;
             }
             if (Current == Page.Shop && k?.xKey.wasPressedThisFrame == true) { Go(Page.Hud); return; }
-            if (k?.spaceKey.wasPressedThisFrame != true) return;
             var selected = EventSystem.current?.currentSelectedGameObject;
+            if (!selected || !selected.activeInHierarchy || !selected.transform.IsChildOf(View.transform) ||
+                selected.TryGetComponent<Selectable>(out var control) && !control.IsInteractable())
+                Focus(DefaultFocus());
+            if (!OfflinePrep || !MapVisible || k == null ||
+                !(k.spaceKey.wasPressedThisFrame || k.enterKey.wasPressedThisFrame)) return;
             if (selected && selected.activeInHierarchy && selected.transform.IsChildOf(View.transform))
                 ExecuteEvents.Execute(selected, new BaseEventData(EventSystem.current), ExecuteEvents.submitHandler);
         }
+
+        void ReadCampaignNavigation(Keyboard keyboard)
+        {
+            var direction = keyboard == null ? Vector2.zero : new Vector2(
+                Axis(keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed, keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed),
+                Axis(keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed, keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed));
+            var map = View.GetComponent<CampaignMapScreen>();
+            var level = map.StepNavigation(direction, Time.unscaledDeltaTime);
+            if (level != null)
+            {
+                if (!CanPrepareCampaignLevel(level))
+                {
+                    Debug.LogError($"Campaign entry failed for {level.id}: preparation or battle scene is unavailable.", this);
+                    map.RecoverEntry();
+                    return;
+                }
+                SelectedLevel = level.sequence;
+                Go(Page.Mission);
+                return;
+            }
+            if (map.IsEntering) return;
+
+            var events = EventSystem.current;
+            var focus = View.Item(map.CanFight ? "fight" : "back");
+            if (events && events.currentSelectedGameObject != focus) events.SetSelectedGameObject(focus);
+
+            if (keyboard == null) return;
+            if (!keyboard.enterKey.isPressed && !keyboard.spaceKey.isPressed)
+                campaignSubmitArmed = true;
+            if (campaignSubmitArmed && (keyboard.enterKey.wasPressedThisFrame || keyboard.spaceKey.wasPressedThisFrame))
+            {
+                campaignSubmitArmed = false;
+                Execute(Command.Prepare);
+            }
+
+            static int Axis(bool positive, bool negative) => (positive ? 1 : 0) - (negative ? 1 : 0);
+        }
+
+        bool CanPrepareCampaignLevel(CampaignMapGeometry.Level level) =>
+            level.Playable && level.sequence == 1 && catalog && catalog.stages?.Length > 0 &&
+            catalog.stages[0] != null &&
+            System.IO.Path.GetFileNameWithoutExtension(level.gameplay_scene) == BattleLaunchContext.CampaignMap &&
+            Application.CanStreamedLevelBeLoaded(BattleLaunchContext.CampaignMap);
         public void Inspect(Command command, int arg)
         {
             if (!Prep(Current) || ReadyPreview && Current == Page.Lobby) return;
@@ -305,8 +373,9 @@ namespace PirateGame.UI
 #endif
                     break;
                 case Command.Back: Back(); break;
-                case Command.Node: if (Current == Page.Campaign) SelectLevel(arg+1); break;
-                case Command.Prepare: Go(Page.Mission); break;
+                case Command.Prepare:
+                    if (Current == Page.Campaign) View.GetComponent<CampaignMapScreen>().TryBeginEntry();
+                    break;
                 case Command.Local: Mode = PreviewMode.Local; SecondJoined = false; Go(Page.Map); break;
                 case Command.AI: Mode = PreviewMode.AI; Go(Page.Map); break;
                 case Command.ContinueMap: if (Mode == PreviewMode.Online) room.SelectMap(BattleLaunchContext.DefaultMap); Go(Mode == PreviewMode.Online ? Page.Lobby : Mode == PreviewMode.AI ? Page.AI : Page.Local); break;
@@ -394,20 +463,18 @@ namespace PirateGame.UI
             View.Show("panels", !MapVisible);
             if (Current == Page.Lobby) View.Show("onlinePreview", false);
         }
-        void SelectLevel(int value)
-        {
-            if (value < 1 || value > UnlockedLevel) { Focus("fight"); return; }
-            SelectedLevel=value; Refresh(); Focus("fight");
-        }
         bool ArmyEditable(int player) => !armyReady[player] && (editingArmy[player] || !loadouts.CanConfirm(player,CardAccess));
 
         void ReadArmies(Keyboard keys)
         {
             if (keys == null) return;
             if (Current == Page.AI && keys.qKey.wasPressedThisFrame) Execute(Command.Difficulty);
-            ReadArmy(0, keys.aKey.wasPressedThisFrame, keys.dKey.wasPressedThisFrame,
-                keys.wKey.wasPressedThisFrame, keys.sKey.wasPressedThisFrame,
-                keys.spaceKey.wasPressedThisFrame, keys.xKey.wasPressedThisFrame);
+            bool solo = Current != Page.Local;
+            ReadArmy(0, keys.aKey.wasPressedThisFrame || solo && keys.leftArrowKey.wasPressedThisFrame,
+                keys.dKey.wasPressedThisFrame || solo && keys.rightArrowKey.wasPressedThisFrame,
+                keys.wKey.wasPressedThisFrame || solo && keys.upArrowKey.wasPressedThisFrame,
+                keys.sKey.wasPressedThisFrame || solo && keys.downArrowKey.wasPressedThisFrame,
+                keys.spaceKey.wasPressedThisFrame || solo && keys.enterKey.wasPressedThisFrame, keys.xKey.wasPressedThisFrame);
             if (Current != Page.Local || launch.Busy) return;
             if (!SecondJoined)
             {
@@ -579,6 +646,7 @@ namespace PirateGame.UI
         }
         public void Back()
         {
+            if (Current == Page.Campaign && View.GetComponent<CampaignMapScreen>().IsEntering) return;
             if (launch.Busy)
             {
                 if (ViewingResult) launch.Leave();
@@ -588,7 +656,11 @@ namespace PirateGame.UI
             if (MapVisible) { peeking=held=false; SetPanelsVisible(); Focus("peek"); return; }
             switch (Current)
             {
-                case Page.MainMenu: Go(Page.Title); break;
+                case Page.MainMenu:
+                    if (EventSystem.current?.currentSelectedGameObject is GameObject focused &&
+                        focused.TryGetComponent<MenuKitButton>(out var button)) button.CancelPendingSubmit();
+                    if (showTitleOnBoot) Go(Page.Title);
+                    break;
                 case Page.Campaign: case Page.Skirmish: case Page.Credits: Go(Page.MainMenu); break;
                 case Page.Multiplayer: online.Leave(); Go(Page.MainMenu); break;
                 case Page.Map: Go(Mode == PreviewMode.Online ? Page.Lobby : Page.Skirmish); break;
@@ -638,20 +710,8 @@ namespace PirateGame.UI
                     menu.interactable = menu.blocksRaycasts = !QuitOpen;
                     v.Show("quitModal",QuitOpen); break;
                 case Page.Campaign:
-                    for (int i=0;i<10;i++) v.Enable("node"+i,i<UnlockedLevel);
-                    Rect(Current,"marker").anchoredPosition=markerStart+Rect(Current,"node"+(SelectedLevel-1)).anchoredPosition-Rect(Current,"node0").anchoredPosition;
-                    int stars = progress.Stars;
-                    v.Label("stars",$"{stars} / {catalog.plannedStars}");
-                    Rect(Current,"progress").SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,Mathf.Max(4,912f*stars/catalog.plannedStars));
-                    PaintRating(v.Item("rating"), progress.StarsFor(SelectedLevel));
-                    for (int i = 0; i < 10; i++)
-                    {
-                        var node = v.Item("node" + i);
-                        bool selected = SelectedLevel == i + 1;
-                        node.GetComponentInChildren<WireframeShape>().color = selected ? theme.activeFace : theme.inactiveFace;
-                        node.GetComponentInChildren<TMP_Text>().color = selected ? theme.activeText : theme.inactiveText;
-                    }
-                    goto case Page.Mission;
+                    v.GetComponent<CampaignMapScreen>().Present(progress, CanPrepareCampaignLevel);
+                    break;
                 case Page.Mission:
                     v.Enable("fight",SelectedLevel == 1);
                     var stage = catalog.stages[SelectedLevel - 1];
@@ -668,7 +728,11 @@ namespace PirateGame.UI
                     
                     goto case Page.Multiplayer;
                 case Page.Multiplayer: online.Render(v); break;
-                case Page.Map: v.Show("hostPreview",Mode == PreviewMode.Online); break;
+                case Page.Map:
+                    v.Show("hostPreview",Mode == PreviewMode.Online);
+                    v.Label("mapName", (Mode == PreviewMode.Online ? BattleLaunchContext.DefaultMap : skirmishMap)
+                        .Replace('_', ' ').ToUpperInvariant() + "  •  1 / 1");
+                    break;
                 case Page.Dialogue:
                     v.Label("line",catalog.dialogue[dialogue]);
                     Rect(Current,"speech").anchoredPosition=speechStart+new Vector2(dialogue%2==0?0:-307,0)*2;
@@ -713,11 +777,6 @@ namespace PirateGame.UI
                     }
                     v.Label("mode",stagedFullscreen?"Fullscreen":"Windowed"); break;
             }
-        }
-        static void PaintRating(GameObject row,int count)
-        {
-            int i=0;
-            foreach (var star in row.GetComponentsInChildren<WireframeShape>()) star.color=i++<count ? Color.gray : Color.clear;
         }
     }
 }

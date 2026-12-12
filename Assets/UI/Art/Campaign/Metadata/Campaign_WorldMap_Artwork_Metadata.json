@@ -1,0 +1,1275 @@
+{
+  "schema_version": 1,
+  "status": "Pending Visual Acceptance",
+  "source_blockout": "../../Blockout",
+  "accepted_blockout_sha256": {
+    "Geometry/Camera_Bounds.json": "9ec93a1384106a320de7a71aec98f7dc3bc3d125ed9c5b2fa3b77fd4c8bfb4ca",
+    "Geometry/Campaign_Level_Nodes.json": "80c94eaff24a15d3ff625852314d6a1dd3ab2c1c3717ba245fa0a69f1494000f",
+    "Geometry/Island_Geometry.json": "1d4e5d4a16d8583ef6c0d4c0293caead0e7427fe9c1c90be1545b67dd663f471",
+    "Geometry/Sea_Route_Spline.json": "aa79d2d601192dfe124084c2ca1f794e22861ebb51f09efce358b3de279bae6a",
+    "Geometry/World_Map_Metadata.json": "1bae8d0e9e90906b1d131f5febb658b1cc1a22f8a311645e0cea2ca44262a0cb",
+    "Exports/Land_Mask.png": "2f4e0da3a440409a5c6f40b4d698c81080c1050708cfe7564277e9df70e81616",
+    "Source/Campaign_WorldMap_Blockout.psd": "7d1c772901b0da70eb64c9bb9d30734c08197ee5f1f066ed477512fccc046eee"
+  },
+  "world_size_px": [
+    5760,
+    2160
+  ],
+  "camera_size_px": [
+    1920,
+    1080
+  ],
+  "coordinate_mapping": {
+    "pixels_per_unit": 100,
+    "origin": "map center",
+    "position_formula": [
+      "(x-2880)/100",
+      "(1080-y)/100",
+      "0"
+    ]
+  },
+  "projection_degrees": 67.5,
+  "land_percent": 30.064,
+  "sea_percent": 69.936,
+  "temporary_ship_px": [
+    100,
+    60
+  ],
+  "palettes_srgb": {
+    "ocean_deep": "#247b9c",
+    "ocean_light": "#42a7bb",
+    "shallows": "#83d6cc",
+    "sand_light": "#f7df9d",
+    "sand_shadow": "#d79d65",
+    "rock_light": "#edac61",
+    "rock_mid": "#bd7747",
+    "rock_shadow": "#784b39",
+    "grass_light": "#adc34b",
+    "grass_mid": "#85ad44",
+    "grass_shadow": "#527b33",
+    "route": "#fff4de"
+  },
+  "background_export": {
+    "name": "Campaign_WorldMap_Background.png",
+    "layers": "Ocean and island groups"
+  },
+  "route_export": {
+    "name": "Campaign_WorldMap_Route.png",
+    "rgba": true,
+    "source": "Geometry/Sea_Route_Spline.json",
+    "length_px": 5942.607077567084,
+    "dash_core_px": 8,
+    "dash_centerline_px": 24,
+    "pitch_px": 44,
+    "cap": "round",
+    "centerlines": "Cubic evaluated by arc-length lookup"
+  },
+  "conservative_hull_clearance_px": 151.6,
+  "alignment_checks": {
+    "island_alpha_equals_accepted_land_mask": true,
+    "route_land_overlap_pixels": 0,
+    "solid_art_ship_corridor_overlap_pixels": 0,
+    "shoal_ship_corridor_overlap_pixels": 0
+  },
+  "export_import_suggestion": {
+    "max_size": 8192,
+    "srgb": true,
+    "npot": "None",
+    "ppu": 100,
+    "pivot": [
+      0.5,
+      0.5
+    ],
+    "bg_format": "BC7 high quality on capable Windows GPU",
+    "route_format": "RGBA32 initially, or generate from spline",
+    "mipmaps": false,
+    "read_write": false,
+    "wrap": "Clamp"
+  },
+  "island_kit_placements": [
+    {
+      "island": "Island_01",
+      "placements": [
+        {
+          "asset": "Palm",
+          "position_px": [
+            337,
+            542
+          ],
+          "scale": 0.8489,
+          "rotation_degrees": -9.406
+        },
+        {
+          "asset": "Small Shrub Group",
+          "position_px": [
+            611,
+            521
+          ],
+          "scale": 0.9144,
+          "rotation_degrees": -2.731
+        },
+        {
+          "asset": "Medium Rock Group",
+          "position_px": [
+            685,
+            403
+          ],
+          "scale": 0.6934,
+          "rotation_degrees": -12.197
+        },
+        {
+          "asset": "Palm",
+          "position_px": [
+            703,
+            310
+          ],
+          "scale": 0.9721,
+          "rotation_degrees": -9.934
+        },
+        {
+          "asset": "Small Shrub Group",
+          "position_px": [
+            919,
+            356
+          ],
+          "scale": 0.7879,
+          "rotation_degrees": 4.004
+        },
+        {
+          "asset": "Small Rock",
+          "position_px": [
+            485,
+            431
+          ],
+          "scale": 0.5299,
+          "rotation_degrees": -3.875
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            1081,
+            578
+          ],
+          "scale": 0.5675,
+          "rotation_degrees": 36.252
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            326,
+            453
+          ],
+          "scale": 0.5735,
+          "rotation_degrees": 0.725
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            426,
+            655
+          ],
+          "scale": 0.6308,
+          "rotation_degrees": 11.068
+        },
+        {
+          "asset": "Small Rock",
+          "position_px": [
+            1027,
+            407
+          ],
+          "scale": 0.5526,
+          "rotation_degrees": -4.805
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            240,
+            663
+          ],
+          "scale": 0.3827,
+          "rotation_degrees": 37.714
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            634,
+            325
+          ],
+          "scale": 0.6872,
+          "rotation_degrees": -1.54
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            1023,
+            557
+          ],
+          "scale": 0.383,
+          "rotation_degrees": -40.046
+        },
+        {
+          "asset": "Small Rock",
+          "position_px": [
+            396,
+            609
+          ],
+          "scale": 0.5163,
+          "rotation_degrees": 15.666
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            331,
+            633
+          ],
+          "scale": 0.4517,
+          "rotation_degrees": 8.677
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            802,
+            261
+          ],
+          "scale": 0.571,
+          "rotation_degrees": 31.3
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            559,
+            388
+          ],
+          "scale": 0.5892,
+          "rotation_degrees": 26.617
+        },
+        {
+          "asset": "Small Rock",
+          "position_px": [
+            238,
+            615
+          ],
+          "scale": 0.6328,
+          "rotation_degrees": -14.423
+        }
+      ]
+    },
+    {
+      "island": "Island_02",
+      "placements": [
+        {
+          "asset": "Palm",
+          "position_px": [
+            977,
+            1792
+          ],
+          "scale": 1.0093,
+          "rotation_degrees": -4.072
+        },
+        {
+          "asset": "Small Shrub Group",
+          "position_px": [
+            829,
+            1802
+          ],
+          "scale": 0.9052,
+          "rotation_degrees": 5.141
+        },
+        {
+          "asset": "Medium Rock Group",
+          "position_px": [
+            1146,
+            1733
+          ],
+          "scale": 0.6644,
+          "rotation_degrees": 7.546
+        },
+        {
+          "asset": "Small Rock",
+          "position_px": [
+            1056,
+            1773
+          ],
+          "scale": 0.5546,
+          "rotation_degrees": -0.912
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            1091,
+            1651
+          ],
+          "scale": 0.6003,
+          "rotation_degrees": 38.991
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            902,
+            1812
+          ],
+          "scale": 0.4062,
+          "rotation_degrees": -2.242
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            1221,
+            1828
+          ],
+          "scale": 0.4163,
+          "rotation_degrees": 33.303
+        },
+        {
+          "asset": "Small Rock",
+          "position_px": [
+            1195,
+            1721
+          ],
+          "scale": 0.4323,
+          "rotation_degrees": 12.606
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            937,
+            1637
+          ],
+          "scale": 0.5676,
+          "rotation_degrees": -33.356
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            1038,
+            1867
+          ],
+          "scale": 0.3969,
+          "rotation_degrees": -12.095
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            766,
+            1893
+          ],
+          "scale": 0.6193,
+          "rotation_degrees": -8.323
+        },
+        {
+          "asset": "Small Rock",
+          "position_px": [
+            1072,
+            1737
+          ],
+          "scale": 0.3871,
+          "rotation_degrees": -7.531
+        }
+      ]
+    },
+    {
+      "island": "Island_03",
+      "placements": [
+        {
+          "asset": "Palm",
+          "position_px": [
+            2086,
+            708
+          ],
+          "scale": 0.8716,
+          "rotation_degrees": 14.383
+        },
+        {
+          "asset": "Small Shrub Group",
+          "position_px": [
+            1659,
+            402
+          ],
+          "scale": 0.7009,
+          "rotation_degrees": -9.385
+        },
+        {
+          "asset": "Medium Rock Group",
+          "position_px": [
+            1854,
+            481
+          ],
+          "scale": 0.9399,
+          "rotation_degrees": 4.57
+        },
+        {
+          "asset": "Palm",
+          "position_px": [
+            2032,
+            546
+          ],
+          "scale": 1.0043,
+          "rotation_degrees": 2.896
+        },
+        {
+          "asset": "Small Shrub Group",
+          "position_px": [
+            1935,
+            409
+          ],
+          "scale": 0.9269,
+          "rotation_degrees": -12.45
+        },
+        {
+          "asset": "Small Rock",
+          "position_px": [
+            1881,
+            355
+          ],
+          "scale": 0.5814,
+          "rotation_degrees": 11.414
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            2134,
+            549
+          ],
+          "scale": 0.5107,
+          "rotation_degrees": -7.788
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            2141,
+            645
+          ],
+          "scale": 0.3888,
+          "rotation_degrees": 13.318
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            2256,
+            550
+          ],
+          "scale": 0.6997,
+          "rotation_degrees": 11.491
+        },
+        {
+          "asset": "Small Rock",
+          "position_px": [
+            2097,
+            406
+          ],
+          "scale": 0.4452,
+          "rotation_degrees": 14.126
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            1658,
+            681
+          ],
+          "scale": 0.6813,
+          "rotation_degrees": -10.915
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            2015,
+            421
+          ],
+          "scale": 0.4997,
+          "rotation_degrees": -22.533
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            2123,
+            329
+          ],
+          "scale": 0.4073,
+          "rotation_degrees": 10.848
+        },
+        {
+          "asset": "Small Rock",
+          "position_px": [
+            1719,
+            741
+          ],
+          "scale": 0.5933,
+          "rotation_degrees": -14.925
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            1848,
+            688
+          ],
+          "scale": 0.5621,
+          "rotation_degrees": 0.158
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            1606,
+            480
+          ],
+          "scale": 0.6822,
+          "rotation_degrees": -0.17
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            1828,
+            430
+          ],
+          "scale": 0.4946,
+          "rotation_degrees": -26.11
+        },
+        {
+          "asset": "Small Rock",
+          "position_px": [
+            1700,
+            624
+          ],
+          "scale": 0.4541,
+          "rotation_degrees": 7.605
+        }
+      ]
+    },
+    {
+      "island": "Island_04",
+      "placements": [
+        {
+          "asset": "Palm",
+          "position_px": [
+            2297,
+            1964
+          ],
+          "scale": 0.7323,
+          "rotation_degrees": -9.158
+        },
+        {
+          "asset": "Medium Rock Group",
+          "position_px": [
+            2210,
+            1930
+          ],
+          "scale": 0.9642,
+          "rotation_degrees": 2.221
+        },
+        {
+          "asset": "Small Rock",
+          "position_px": [
+            2140,
+            1914
+          ],
+          "scale": 0.4949,
+          "rotation_degrees": -13.733
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            2131,
+            1948
+          ],
+          "scale": 0.4652,
+          "rotation_degrees": -19.253
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            1863,
+            1979
+          ],
+          "scale": 0.5171,
+          "rotation_degrees": 18.236
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            1889,
+            1947
+          ],
+          "scale": 0.5546,
+          "rotation_degrees": 28.32
+        },
+        {
+          "asset": "Small Rock",
+          "position_px": [
+            2006,
+            1905
+          ],
+          "scale": 0.4903,
+          "rotation_degrees": -15.532
+        }
+      ]
+    },
+    {
+      "island": "Island_05",
+      "placements": [
+        {
+          "asset": "Palm",
+          "position_px": [
+            3390,
+            1565
+          ],
+          "scale": 0.8474,
+          "rotation_degrees": 11.064
+        },
+        {
+          "asset": "Small Shrub Group",
+          "position_px": [
+            3211,
+            1724
+          ],
+          "scale": 0.948,
+          "rotation_degrees": -2.148
+        },
+        {
+          "asset": "Medium Rock Group",
+          "position_px": [
+            3266,
+            1640
+          ],
+          "scale": 0.6759,
+          "rotation_degrees": -15.187
+        },
+        {
+          "asset": "Palm",
+          "position_px": [
+            3154,
+            1535
+          ],
+          "scale": 0.9381,
+          "rotation_degrees": -11.339
+        },
+        {
+          "asset": "Small Shrub Group",
+          "position_px": [
+            3426,
+            1850
+          ],
+          "scale": 0.9817,
+          "rotation_degrees": 10.955
+        },
+        {
+          "asset": "Small Rock",
+          "position_px": [
+            2953,
+            1407
+          ],
+          "scale": 0.3955,
+          "rotation_degrees": -11.785
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            3419,
+            1641
+          ],
+          "scale": 0.3752,
+          "rotation_degrees": -21.692
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            3079,
+            1547
+          ],
+          "scale": 0.376,
+          "rotation_degrees": 4.413
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            3241,
+            1580
+          ],
+          "scale": 0.5491,
+          "rotation_degrees": -6.819
+        },
+        {
+          "asset": "Small Rock",
+          "position_px": [
+            3130,
+            1358
+          ],
+          "scale": 0.6649,
+          "rotation_degrees": 4.112
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            3325,
+            1712
+          ],
+          "scale": 0.6634,
+          "rotation_degrees": -7.403
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            3043,
+            1365
+          ],
+          "scale": 0.6284,
+          "rotation_degrees": -33.103
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            3251,
+            1466
+          ],
+          "scale": 0.4106,
+          "rotation_degrees": -17.01
+        },
+        {
+          "asset": "Small Rock",
+          "position_px": [
+            2961,
+            1318
+          ],
+          "scale": 0.62,
+          "rotation_degrees": -7.766
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            2985,
+            1570
+          ],
+          "scale": 0.6603,
+          "rotation_degrees": -16.594
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            2769,
+            1712
+          ],
+          "scale": 0.6723,
+          "rotation_degrees": 23.473
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            2985,
+            1421
+          ],
+          "scale": 0.5205,
+          "rotation_degrees": 43.086
+        },
+        {
+          "asset": "Small Rock",
+          "position_px": [
+            3287,
+            1504
+          ],
+          "scale": 0.492,
+          "rotation_degrees": 10.418
+        }
+      ]
+    },
+    {
+      "island": "Island_06",
+      "placements": [
+        {
+          "asset": "Palm",
+          "position_px": [
+            2795,
+            250
+          ],
+          "scale": 0.6153,
+          "rotation_degrees": -3.491
+        },
+        {
+          "asset": "Medium Rock Group",
+          "position_px": [
+            2973,
+            259
+          ],
+          "scale": 0.6831,
+          "rotation_degrees": -1.025
+        },
+        {
+          "asset": "Small Rock",
+          "position_px": [
+            2863,
+            302
+          ],
+          "scale": 0.4538,
+          "rotation_degrees": -6.615
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            3042,
+            210
+          ],
+          "scale": 0.3751,
+          "rotation_degrees": -12.416
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            3092,
+            275
+          ],
+          "scale": 0.6074,
+          "rotation_degrees": 9.631
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            3310,
+            223
+          ],
+          "scale": 0.6736,
+          "rotation_degrees": 10.811
+        },
+        {
+          "asset": "Small Rock",
+          "position_px": [
+            3157,
+            282
+          ],
+          "scale": 0.4142,
+          "rotation_degrees": 5.314
+        }
+      ]
+    },
+    {
+      "island": "Island_07",
+      "placements": [
+        {
+          "asset": "Palm",
+          "position_px": [
+            4402,
+            1865
+          ],
+          "scale": 0.9772,
+          "rotation_degrees": 3.314
+        },
+        {
+          "asset": "Small Shrub Group",
+          "position_px": [
+            4493,
+            1513
+          ],
+          "scale": 0.8184,
+          "rotation_degrees": 15.296
+        },
+        {
+          "asset": "Medium Rock Group",
+          "position_px": [
+            3948,
+            1723
+          ],
+          "scale": 0.8644,
+          "rotation_degrees": -12.8
+        },
+        {
+          "asset": "Palm",
+          "position_px": [
+            4573,
+            1742
+          ],
+          "scale": 0.791,
+          "rotation_degrees": 15.618
+        },
+        {
+          "asset": "Small Shrub Group",
+          "position_px": [
+            4324,
+            1588
+          ],
+          "scale": 0.7111,
+          "rotation_degrees": 3.92
+        },
+        {
+          "asset": "Small Rock",
+          "position_px": [
+            4329,
+            1828
+          ],
+          "scale": 0.6617,
+          "rotation_degrees": 12.875
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            4133,
+            1639
+          ],
+          "scale": 0.5237,
+          "rotation_degrees": 15.186
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            4366,
+            1963
+          ],
+          "scale": 0.6104,
+          "rotation_degrees": -32.797
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            4001,
+            1752
+          ],
+          "scale": 0.5931,
+          "rotation_degrees": -10.892
+        },
+        {
+          "asset": "Small Rock",
+          "position_px": [
+            4380,
+            1519
+          ],
+          "scale": 0.6295,
+          "rotation_degrees": -6.034
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            4671,
+            1842
+          ],
+          "scale": 0.4413,
+          "rotation_degrees": -17.075
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            4470,
+            1635
+          ],
+          "scale": 0.6322,
+          "rotation_degrees": 20.219
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            4543,
+            1588
+          ],
+          "scale": 0.6095,
+          "rotation_degrees": 9.584
+        },
+        {
+          "asset": "Small Rock",
+          "position_px": [
+            4166,
+            1739
+          ],
+          "scale": 0.4433,
+          "rotation_degrees": -14.885
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            4153,
+            1680
+          ],
+          "scale": 0.5584,
+          "rotation_degrees": -12.826
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            4073,
+            1710
+          ],
+          "scale": 0.4552,
+          "rotation_degrees": -33.467
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            4150,
+            1910
+          ],
+          "scale": 0.4924,
+          "rotation_degrees": -22.712
+        },
+        {
+          "asset": "Small Rock",
+          "position_px": [
+            4670,
+            1643
+          ],
+          "scale": 0.6026,
+          "rotation_degrees": -14.575
+        }
+      ]
+    },
+    {
+      "island": "Island_08",
+      "placements": [
+        {
+          "asset": "Palm",
+          "position_px": [
+            4167,
+            398
+          ],
+          "scale": 0.9787,
+          "rotation_degrees": 0.708
+        },
+        {
+          "asset": "Medium Rock Group",
+          "position_px": [
+            4047,
+            409
+          ],
+          "scale": 0.6939,
+          "rotation_degrees": -12.775
+        },
+        {
+          "asset": "Small Rock",
+          "position_px": [
+            4103,
+            274
+          ],
+          "scale": 0.5239,
+          "rotation_degrees": -9.213
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            4339,
+            267
+          ],
+          "scale": 0.4076,
+          "rotation_degrees": -5.186
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            4488,
+            299
+          ],
+          "scale": 0.5635,
+          "rotation_degrees": -13.931
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            4324,
+            379
+          ],
+          "scale": 0.5284,
+          "rotation_degrees": 34.741
+        },
+        {
+          "asset": "Small Rock",
+          "position_px": [
+            4420,
+            257
+          ],
+          "scale": 0.6117,
+          "rotation_degrees": 12.415
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            4253,
+            283
+          ],
+          "scale": 0.6745,
+          "rotation_degrees": -32.519
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            4372,
+            241
+          ],
+          "scale": 0.6801,
+          "rotation_degrees": 37.02
+        }
+      ]
+    },
+    {
+      "island": "Island_09",
+      "placements": [
+        {
+          "asset": "Palm",
+          "position_px": [
+            5213,
+            459
+          ],
+          "scale": 0.5776,
+          "rotation_degrees": -2.464
+        },
+        {
+          "asset": "Medium Rock Group",
+          "position_px": [
+            5231,
+            389
+          ],
+          "scale": 0.9979,
+          "rotation_degrees": -5.578
+        },
+        {
+          "asset": "Small Rock",
+          "position_px": [
+            5043,
+            394
+          ],
+          "scale": 0.5859,
+          "rotation_degrees": 7.517
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            5394,
+            413
+          ],
+          "scale": 0.5464,
+          "rotation_degrees": -37.382
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            5324,
+            279
+          ],
+          "scale": 0.6673,
+          "rotation_degrees": -26.974
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            5301,
+            482
+          ],
+          "scale": 0.4626,
+          "rotation_degrees": -4.129
+        },
+        {
+          "asset": "Small Rock",
+          "position_px": [
+            5358,
+            576
+          ],
+          "scale": 0.5958,
+          "rotation_degrees": 2.953
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            5120,
+            388
+          ],
+          "scale": 0.4448,
+          "rotation_degrees": 39.966
+        }
+      ]
+    },
+    {
+      "island": "Island_10",
+      "placements": [
+        {
+          "asset": "Palm",
+          "position_px": [
+            5302,
+            1631
+          ],
+          "scale": 0.8589,
+          "rotation_degrees": 9.489
+        },
+        {
+          "asset": "Small Shrub Group",
+          "position_px": [
+            5365,
+            1739
+          ],
+          "scale": 0.7192,
+          "rotation_degrees": -16.129
+        },
+        {
+          "asset": "Medium Rock Group",
+          "position_px": [
+            5229,
+            1782
+          ],
+          "scale": 0.6817,
+          "rotation_degrees": 12.931
+        },
+        {
+          "asset": "Small Rock",
+          "position_px": [
+            5162,
+            1690
+          ],
+          "scale": 0.5587,
+          "rotation_degrees": 12.198
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            5233,
+            1572
+          ],
+          "scale": 0.6496,
+          "rotation_degrees": -2.25
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            5136,
+            1605
+          ],
+          "scale": 0.533,
+          "rotation_degrees": -33.662
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            5476,
+            1816
+          ],
+          "scale": 0.4262,
+          "rotation_degrees": 26.949
+        },
+        {
+          "asset": "Small Rock",
+          "position_px": [
+            5400,
+            1558
+          ],
+          "scale": 0.6184,
+          "rotation_degrees": 11.222
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            5426,
+            1657
+          ],
+          "scale": 0.4841,
+          "rotation_degrees": 24.275
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            5180,
+            1609
+          ],
+          "scale": 0.3812,
+          "rotation_degrees": 25.304
+        },
+        {
+          "asset": "Grass Tuft",
+          "position_px": [
+            5145,
+            1800
+          ],
+          "scale": 0.4737,
+          "rotation_degrees": -37.231
+        }
+      ]
+    }
+  ]
+}

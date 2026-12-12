@@ -22,8 +22,12 @@ namespace PirateGame.UI.Tests
             Assert.IsFalse(progress.RecordResult(Result(MatchWinner.Draw,1)));
             Assert.IsFalse(progress.RecordResult(Result(MatchWinner.Red,1)));
             Assert.AreEqual(0,progress.LastVictory);
+            Assert.IsFalse(progress.IsCompleted(1));
             Assert.IsTrue(progress.RecordResult(Result(MatchWinner.Blue,1)));
             Assert.IsFalse(progress.RecordResult(Result(MatchWinner.Blue,1)));
+            Assert.IsTrue(progress.IsCompleted(1));
+            Assert.IsFalse(progress.IsCompleted(2), "Access to level 2 does not complete it.");
+            Assert.AreEqual(2,progress.StarsFor(1), "The existing earned badges remain available.");
             Assert.AreEqual(1,progress.LastVictory);
             var catalog=AssetDatabase.LoadAssetAtPath<PreviewCatalog>("Assets/UI/PreviewCatalog.asset");
             var loadout=new PreviewLoadout();
@@ -37,6 +41,8 @@ namespace PirateGame.UI.Tests
             Assert.AreEqual(2,progress.LastVictory);
             Assert.IsTrue(loadout.Add(3,catalog,progress.LastVictory));
             Assert.IsFalse(progress.RecordResult(Result(MatchWinner.Red,2,team:TerritoryOwner.Red)));
+            Assert.IsTrue(progress.IsCompleted(2));
+            Assert.IsFalse(progress.RecordPreviewWin(3));
         }
     }
 }

@@ -1,0 +1,579 @@
+{
+  "schema_version": 1,
+  "status": "Pending Visual Acceptance",
+  "reference_resolution_px": [
+    1920,
+    1080
+  ],
+  "coordinates": "screen fixed, top-left origin, rects are [x,y,w,h], pivots are bottom-left normalized",
+  "safe_area_px": {
+    "header_max_y": 162,
+    "panel_min_y": 756
+  },
+  "palette_srgb": {
+    "normal": "#1E4056",
+    "selected": "#F4CA70",
+    "pressed": "#C99B42",
+    "light_text": "#FFF4DE",
+    "dark_text": "#19384C",
+    "disabled": "#70838D",
+    "title": "#17384F"
+  },
+  "fonts": {
+    "title": {
+      "postscript": "PirataOne-Regular",
+      "unity_ttf": "Pirata_One/PirataOne-Regular.ttf",
+      "photoshop_postscript": "PirataOne-Regular"
+    },
+    "regular": {
+      "postscript": "Nunito-Regular",
+      "unity_ttf": "Nunito/Nunito-Regular.ttf",
+      "photoshop_postscript": null
+    },
+    "small": {
+      "postscript": "Nunito-SemiBold",
+      "unity_ttf": "Nunito/Nunito-SemiBold.ttf",
+      "photoshop_postscript": null
+    },
+    "bold": {
+      "postscript": "Nunito-Bold",
+      "unity_ttf": "Nunito/Nunito-Bold.ttf",
+      "photoshop_postscript": "Nunito-Bold"
+    },
+    "action": {
+      "postscript": "Nunito-ExtraBold",
+      "unity_ttf": "Nunito/Nunito-ExtraBold.ttf",
+      "photoshop_postscript": "Nunito-ExtraBold"
+    }
+  },
+  "components": {
+    "track": {
+      "file": "../Exports/Campaign_Progress_Track.png",
+      "source_psd": "Campaign_UI_Master.psd",
+      "source_px": [
+        144,
+        20
+      ],
+      "pivot_normalized": [
+        0.5,
+        0.5
+      ],
+      "alpha_bbox_top_left_exclusive": [
+        0,
+        0,
+        144,
+        20
+      ],
+      "border_px_lbrt": [
+        12,
+        9,
+        12,
+        9
+      ],
+      "target_xywh_px": [
+        799,
+        112,
+        246,
+        20
+      ]
+    },
+    "fill": {
+      "file": "../Exports/Campaign_Progress_Fill.png",
+      "source_psd": "Campaign_UI_Master.psd",
+      "source_px": [
+        120,
+        14
+      ],
+      "pivot_normalized": [
+        0.5,
+        0.5
+      ],
+      "alpha_bbox_top_left_exclusive": [
+        0,
+        0,
+        120,
+        14
+      ],
+      "border_px_lbrt": [
+        8,
+        6,
+        8,
+        6
+      ],
+      "target_xywh_px": [
+        802,
+        115,
+        240,
+        14
+      ]
+    },
+    "back": {
+      "file": "../Exports/Campaign_Icon_Back.png",
+      "source_psd": "Campaign_UI_Master.psd",
+      "source_px": [
+        48,
+        48
+      ],
+      "pivot_normalized": [
+        0.5,
+        0.5
+      ],
+      "alpha_bbox_top_left_exclusive": [
+        7,
+        8,
+        39,
+        40
+      ]
+    },
+    "panel": {
+      "file": "../Exports/Campaign_LevelPanel.png",
+      "source_psd": "Campaign_UI_Master.psd",
+      "source_px": [
+        160,
+        104
+      ],
+      "pivot_normalized": [
+        0.5,
+        0.5
+      ],
+      "alpha_bbox_top_left_exclusive": [
+        0,
+        0,
+        160,
+        104
+      ],
+      "border_px_lbrt": [
+        24,
+        24,
+        24,
+        24
+      ],
+      "target_xywh_px": [
+        580,
+        794,
+        760,
+        250
+      ]
+    },
+    "available": {
+      "file": "../Exports/Campaign_Node_Available.png",
+      "source_psd": "Campaign_Node_Master.psd",
+      "source_px": [
+        80,
+        80
+      ],
+      "pivot_normalized": [
+        0.5,
+        0.5
+      ],
+      "alpha_bbox_top_left_exclusive": [
+        0,
+        0,
+        80,
+        80
+      ]
+    },
+    "selected": {
+      "file": "../Exports/Campaign_Node_Selected.png",
+      "source_psd": "Campaign_Node_Master.psd",
+      "source_px": [
+        80,
+        80
+      ],
+      "pivot_normalized": [
+        0.5,
+        0.5
+      ],
+      "alpha_bbox_top_left_exclusive": [
+        0,
+        0,
+        80,
+        80
+      ]
+    },
+    "locked": {
+      "file": "../Exports/Campaign_Node_Locked.png",
+      "source_psd": "Campaign_Node_Master.psd",
+      "source_px": [
+        80,
+        80
+      ],
+      "pivot_normalized": [
+        0.5,
+        0.5
+      ],
+      "alpha_bbox_top_left_exclusive": [
+        0,
+        0,
+        80,
+        80
+      ]
+    },
+    "completed": {
+      "file": "../Exports/Campaign_Node_Completed.png",
+      "source_psd": "Campaign_Node_Master.psd",
+      "source_px": [
+        80,
+        80
+      ],
+      "pivot_normalized": [
+        0.5,
+        0.5
+      ],
+      "alpha_bbox_top_left_exclusive": [
+        0,
+        0,
+        80,
+        80
+      ]
+    },
+    "glow": {
+      "file": "../Exports/Campaign_Node_Glow.png",
+      "source_psd": "Campaign_Node_Master.psd",
+      "source_px": [
+        160,
+        160
+      ],
+      "pivot_normalized": [
+        0.5,
+        0.5
+      ],
+      "alpha_bbox_top_left_exclusive": [
+        5,
+        5,
+        155,
+        155
+      ]
+    },
+    "unearned": {
+      "file": "../Exports/Campaign_Badge_Unearned.png",
+      "source_psd": "Campaign_Badge_Master.psd",
+      "source_px": [
+        48,
+        48
+      ],
+      "pivot_normalized": [
+        0.5,
+        0.5
+      ],
+      "alpha_bbox_top_left_exclusive": [
+        2,
+        1,
+        46,
+        43
+      ]
+    },
+    "earned": {
+      "file": "../Exports/Campaign_Badge_Earned.png",
+      "source_psd": "Campaign_Badge_Master.psd",
+      "source_px": [
+        48,
+        48
+      ],
+      "pivot_normalized": [
+        0.5,
+        0.5
+      ],
+      "alpha_bbox_top_left_exclusive": [
+        2,
+        1,
+        46,
+        43
+      ]
+    }
+  },
+  "title": {
+    "value": "CAMPAIGN",
+    "center_px": [
+      960,
+      64
+    ],
+    "font": "title",
+    "size_px": 83
+  },
+  "progress": {
+    "display_initial": "0 / 30",
+    "planned_chapter_count": 10,
+    "badges_per_level": 3,
+    "counter_center_px": [
+      1085,
+      122
+    ],
+    "font": "bold",
+    "size_px": 22,
+    "fill_behavior": "zero hides fill; for very short fill keep a 21 px sliced minimum then reveal exact width with a left-anchored mask"
+  },
+  "nodes": {
+    "source_px": [
+      80,
+      80
+    ],
+    "display_px": [
+      80,
+      80
+    ],
+    "disk_diameter_px": 74,
+    "text_font": "bold",
+    "text_size_px": 32,
+    "anchors": "../../World_Map/Blockout/Geometry/Campaign_Level_Nodes.json",
+    "badge_size_px": 24,
+    "completed_visual": "available disk with a separate 3-badge row",
+    "halo_order": "above route, below node and ship",
+    "normal_sort": "sea route, halo, node, ship, node text, screen-fixed UI",
+    "entry_preview": "ship on node center, disk rendered at 56% alpha, no number over ship"
+  },
+  "badges": {
+    "source_px": [
+      48,
+      48
+    ],
+    "panel_px": 32,
+    "node_px": 24,
+    "criterion_status": "unassigned"
+  },
+  "panel": {
+    "rect_px": [
+      580,
+      794,
+      760,
+      250
+    ],
+    "thumbnail_rect_px": [
+      605,
+      820,
+      352,
+      198
+    ],
+    "thumbnail_mat_px": 2,
+    "level_index": {
+      "center_px": [
+        1026,
+        834
+      ],
+      "font": "bold",
+      "size_px": 20
+    },
+    "level_title": {
+      "center_px": [
+        1107,
+        882
+      ],
+      "font": "title",
+      "size_px": 53
+    },
+    "badge_origins_px": [
+      [
+        983,
+        921
+      ],
+      [
+        1022,
+        921
+      ],
+      [
+        1061,
+        921
+      ]
+    ]
+  },
+  "reused": {
+    "fight": {
+      "source": "../../../Design_System/Exports/UI_Button_Selected.png",
+      "authoring_source": "../../../Design_System/Source/UI_Buttons_Master.psd",
+      "target_xywh_px": [
+        988,
+        969,
+        302,
+        52
+      ],
+      "border_px_lbrt": [
+        24,
+        24,
+        24,
+        24
+      ],
+      "label_center_px": [
+        1139,
+        995
+      ],
+      "font": "action",
+      "size_px": 30,
+      "separate_navigation_focus": false
+    }
+  },
+  "back": {
+    "icon_xywh_px": [
+      62,
+      993,
+      32,
+      32
+    ],
+    "label_center_px": [
+      130,
+      1009
+    ],
+    "font": "bold",
+    "size_px": 28,
+    "tint_srgb": "#FFF4DE",
+    "text_and_icon_contrast_edge": {
+      "source": "composition only",
+      "width_px": 2,
+      "color_srgb": "#19384C"
+    }
+  },
+  "thumbnail": {
+    "source_root": "Unity repository",
+    "source": "Documentation/Art/M3_5_C_R2_Gameplay/01_Campaign_Start.png",
+    "crop_ltrb_px": [
+      320,
+      224,
+      1600,
+      944
+    ],
+    "source_px": [
+      1920,
+      1080
+    ],
+    "export_px": [
+      1280,
+      720
+    ],
+    "export": "../Thumbnails/Campaign_01_Thumbnail.png",
+    "sha256": "a999f1c2c4f6ef53d00e9d442c1cad7dac5679cd065a48c01b5311556b5cf897"
+  },
+  "states": [
+    {
+      "state": "Travelling",
+      "file": "01_Campaign_Travelling.png",
+      "camera_id": "Campaign_04",
+      "camera_rect_px": [
+        1106,
+        1047,
+        3026,
+        2127
+      ],
+      "ship_s_px": 1650.262,
+      "ship_screen_center_px": [
+        771,
+        476
+      ],
+      "ship_z_degrees": -7.674,
+      "panel_visible": false,
+      "halo_visible": false
+    },
+    {
+      "state": "Available Level Nearby",
+      "file": "02_Campaign_Available_Level_Nearby.png",
+      "camera_id": "Campaign_01",
+      "camera_rect_px": [
+        0,
+        907,
+        1920,
+        1987
+      ],
+      "ship_s_px": 105.0,
+      "ship_screen_center_px": [
+        544,
+        440
+      ],
+      "ship_z_degrees": -141.193,
+      "panel_visible": true,
+      "halo_visible": true
+    },
+    {
+      "state": "Locked Level Nearby",
+      "file": "03_Campaign_Locked_Level_Nearby.png",
+      "camera_id": "Campaign_02",
+      "camera_rect_px": [
+        0,
+        654,
+        1920,
+        1734
+      ],
+      "ship_s_px": 517.0311,
+      "ship_screen_center_px": [
+        878,
+        454
+      ],
+      "ship_z_degrees": 21.22,
+      "panel_visible": false,
+      "halo_visible": false
+    },
+    {
+      "state": "Completed Level Example",
+      "file": "04_Campaign_Completed_Level_Example.png",
+      "camera_id": "Campaign_01",
+      "camera_rect_px": [
+        0,
+        907,
+        1920,
+        1987
+      ],
+      "ship_s_px": 228.0,
+      "ship_screen_center_px": [
+        639,
+        362
+      ],
+      "ship_z_degrees": 39.724,
+      "panel_visible": false,
+      "halo_visible": false
+    },
+    {
+      "state": "Level Entry Preparation",
+      "file": "05_Campaign_Level_Entry_Preparation.png",
+      "camera_id": "Campaign_01",
+      "camera_rect_px": [
+        0,
+        907,
+        1920,
+        1987
+      ],
+      "ship_s_px": 0.0,
+      "ship_screen_center_px": [
+        460,
+        503
+      ],
+      "ship_z_degrees": -145.578,
+      "panel_visible": false,
+      "halo_visible": false
+    }
+  ],
+  "completed_example": {
+    "synthetic": true,
+    "badge_states": [
+      "earned",
+      "earned",
+      "unearned"
+    ],
+    "displayed_progress": "2 / 30"
+  },
+  "unity_import": {
+    "sprite_mode": "Single",
+    "mesh": "Full Rect",
+    "sprite_and_canvas_reference_ppu": 100,
+    "srgb": true,
+    "compression": "None",
+    "mipmap": false,
+    "wrap": "Clamp",
+    "filter": "Bilinear",
+    "alpha_is_transparency_for_ui": true,
+    "npot": "None",
+    "text": "Separate TextMeshPro",
+    "canvas_scaler_reference_px": [
+      1920,
+      1080
+    ]
+  },
+  "immutable_input_sha256": {
+    "07_UI_Art/Campaign/World_Map/Blockout/Geometry/Camera_Bounds.json": "9ec93a1384106a320de7a71aec98f7dc3bc3d125ed9c5b2fa3b77fd4c8bfb4ca",
+    "07_UI_Art/Campaign/World_Map/Blockout/Geometry/Campaign_Level_Nodes.json": "80c94eaff24a15d3ff625852314d6a1dd3ab2c1c3717ba245fa0a69f1494000f",
+    "07_UI_Art/Campaign/World_Map/Blockout/Geometry/Island_Geometry.json": "1d4e5d4a16d8583ef6c0d4c0293caead0e7427fe9c1c90be1545b67dd663f471",
+    "07_UI_Art/Campaign/World_Map/Blockout/Geometry/Sea_Route_Spline.json": "aa79d2d601192dfe124084c2ca1f794e22861ebb51f09efce358b3de279bae6a",
+    "07_UI_Art/Campaign/World_Map/Blockout/Geometry/World_Map_Metadata.json": "1bae8d0e9e90906b1d131f5febb658b1cc1a22f8a311645e0cea2ca44262a0cb",
+    "07_UI_Art/Campaign/Ship/Exports/Campaign_Ship.png": "c8e0ba62fcff9fb69e38c9f3a6658c8db1c8aa98674e863503cb63053521adc2",
+    "07_UI_Art/Campaign/World_Map/Artwork/Exports/Campaign_WorldMap_Background.png": "ea4667b3bdc9f7ff5172f26211a8795cd9c6a8e8983778ec175bf898687cc3e3",
+    "07_UI_Art/Campaign/World_Map/Artwork/Exports/Campaign_WorldMap_Route.png": "e3d516cf30a20ed4690897c3b754cc43686516895eaa54f77353109f4baff88b",
+    "07_UI_Art/Design_System/Exports/UI_Button_Selected.png": "dee794083748d27a27f7748aa38612bafea7e9206b4a50773c2cfb20448248e3",
+    "07_UI_Art/Design_System/Exports/UI_Kit_Metadata.json": "4e8a390de083619fd8e2f915bbe02150489a1a5f821a4c36c1fdd7b4603be696"
+  }
+}

@@ -1,0 +1,432 @@
+{
+  "activation": {
+    "axis": "arc length only",
+    "enter_px": 108,
+    "exit_px": 148,
+    "endpoint_intervals_clamped": true,
+    "locked_stations_traversable_in_geometry": true
+  },
+  "levels": [
+    {
+      "id": "Campaign_01",
+      "sequence": 1,
+      "name": "First Voyage",
+      "initial_state": "open",
+      "gameplay_scene": "Assets/Gameplay/Scenes/Campaign_01.unity",
+      "position_px": [
+        460.0,
+        1410.0
+      ],
+      "arc_distance_px": 0.0,
+      "arc_fraction": 0,
+      "spline_t": 0.0,
+      "distance_from_previous_px": null,
+      "approach_interval_px": [
+        0,
+        108.0
+      ],
+      "retention_interval_px": [
+        0,
+        148.0
+      ],
+      "camera_center_at_node_px": [
+        960.0,
+        1500.0
+      ],
+      "example_camera_center_px": [
+        960.0,
+        1447.164
+      ],
+      "example_camera_rect_px": [
+        0,
+        907,
+        1920,
+        1987
+      ],
+      "example_ship_position_px": [
+        531.05,
+        1357.164
+      ],
+      "example_ship_arc_px": 88.56
+    },
+    {
+      "id": "Campaign_02",
+      "sequence": 2,
+      "name": null,
+      "initial_state": "locked",
+      "gameplay_scene": null,
+      "unassigned_project_scene": "Assets/Gameplay/Scenes/Campaign_02.unity",
+      "position_px": [
+        975.873,
+        1085.715
+      ],
+      "arc_distance_px": 618.0311,
+      "arc_fraction": 0.104,
+      "spline_t": 0.10149104,
+      "distance_from_previous_px": 618.0311,
+      "approach_interval_px": [
+        510.0311,
+        726.0311
+      ],
+      "retention_interval_px": [
+        470.0311,
+        766.0311
+      ],
+      "camera_center_at_node_px": [
+        975.873,
+        1175.715
+      ],
+      "example_camera_center_px": [
+        960.0,
+        1193.932
+      ],
+      "example_camera_rect_px": [
+        0,
+        654,
+        1920,
+        1734
+      ],
+      "example_ship_position_px": [
+        889.411,
+        1103.932
+      ],
+      "example_ship_arc_px": 529.4711
+    },
+    {
+      "id": "Campaign_03",
+      "sequence": 3,
+      "name": null,
+      "initial_state": "locked",
+      "gameplay_scene": null,
+      "position_px": [
+        1572.539,
+        1321.087
+      ],
+      "arc_distance_px": 1277.6605,
+      "arc_fraction": 0.215,
+      "spline_t": 0.21787639,
+      "distance_from_previous_px": 659.6294,
+      "approach_interval_px": [
+        1169.6605,
+        1385.6605
+      ],
+      "retention_interval_px": [
+        1129.6605,
+        1425.6605
+      ],
+      "camera_center_at_node_px": [
+        1572.539,
+        1411.087
+      ],
+      "example_camera_center_px": [
+        1506.682,
+        1351.892
+      ],
+      "example_camera_rect_px": [
+        547,
+        812,
+        2467,
+        1892
+      ],
+      "example_ship_position_px": [
+        1506.682,
+        1261.892
+      ],
+      "example_ship_arc_px": 1189.1005
+    },
+    {
+      "id": "Campaign_04",
+      "sequence": 4,
+      "name": null,
+      "initial_state": "locked",
+      "gameplay_scene": null,
+      "position_px": [
+        2144.212,
+        1456.542
+      ],
+      "arc_distance_px": 1931.3473,
+      "arc_fraction": 0.325,
+      "spline_t": 0.34574082,
+      "distance_from_previous_px": 653.6868,
+      "approach_interval_px": [
+        1823.3473,
+        2039.3473
+      ],
+      "retention_interval_px": [
+        1783.3473,
+        2079.3473
+      ],
+      "camera_center_at_node_px": [
+        2144.212,
+        1546.542
+      ],
+      "example_camera_center_px": [
+        2065.819,
+        1587.49
+      ],
+      "example_camera_rect_px": [
+        1106,
+        1047,
+        3026,
+        2127
+      ],
+      "example_ship_position_px": [
+        2065.819,
+        1497.49
+      ],
+      "example_ship_arc_px": 1842.7873
+    },
+    {
+      "id": "Campaign_05",
+      "sequence": 5,
+      "name": null,
+      "initial_state": "locked",
+      "gameplay_scene": null,
+      "position_px": [
+        2556.762,
+        918.888
+      ],
+      "arc_distance_px": 2614.7471,
+      "arc_fraction": 0.44,
+      "spline_t": 0.43740686,
+      "distance_from_previous_px": 683.3998,
+      "approach_interval_px": [
+        2506.7471,
+        2722.7471
+      ],
+      "retention_interval_px": [
+        2466.7471,
+        2762.7471
+      ],
+      "camera_center_at_node_px": [
+        2556.762,
+        1008.888
+      ],
+      "example_camera_center_px": [
+        2506.264,
+        1081.625
+      ],
+      "example_camera_rect_px": [
+        1546,
+        542,
+        3466,
+        1622
+      ],
+      "example_ship_position_px": [
+        2506.264,
+        991.625
+      ],
+      "example_ship_arc_px": 2526.1871
+    },
+    {
+      "id": "Campaign_06",
+      "sequence": 6,
+      "name": null,
+      "initial_state": "locked",
+      "gameplay_scene": null,
+      "position_px": [
+        3104.581,
+        662.206
+      ],
+      "arc_distance_px": 3256.5487,
+      "arc_fraction": 0.548,
+      "spline_t": 0.55487966,
+      "distance_from_previous_px": 641.8016,
+      "approach_interval_px": [
+        3148.5487,
+        3364.5487
+      ],
+      "retention_interval_px": [
+        3108.5487,
+        3404.5487
+      ],
+      "camera_center_at_node_px": [
+        3104.581,
+        752.206
+      ],
+      "example_camera_center_px": [
+        3017.939,
+        736.399
+      ],
+      "example_camera_rect_px": [
+        2058,
+        196,
+        3978,
+        1276
+      ],
+      "example_ship_position_px": [
+        3017.939,
+        646.399
+      ],
+      "example_ship_arc_px": 3167.9887
+    },
+    {
+      "id": "Campaign_07",
+      "sequence": 7,
+      "name": null,
+      "initial_state": "locked",
+      "gameplay_scene": null,
+      "position_px": [
+        3644.17,
+        1068.301
+      ],
+      "arc_distance_px": 3934.0059,
+      "arc_fraction": 0.662,
+      "spline_t": 0.67140225,
+      "distance_from_previous_px": 677.4572,
+      "approach_interval_px": [
+        3826.0059,
+        4042.0059
+      ],
+      "retention_interval_px": [
+        3786.0059,
+        4082.0059
+      ],
+      "camera_center_at_node_px": [
+        3644.17,
+        1158.301
+      ],
+      "example_camera_center_px": [
+        3572.5,
+        1106.28
+      ],
+      "example_camera_rect_px": [
+        2613,
+        566,
+        4533,
+        1646
+      ],
+      "example_ship_position_px": [
+        3572.5,
+        1016.28
+      ],
+      "example_ship_arc_px": 3845.4459
+    },
+    {
+      "id": "Campaign_08",
+      "sequence": 8,
+      "name": null,
+      "initial_state": "locked",
+      "gameplay_scene": null,
+      "position_px": [
+        4200.498,
+        912.784
+      ],
+      "arc_distance_px": 4605.5205,
+      "arc_fraction": 0.775,
+      "spline_t": 0.79291719,
+      "distance_from_previous_px": 671.5146,
+      "approach_interval_px": [
+        4497.5205,
+        4713.5205
+      ],
+      "retention_interval_px": [
+        4457.5205,
+        4753.5205
+      ],
+      "camera_center_at_node_px": [
+        4200.498,
+        1002.784
+      ],
+      "example_camera_center_px": [
+        4138.155,
+        1065.678
+      ],
+      "example_camera_rect_px": [
+        3178,
+        526,
+        5098,
+        1606
+      ],
+      "example_ship_position_px": [
+        4138.155,
+        975.678
+      ],
+      "example_ship_arc_px": 4516.9605
+    },
+    {
+      "id": "Campaign_09",
+      "sequence": 9,
+      "name": null,
+      "initial_state": "locked",
+      "gameplay_scene": null,
+      "position_px": [
+        4786.359,
+        678.325
+      ],
+      "arc_distance_px": 5265.1499,
+      "arc_fraction": 0.886,
+      "spline_t": 0.91352846,
+      "distance_from_previous_px": 659.6294,
+      "approach_interval_px": [
+        5157.1499,
+        5373.1499
+      ],
+      "retention_interval_px": [
+        5117.1499,
+        5413.1499
+      ],
+      "camera_center_at_node_px": [
+        4786.359,
+        768.325
+      ],
+      "example_camera_center_px": [
+        4700.418,
+        748.927
+      ],
+      "example_camera_rect_px": [
+        3740,
+        209,
+        5660,
+        1289
+      ],
+      "example_ship_position_px": [
+        4700.418,
+        658.927
+      ],
+      "example_ship_arc_px": 5176.5899
+    },
+    {
+      "id": "Campaign_10",
+      "sequence": 10,
+      "name": null,
+      "initial_state": "locked",
+      "gameplay_scene": null,
+      "position_px": [
+        5300.0,
+        1115.0
+      ],
+      "arc_distance_px": 5942.6071,
+      "arc_fraction": 1,
+      "spline_t": 1.0,
+      "distance_from_previous_px": 677.4572,
+      "approach_interval_px": [
+        5834.6071,
+        5942.6071
+      ],
+      "retention_interval_px": [
+        5794.6071,
+        5942.6071
+      ],
+      "camera_center_at_node_px": [
+        4800.0,
+        1205.0
+      ],
+      "example_camera_center_px": [
+        4800.0,
+        1146.421
+      ],
+      "example_camera_rect_px": [
+        3840,
+        606,
+        5760,
+        1686
+      ],
+      "example_ship_position_px": [
+        5233.599,
+        1056.421
+      ],
+      "example_ship_arc_px": 5854.0471
+    }
+  ]
+}

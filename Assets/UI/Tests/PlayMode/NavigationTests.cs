@@ -41,7 +41,7 @@ namespace PirateGame.UI.Tests
             ui = Object.FindFirstObjectByType<ScreenRouter>();
             volume = AudioListener.volume;
             keyboard = InputSystem.AddDevice<Keyboard>();
-            Assert.That(ui.Current, Is.EqualTo(Page.Title));
+            Assert.That(ui.Current, Is.EqualTo(Page.MainMenu));
             Assert.That(Object.FindObjectsByType<EventSystem>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
         }
 
@@ -88,9 +88,8 @@ namespace PirateGame.UI.Tests
         }
         void LabelIs(string key,string value) => Assert.That(ui.View.Item(key).GetComponent<TMP_Text>().text,Is.EqualTo(value));
 
-        [UnityTest] public IEnumerator TitleKeyboardQuitModalAndSettingsReturn()
+        [UnityTest] public IEnumerator MainMenuQuitModalAndSettingsReturn()
         {
-            yield return KeyDown(Key.A); PageIs(Page.MainMenu); yield return Release();
             Click("quit"); Assert.IsTrue(ui.QuitOpen);
             Assert.IsFalse(ui.View.Item("campaign").GetComponent<Button>().IsInteractable());
             yield return KeyDown(Key.Escape); Assert.IsFalse(ui.QuitOpen); yield return Release();
@@ -104,9 +103,9 @@ namespace PirateGame.UI.Tests
 
         [UnityTest] public IEnumerator CampaignPreviewUnlockIsFirstWinOnlyAndShopIsContextual()
         {
-            Click("start");Click("campaign");Assert.AreEqual(1,ui.UnlockedLevel);
-            Assert.IsFalse(ui.View.Item("node1").GetComponent<Button>().IsInteractable());
-            Click("fight");PageIs(Page.Mission);Click("fight");PageIs(Page.Dialogue);
+            Click("campaign");Assert.AreEqual(1,ui.UnlockedLevel);
+            Assert.IsTrue(ui.View.GetComponentsInChildren<CampaignLevelNode>().Single(node => node.LevelId == "Campaign_02").Locked);
+            Click("fight"); yield return TravelUntil(() => ui.Current == Page.Mission, 2f); Click("fight");PageIs(Page.Dialogue);
             yield return null;
             var next = ui.View.Item("advance").GetComponent<Button>();
             var background = ui.View.Item("dialogueClick").GetComponent<Button>();
@@ -123,7 +122,7 @@ namespace PirateGame.UI.Tests
 
         [UnityTest] public IEnumerator LocalPlayersHaveIndependentSlotsAndMapHoldRestoresPanels()
         {
-            Click("start");Click("skirmish");Click("local");PageIs(Page.Map);
+            Click("skirmish");Click("local");PageIs(Page.Map);
             Click("continue");PageIs(Page.Local);Assert.IsFalse(ui.SecondJoined);
             Click("joinSecond");Assert.IsTrue(ui.SecondJoined);
             Assert.IsFalse(ui.View.Item("p0slot0").GetComponent<Button>().IsInteractable());LabelIs("p0slot0name","Balloon");
@@ -154,7 +153,7 @@ namespace PirateGame.UI.Tests
             Assert.That(field.BluePosition.x,Is.EqualTo(blue.x).Within(.01f));
             Assert.AreEqual(1,BattleCards.Card(ui.launch.Context.BlueLoadout,1));
             Assert.AreEqual(1,BattleCards.Card(ui.launch.Context.RedLoadout,1));
-            var terrain = Object.FindFirstObjectByType<PirateGame.Gameplay.Terrain.DestructibleTerrain>();
+            var terrain = Array.Find(Object.FindObjectsByType<PirateGame.Gameplay.Terrain.DestructibleTerrain>(FindObjectsSortMode.None), field => field.TerrainId == 21);
             int id = terrain.TerrainId;
             uint original = terrain.Mask.Checksum();
             Assert.Positive(terrain.ApplyDestruction(200,100,20));
@@ -171,7 +170,8 @@ namespace PirateGame.UI.Tests
 
         IEnumerator Field(BattleMode mode, string map = null)
         {
-            map ??= mode == BattleMode.Campaign ? BattleLaunchContext.CampaignMap : BattleLaunchContext.DefaultMap;
+            map ??= mode == BattleMode.Campaign ? BattleLaunchContext.CampaignMap :
+                mode == BattleMode.OnlinePvP ? BattleLaunchContext.DefaultMap : BattleLaunchContext.CompetitiveMap;
             float limit = Time.realtimeSinceStartup + 15;
             while (!SceneManager.GetSceneByName(map).isLoaded && Time.realtimeSinceStartup < limit) yield return null;
             yield return null;
@@ -295,7 +295,7 @@ namespace PirateGame.UI.Tests
 
         [UnityTest] public IEnumerator NormalCampaignLeavesDebugBuildingsAndHotkeysInactive()
         {
-            Click("start"); Click("campaign"); Click("fight"); Click("fight"); Click("advance"); Click("advance");
+            Click("campaign"); Click("fight"); yield return TravelUntil(() => ui.Current == Page.Mission, 2f); Click("fight"); Click("advance"); Click("advance");
             yield return Field(BattleMode.Campaign);
             Assert.IsNull(Object.FindFirstObjectByType<PirateGame.Gameplay.Terrain.BuildingActor>());
             var ground = Object.FindFirstObjectByType<PirateGame.Gameplay.Terrain.DestructibleTerrain>();
@@ -329,7 +329,7 @@ namespace PirateGame.UI.Tests
         {
             GameplayDebugTools.Enabled = true;
             if (!ui.network.Steam.IsReady) Assert.Ignore(ui.network.Steam.LastError);
-            Click("start"); Click("multiplayer"); Click("create");
+            Click("multiplayer"); Click("create");
             var manager = ui.network.Session.Manager;
             float until = Time.realtimeSinceStartup + 35;
             while (ui.room.View.Lobby == 0 && Time.realtimeSinceStartup < until) yield return null;
@@ -424,24 +424,427 @@ namespace PirateGame.UI.Tests
             Assert.IsFalse(SceneManager.GetSceneByName(BattleLaunchContext.DefaultMap).isLoaded);
         }
 
-        [UnityTest] public IEnumerator GamepadTitleAndSubmitUseTheProjectUiActions()
+        IEnumerator Navigate(Key key, string target)
         {
-            var pad = InputSystem.AddDevice<Gamepad>();
+            yield return KeyDown(key);
+            AssertSelected(target);
+            yield return Release();
+        }
+
+        void AssertSelected(string key)
+        {
+            Assert.AreSame(ui.View.Item(key), EventSystem.current.currentSelectedGameObject, key);
+        }
+
+        [UnityTest] public IEnumerator MainMenuUsesExplicitKeyboardGraphAndIndependentVisualScale()
+        {
+            PageIs(Page.MainMenu);
+            Assert.IsFalse(ui.screens[(int)Page.Title].gameObject.activeSelf);
+            Assert.IsFalse(Cursor.visible);
+            var campaign = ui.View.Item("campaign");
+            var skirmish = ui.View.Item("skirmish");
+            var multiplayer = ui.View.Item("multiplayer");
+            AssertSelected("campaign");
+            Assert.That(campaign.transform.Find("Visual").localScale.x, Is.EqualTo(1.05f));
+            Assert.That(skirmish.transform.Find("Visual").localScale.x, Is.EqualTo(1f));
+            var origins = new[] { campaign, skirmish, multiplayer };
+            var positions = Array.ConvertAll(origins, item => ((RectTransform)item.transform).anchoredPosition);
+
+            yield return Navigate(Key.W, "campaign");
+            yield return Navigate(Key.LeftArrow, "campaign");
+            yield return KeyDown(Key.S);
+            AssertSelected("skirmish");
+            yield return new WaitForSecondsRealtime(.58f);
+            AssertSelected("skirmish");
+            yield return Release();
+            yield return Navigate(Key.DownArrow, "multiplayer");
+            yield return Navigate(Key.RightArrow, "multiplayer");
+            yield return Navigate(Key.S, "credits");
+            yield return Navigate(Key.DownArrow, "credits");
+            yield return Navigate(Key.A, "settings");
+            Assert.IsTrue(ui.View.Item("settings").transform.Find("Visual/Surface").GetComponent<Image>().enabled);
+            yield return Navigate(Key.LeftArrow, "settings");
+            yield return Navigate(Key.UpArrow, "multiplayer");
+            yield return Navigate(Key.DownArrow, "credits");
+            yield return Navigate(Key.D, "quit");
+            yield return Navigate(Key.RightArrow, "quit");
+            yield return Navigate(Key.W, "multiplayer");
+            yield return Navigate(Key.UpArrow, "skirmish");
+            yield return Navigate(Key.W, "campaign");
+            CollectionAssert.AreEqual(positions, Array.ConvertAll(origins, item => ((RectTransform)item.transform).anchoredPosition));
+            Assert.That(Array.FindAll(origins, item => item.transform.Find("Visual").localScale.x > 1f), Has.Length.EqualTo(1));
+
+            skirmish.GetComponent<Button>().interactable = false;
+            yield return Navigate(Key.DownArrow, "multiplayer");
+            skirmish.GetComponent<Button>().interactable = true;
+        }
+
+        [UnityTest] public IEnumerator CampaignMapUsesMetadataAndPresentsProgressWithoutWritingPlayerState()
+        {
+            yield return KeyDown(Key.Enter);
+            yield return new WaitForSecondsRealtime(.18f);
+            yield return Release();
+            PageIs(Page.Campaign);
+            AssertSelected("fight");
+            var map = ui.View.GetComponent<CampaignMapScreen>();
+            var content = ui.View.transform.Find("WorldMapViewport/WorldMapContent");
+            var overlay = ui.View.transform.Find("ScreenOverlay");
+            var nodes = content.GetComponentsInChildren<CampaignLevelNode>();
+            var levels = map.Geometry.Levels;
+            Assert.AreEqual(10, nodes.Length);
+            Assert.AreEqual(9, nodes.Count(n => n.Locked));
+            Assert.IsTrue(nodes.All(n => !n.GetComponent<Selectable>()));
+            Assert.AreEqual(new Vector2(5760,2160), ((RectTransform)content).sizeDelta);
+            Assert.AreEqual(new Vector2(1920,1080), map.Geometry.ViewportSize);
+            Assert.IsFalse(content.parent.GetComponent<Mask>().showMaskGraphic);
+            for (int i = 0; i < levels.Length; i++)
+            {
+                var position = (RectTransform)nodes[i].transform;
+                Assert.AreEqual(levels[i].id, nodes[i].LevelId);
+                Assert.AreEqual(map.Geometry.ToMapLocal(levels[i].Pixels), position.anchoredPosition);
+            }
+
+            var ship = (RectTransform)content.Find("CampaignShip");
+            Assert.AreEqual(new Vector2(100,60), ship.sizeDelta);
+            Assert.AreEqual(new Vector2(.5f,.5f), ship.pivot);
+            Assert.That(Vector2.Distance(map.Geometry.ToMapLocal(map.Geometry.ShipStartPixels), ship.anchoredPosition), Is.LessThan(.01f));
+            Assert.Greater(Vector2.Distance(ship.anchoredPosition,map.Geometry.ToMapLocal(levels[0].Pixels)),100f);
+            Assert.That(Mathf.DeltaAngle(ship.localEulerAngles.z,map.Geometry.ShipStartAngle), Is.EqualTo(0).Within(.01f));
+            var clip = (RectTransform)overlay.Find("CampaignProgress/FillClip");
+            var counter = overlay.Find("CampaignProgress/Counter").GetComponent<TMP_Text>();
+            var panel = overlay.Find("LevelInformationPanel").GetComponent<CampaignLevelPanel>();
+            Assert.AreEqual("Campaign_01",panel.LevelId);
+            Assert.AreEqual("FIRST VOYAGE",panel.transform.Find("Level Title").GetComponent<TMP_Text>().text);
+            Assert.IsTrue(panel.CanFight);
+            var mouse = InputSystem.AddDevice<Mouse>();
             try
             {
-                InputSystem.QueueStateEvent(pad,new GamepadState().WithButton(GamepadButton.North));
-                yield return null; yield return null; PageIs(Page.MainMenu);
-                InputSystem.QueueStateEvent(pad,new GamepadState());
+                float distance = map.RouteDistance;
+                Canvas.ForceUpdateCanvases();
+                Vector2 point = RectTransformUtility.WorldToScreenPoint(null,ui.View.Item("fight").transform.position);
+                InputSystem.QueueStateEvent(mouse,new MouseState { position=point, scroll=new Vector2(0,120) }.WithButton(MouseButton.Left));
                 yield return null;
-                InputSystem.QueueStateEvent(pad,new GamepadState().WithButton(GamepadButton.South));
-                yield return null; yield return null; PageIs(Page.Campaign);
+                InputSystem.QueueStateEvent(mouse,new MouseState { position=point });
+                yield return null;
+                PageIs(Page.Campaign);
+                AssertSelected("fight");
+                Assert.AreEqual(distance, map.RouteDistance);
             }
-            finally { InputSystem.RemoveDevice(pad); }
+            finally { InputSystem.RemoveDevice(mouse); }
+            Assert.AreEqual("0 / 10",counter.text);
+            Assert.IsFalse(clip.gameObject.activeSelf);
+            foreach (int n in new[] { 1, 5, 10 })
+            {
+                map.SetProgress(n);
+                Assert.AreEqual($"{n} / 10", counter.text);
+                Assert.That(clip.rect.width, Is.EqualTo(n * 24f).Within(.01f));
+                Assert.That(((RectTransform)clip.GetChild(0)).rect.width, Is.EqualTo(Mathf.Max(21f,n*24f)).Within(.01f));
+            }
+
+            var node = nodes[0];
+            var disk = node.transform.Find("Disk").GetComponent<Image>();
+            Assert.AreEqual("Campaign_Node_Selected",disk.sprite.name);
+            Assert.IsTrue(node.transform.Find("Halo").GetComponent<Image>().enabled);
+            node.Present(levels[0],true,false,false,3);
+            Assert.IsFalse(node.Completed);
+            Assert.AreEqual("Campaign_Node_Available",disk.sprite.name);
+            node.Present(levels[0],true,false,true,3);
+            Assert.AreEqual("Campaign_Node_Completed",disk.sprite.name);
+            Assert.AreEqual(2,node.transform.Find("Badges").GetComponentsInChildren<Image>().Count(icon => icon.sprite.name == "Campaign_Badge_Earned"));
+            Assert.AreEqual("Campaign_Node_Locked", nodes[1].transform.Find("Disk").GetComponent<Image>().sprite.name);
+
+            var header = overlay.Find("CampaignHeader").position;
+            foreach (int level in new[] { 4, 7, 10 })
+            {
+                map.SetCameraCenter(map.Geometry.CameraCenter(levels[level-1].id));
+                Assert.AreEqual(header,overlay.Find("CampaignHeader").position);
+            }
+            panel.Present(levels[1],null,0);
+            panel.SetPresentation(1f,false);
+            Assert.IsFalse(panel.CanFight);
+            Action(Command.Prepare);
+            PageIs(Page.Campaign);
+            Assert.IsFalse(ui.launch.Busy);
+            yield return Navigate(Key.Escape,"campaign");
+            Click("campaign");
+            Assert.AreEqual("0 / 10",counter.text);
+            Assert.AreEqual("Campaign_Node_Selected",disk.sprite.name);
+            Assert.IsTrue(panel.CanFight);
+        }
+
+        static readonly Key[] campaignConfirmKeys = { Key.Enter, Key.Space };
+
+        [UnityTest] public IEnumerator CampaignApproachAnimatesPanelAndHaloAndKeepsBadgesSeparate()
+        {
+            Click("campaign");
+            var map = ui.View.GetComponent<CampaignMapScreen>();
+            var panel = map.GetComponentInChildren<CampaignLevelPanel>();
+            var panelRect = (RectTransform)panel.transform;
+            var group = panel.GetComponent<CanvasGroup>();
+            var node = map.GetComponentsInChildren<CampaignLevelNode>()[0];
+            var halo = node.transform.Find("Halo").GetComponent<Image>();
+            var counter = map.transform.Find("ScreenOverlay/CampaignProgress/Counter").GetComponent<TMP_Text>();
+            Assert.AreEqual(0f, group.alpha);
+            float below = panelRect.anchoredPosition.y;
+            var nodePosition = ((RectTransform)node.transform).anchoredPosition;
+            yield return TravelUntil(() => group.alpha > .05f && halo.enabled, .5f);
+            Assert.Greater(panelRect.anchoredPosition.y, below);
+            yield return TravelUntil(() => group.alpha == 1f, .5f);
+            float shown = panelRect.anchoredPosition.y;
+            float pulse = halo.color.a;
+            yield return new WaitForSecondsRealtime(.25f);
+            Assert.That(Mathf.Abs(halo.color.a - pulse), Is.GreaterThan(.02f));
+            Assert.AreEqual(nodePosition, ((RectTransform)node.transform).anchoredPosition);
+
+            yield return KeyDown(Key.D);
+            yield return TravelUntil(() => map.RouteDistance > 112f, 1f);
+            Assert.IsFalse(map.CanFight);
+            Assert.AreEqual(shown, panelRect.anchoredPosition.y, "Visual retention keeps a stable panel just outside Fight range.");
+            yield return TravelUntil(() => !panel.gameObject.activeSelf, 1f);
+            Assert.Less(panelRect.anchoredPosition.y, shown);
+            Assert.IsFalse(halo.enabled);
+            yield return KeyDown(Key.A);
+            yield return TravelUntil(() => map.CanFight, 2f);
+            yield return TravelUntil(() => group.alpha == 1f, .5f);
+            Assert.AreEqual(shown, panelRect.anchoredPosition.y);
+
+            var sampleProgress = new CampaignPreviewProgress();
+            Assert.IsTrue(sampleProgress.RecordPreviewWin(1));
+            Assert.IsFalse(sampleProgress.RecordPreviewWin(1));
+            yield return Release();
+            map.Present(sampleProgress, level => level.Playable);
+            Assert.AreEqual("1 / 10", counter.text);
+            Assert.IsTrue(node.Completed);
+            node.Present(map.Geometry.Levels[0], true, false, true, 7);
+            Assert.AreEqual("1 / 10", counter.text);
+            yield return Navigate(Key.Escape, "campaign");
+            Click("campaign");
+            Assert.AreEqual("0 / 10", counter.text);
+        }
+
+        [UnityTest] public IEnumerator CampaignFailedEntryClearsFadeAndCanBeRetried()
+        {
+            Click("campaign");
+            var map = ui.View.GetComponent<CampaignMapScreen>();
+            var level = map.Geometry.Levels[0];
+            string original = level.gameplay_scene;
+            yield return KeyDown(Key.Enter);
+            Assert.IsTrue(map.IsEntering);
+            try
+            {
+                level.gameplay_scene = "MissingCampaignScene";
+                LogAssert.Expect(LogType.Error,
+                    new System.Text.RegularExpressions.Regex("Campaign entry failed for Campaign_01"));
+                yield return TravelUntil(() => !map.IsEntering, 2f);
+                PageIs(Page.Campaign);
+                var fade = map.GetComponentInParent<Canvas>().rootCanvas.transform.Find("Campaign Entry Fade").GetComponent<Image>();
+                Assert.IsFalse(fade.enabled);
+            }
+            finally { level.gameplay_scene = original; }
+            yield return Release();
+            Assert.IsTrue(map.CanFight);
+            yield return KeyDown(Key.Space);
+            yield return TravelUntil(() => ui.Current == Page.Mission, 2f);
+        }
+
+        [UnityTest] public IEnumerator CampaignSceneMetadataInitializesAcrossThreeKeyboardVisits()
+        {
+            for (int visit = 0; visit < 3; visit++)
+            {
+                yield return KeyDown(Key.Enter);
+                yield return new WaitForSecondsRealtime(.22f);
+                yield return Release();
+                PageIs(Page.Campaign);
+                var map = ui.View.GetComponent<CampaignMapScreen>();
+                Assert.AreEqual(new Vector2(5760, 2160), map.Geometry.WorldSize);
+                Assert.AreEqual(10, map.Geometry.Levels.Length);
+                Assert.AreEqual(map.Geometry.ShipStartArcPixels, map.RouteDistance);
+                Assert.IsTrue(map.CanFight);
+                yield return KeyDown(Key.D);
+                yield return TravelUntil(() => map.RouteDistance > 135f);
+                yield return KeyDown(Key.Escape);
+                yield return Release();
+                PageIs(Page.MainMenu);
+                AssertSelected("campaign");
+            }
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [UnityTest] public IEnumerator CampaignKeyboardTravelsAndOnlyOffersFightNearFirstVoyage()
+        {
+            yield return KeyDown(Key.Enter);
+            yield return new WaitForSecondsRealtime(.25f);
+            PageIs(Page.Campaign);
+            yield return Release();
+            var map = ui.View.GetComponent<CampaignMapScreen>();
+            var viewport = map.transform.Find("WorldMapViewport");
+            var ship = (RectTransform)viewport.Find("WorldMapContent/CampaignShip");
+            var overlay = map.transform.Find("ScreenOverlay");
+            var header = overlay.Find("CampaignHeader").position;
+            var startingCamera = map.CameraCenterPixels;
+            var startingDistance = map.RouteDistance;
+            Assert.IsTrue(map.CanFight);
+
+            yield return KeyDown(Key.W);
+            yield return TravelUntil(() => map.RouteDistance > startingDistance + 35f);
+            Assert.IsFalse(map.CanFight);
+            AssertSelected("back");
+            yield return QueueCampaignKeys(Key.D, Key.LeftArrow, Key.W, Key.DownArrow);
+            yield return new WaitForSecondsRealtime(.24f);
+            var coastingDistance = map.RouteDistance;
+            var stoppedAngle = ship.localEulerAngles.z;
+            yield return new WaitForSecondsRealtime(.13f);
+            Assert.AreEqual(coastingDistance, map.RouteDistance);
+            Assert.AreEqual(stoppedAngle, ship.localEulerAngles.z);
+
+            var firstLocked = map.Geometry.Levels[1];
+            yield return KeyDown(Key.RightArrow);
+            yield return TravelUntil(() => map.RouteDistance > firstLocked.arc_distance_px - 20f);
+            Assert.IsTrue(map.Geometry.Levels[1].initial_state == "locked");
+            yield return QueueCampaignKeys(Key.RightArrow, Key.Space);
+            yield return TravelUntil(() => map.RouteDistance > 1600f);
+            PageIs(Page.Campaign);
+            Assert.IsFalse(map.CanFight);
+            Assert.AreEqual(header, overlay.Find("CampaignHeader").position);
+            Assert.Greater(map.CameraCenterPixels.x, startingCamera.x);
+            Assert.That(map.CameraCenterPixels, Is.EqualTo(map.Geometry.ClampCamera(map.CameraCenterPixels)));
+            yield return Release();
+            yield return new WaitForSecondsRealtime(.4f);
+            Assert.That(Mathf.Abs(map.CameraCenterPixels.y - startingCamera.y), Is.GreaterThan(10f));
+
+            yield return KeyDown(Key.LeftArrow);
+            yield return TravelUntil(() => map.RouteDistance < 1200f);
+            map.Geometry.Route.Evaluate(map.RouteDistance, out var point, out var tangent);
+            Assert.That(Vector2.Distance(map.Geometry.ToMapLocal(point), ship.anchoredPosition), Is.LessThan(.01f));
+            var shipForward = (Vector2)(ship.localRotation * Vector3.right);
+            Assert.That(Vector2.Dot(shipForward, new Vector2(-tangent.x, tangent.y)), Is.GreaterThan(.95f));
+
+            yield return KeyDown(Key.Escape);
+            PageIs(Page.MainMenu);
+            AssertSelected("campaign");
+            var closedPose = ship.anchoredPosition;
+            yield return KeyDown(Key.D);
+            Assert.AreEqual(closedPose, ship.anchoredPosition);
+            yield return Release();
+            yield return KeyDown(Key.Space);
+            yield return new WaitForSecondsRealtime(.25f);
+            PageIs(Page.Campaign);
+            Assert.AreEqual(startingDistance, map.RouteDistance);
+            Assert.IsTrue(map.CanFight);
+            yield return Release();
+            yield return KeyDown(Key.Enter);
+            yield return TravelUntil(() => ui.Current == Page.Mission, 2f);
+        }
+
+        IEnumerator QueueCampaignKeys(params Key[] keys)
+        {
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(keys));
+            yield return null;
+        }
+
+        static IEnumerator TravelUntil(Func<bool> reached, float timeout = 12f)
+        {
+            float deadline = Time.realtimeSinceStartup + timeout;
+            while (!reached() && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.IsTrue(reached(), "Campaign ship did not reach the expected route distance.");
+        }
+
+        [UnityTest] public IEnumerator CampaignMapFightPreservesPreparationDialogueAndBattle(
+            [ValueSource(nameof(campaignConfirmKeys))] Key key)
+        {
+            Click("campaign");
+            var map = ui.View.GetComponent<CampaignMapScreen>();
+            var ship = (RectTransform)map.transform.Find("WorldMapViewport/WorldMapContent/CampaignShip");
+            float start = map.RouteDistance;
+            yield return KeyDown(key);
+            Assert.IsTrue(map.IsEntering);
+            Assert.IsFalse(map.CanFight);
+            yield return QueueCampaignKeys(Key.Enter, Key.Space, Key.D, Key.Escape);
+            yield return TravelUntil(() => map.RouteDistance < start - 10f, .7f);
+            PageIs(Page.Campaign);
+            Assert.That(map.RouteDistance, Is.InRange(0.01f, start - 10f));
+            map.Geometry.Route.Evaluate(map.RouteDistance, out var point, out _);
+            Assert.That(Vector2.Distance(map.Geometry.ToMapLocal(point), ship.anchoredPosition), Is.LessThan(.02f));
+            yield return TravelUntil(() => map.RouteDistance == map.Geometry.Levels[0].arc_distance_px, 1f);
+            PageIs(Page.Campaign);
+            Assert.That(Vector2.Distance(ship.anchoredPosition, map.Geometry.ToMapLocal(map.Geometry.Levels[0].Pixels)), Is.LessThan(.02f));
+            Image fade = null;
+            var canvas = map.GetComponentInParent<Canvas>().rootCanvas.transform;
+            yield return TravelUntil(() =>
+            {
+                var overlay = canvas.Find("Campaign Entry Fade");
+                return overlay && (fade = overlay.GetComponent<Image>()).enabled && fade.color.a > .1f;
+            }, .5f);
+            yield return TravelUntil(() => ui.Current == Page.Mission, 2f);
+            Assert.IsFalse(fade.enabled);
+            yield return Release();
+            yield return KeyDown(key);
+            PageIs(Page.Dialogue);
+            yield return Release();
+            yield return KeyDown(key);
+            yield return Release();
+            yield return KeyDown(key);
+            yield return Release();
+            yield return Field(BattleMode.Campaign);
+            yield return LeaveField();
+        }
+
+        [UnityTest] public IEnumerator MainMenuKeyboardOpensAllRoutesAndReturnsFocusWithoutRepeatedSubmit()
+        {
+            yield return KeyDown(Key.Enter);
+            Assert.That(ui.View.Item("campaign").transform.Find("Visual/Surface").GetComponent<Image>().sprite.name,
+                Is.EqualTo("UI_Button_Pressed"));
+            yield return new WaitForSecondsRealtime(.22f);
+            PageIs(Page.Campaign);
+            AssertSelected("fight");
+            yield return Release();
+            yield return Navigate(Key.Escape, "campaign");
+
+            yield return Navigate(Key.S, "skirmish");
+            yield return KeyDown(Key.Space);
+            yield return new WaitForSecondsRealtime(.22f);
+            PageIs(Page.Skirmish);
+            AssertSelected("local");
+            yield return Release();
+            yield return Navigate(Key.Escape, "skirmish");
+
+            yield return Navigate(Key.DownArrow, "multiplayer");
+            yield return KeyDown(Key.Enter);
+            yield return new WaitForSecondsRealtime(.17f);
+            PageIs(Page.Multiplayer);
+            yield return Release();
+            yield return Navigate(Key.Escape, "multiplayer");
+
+            yield return Navigate(Key.DownArrow, "credits");
+            yield return KeyDown(Key.Space);
+            yield return new WaitForSecondsRealtime(.17f);
+            PageIs(Page.Credits);
+            yield return Release();
+            yield return Navigate(Key.Escape, "credits");
+
+            yield return Navigate(Key.LeftArrow, "settings");
+            yield return KeyDown(Key.Enter);
+            yield return new WaitForSecondsRealtime(.17f);
+            PageIs(Page.Settings);
+            yield return Release();
+            yield return Navigate(Key.Escape, "settings");
+
+            yield return Navigate(Key.D, "credits");
+            yield return Navigate(Key.D, "quit");
+            yield return KeyDown(Key.Space);
+            yield return new WaitForSecondsRealtime(.22f);
+            Assert.IsTrue(ui.QuitOpen);
+            AssertSelected("cancel");
+            yield return Release();
+            yield return Navigate(Key.Escape, "quit");
+            Assert.IsFalse(ui.QuitOpen);
+            yield return Navigate(Key.Escape, "quit");
+            PageIs(Page.MainMenu);
         }
 
         [UnityTest] public IEnumerator LobbyInputConsumesEscapeBeforePageNavigation()
         {
-            Click("start"); Click("multiplayer");
+            Click("multiplayer");
             var field=ui.View.Item("id").GetComponent<TMP_InputField>();
             field.Select(); field.ActivateInputField();
             yield return null; yield return null;
@@ -451,40 +854,38 @@ namespace PirateGame.UI.Tests
             Click("back"); PageIs(Page.MainMenu);
         }
 
-        [UnityTest] public IEnumerator MouseHoverFocusPressAndHiddenScreensAreIndependent()
+        [UnityTest] public IEnumerator MainMenuAndWireframesIgnoreMouseMovementClickAndScroll()
         {
-            var start = ui.View.Item("start").GetComponent<Button>();
-            Assert.AreSame(start, ButtonAt((RectTransform)start.transform));
-            Click("start");
-            var campaign=ui.View.Item("campaign");
-            var skirmish=ui.View.Item("skirmish");
-            var focused=campaign.GetComponent<ButtonFeedback>();
-            var hovered=skirmish.GetComponent<ButtonFeedback>();
-            var mouse=InputSystem.AddDevice<Mouse>();
+            var mouse = InputSystem.AddDevice<Mouse>();
             try
             {
-                var rect=(RectTransform)skirmish.transform;
-                var position=RectTransformUtility.WorldToScreenPoint(null,rect.TransformPoint(rect.rect.center));
-                InputSystem.QueueStateEvent(mouse,new MouseState{position=position});
-                yield return null; yield return null;
-                Assert.IsTrue(hovered.Hovered);
-                Assert.IsFalse(hovered.Focused);
-                Assert.IsTrue(focused.Focused);
+                IEnumerator TryMouse(GameObject item)
+                {
+                    Canvas.ForceUpdateCanvases();
+                    var rect = (RectTransform)item.transform;
+                    Vector2 point = RectTransformUtility.WorldToScreenPoint(null,rect.TransformPoint(rect.rect.center));
+                    InputSystem.QueueStateEvent(mouse,new MouseState{position=point,scroll=new Vector2(0,120)}.WithButton(MouseButton.Left));
+                    yield return null;
+                    yield return null;
+                    InputSystem.QueueStateEvent(mouse,new MouseState{position=point});
+                    yield return null;
+                    yield return null;
+                }
+                yield return TryMouse(ui.View.Item("skirmish"));
                 PageIs(Page.MainMenu);
-                var state=new MouseState{position=position}.WithButton(MouseButton.Left);
-                InputSystem.QueueStateEvent(mouse,state);
-                yield return null; yield return null;
-                PageIs(Page.MainMenu);
-                InputSystem.QueueStateEvent(mouse,new MouseState{position=position});
-                yield return null; yield return null;
+                AssertSelected("campaign");
+                Assert.That(ui.View.Item("skirmish").transform.Find("Visual/Surface").GetComponent<Image>().sprite.name,
+                    Is.EqualTo("UI_Button_Normal"));
+
+                Click("skirmish");
+                yield return TryMouse(ui.View.Item("local"));
                 PageIs(Page.Skirmish);
-                campaign.GetComponent<Button>().onClick.Invoke();
-                PageIs(Page.Skirmish);
-                Assert.AreEqual(ui.View.Item("local"),EventSystem.current.currentSelectedGameObject);
-                Assert.AreEqual(1,System.Array.FindAll(ui.screens,p=>p.gameObject.activeInHierarchy).Length);
-                yield return KeyDown(Key.DownArrow); yield return Release();
-                Assert.AreNotEqual(ui.View.Item("local"),EventSystem.current.currentSelectedGameObject);
-                yield return KeyDown(Key.Space); PageIs(Page.Map);
+                AssertSelected("local");
+                yield return KeyDown(Key.S);
+                Assert.AreEqual(Command.AI, EventSystem.current.currentSelectedGameObject.GetComponent<MenuCommand>().command);
+                yield return Release();
+                yield return KeyDown(Key.Space);
+                PageIs(Page.Map);
                 Assert.AreEqual(PreviewMode.AI,ui.Mode);
             }
             finally { InputSystem.RemoveDevice(mouse); }
@@ -531,10 +932,10 @@ namespace PirateGame.UI.Tests
         [UnityTest] public IEnumerator SteamUnavailableKeepsOfflineMenusUsable()
         {
             ui.network.Steam.Shutdown();
-            Click("start");Click("multiplayer");LabelIs("steamState","STEAM OFFLINE");
+            Click("multiplayer");LabelIs("steamState","STEAM OFFLINE");
             Assert.IsFalse(ui.View.Item("create").GetComponent<Button>().IsInteractable());
             Assert.IsTrue(ui.View.Item("retry").activeInHierarchy);
-            Click("back");Click("campaign");Click("fight");PageIs(Page.Mission);
+            Click("back");Click("campaign");Click("fight"); yield return TravelUntil(() => ui.Current == Page.Mission, 2f);
             Click("fight");Click("advance");Click("advance");
             yield return Field(BattleMode.Campaign);
             Assert.IsFalse(ui.network.Steam.IsReady);
@@ -544,7 +945,7 @@ namespace PirateGame.UI.Tests
         [UnityTest] public IEnumerator LostMembershipClosesOnlinePreviewAndPreservesOfflineNavigation()
         {
             if (!ui.network.Steam.IsReady) Assert.Ignore(ui.network.Steam.LastError);
-            Click("start"); Click("multiplayer"); Click("create");
+            Click("multiplayer"); Click("create");
             float until=Time.realtimeSinceStartup+30;
             while(ui.Current!=Page.Lobby && Time.realtimeSinceStartup<until) yield return null;
             PageIs(Page.Lobby); Action(Command.Settings);
@@ -559,7 +960,7 @@ namespace PirateGame.UI.Tests
         [UnityTest] public IEnumerator RealSteamButtonsValidateIdCreateCopyAndLeave()
         {
             if (!ui.network.Steam.IsReady) Assert.Ignore(ui.network.Steam.LastError);
-            Click("start");Click("multiplayer");
+            Click("multiplayer");
             var id=ui.View.Item("id").GetComponent<TMP_InputField>();
             id.text="1";Click("join");LabelIs("error","Enter a valid Steam lobby ID.");
             Click("create");

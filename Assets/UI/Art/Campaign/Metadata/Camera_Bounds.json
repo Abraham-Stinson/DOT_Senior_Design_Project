@@ -1,0 +1,127 @@
+{
+  "viewport_px": [
+    1920,
+    1080
+  ],
+  "center_limits_px": {
+    "min": [
+      960,
+      540
+    ],
+    "max": [
+      4800,
+      1620
+    ]
+  },
+  "following_offset_px": [
+    0,
+    90
+  ],
+  "safe_rect_screen_px": [
+    0,
+    162,
+    1920,
+    756
+  ],
+  "upper_reserved_px": 162,
+  "lower_reserved_px": 324,
+  "potential_back_rect_px": [
+    0,
+    944,
+    383,
+    1080
+  ],
+  "example_frames": [
+    {
+      "id": "Campaign_01",
+      "rect_px": [
+        0,
+        907,
+        1920,
+        1987
+      ]
+    },
+    {
+      "id": "Campaign_02",
+      "rect_px": [
+        0,
+        654,
+        1920,
+        1734
+      ]
+    },
+    {
+      "id": "Campaign_03",
+      "rect_px": [
+        547,
+        812,
+        2467,
+        1892
+      ]
+    },
+    {
+      "id": "Campaign_04",
+      "rect_px": [
+        1106,
+        1047,
+        3026,
+        2127
+      ]
+    },
+    {
+      "id": "Campaign_05",
+      "rect_px": [
+        1546,
+        542,
+        3466,
+        1622
+      ]
+    },
+    {
+      "id": "Campaign_06",
+      "rect_px": [
+        2058,
+        196,
+        3978,
+        1276
+      ]
+    },
+    {
+      "id": "Campaign_07",
+      "rect_px": [
+        2613,
+        566,
+        4533,
+        1646
+      ]
+    },
+    {
+      "id": "Campaign_08",
+      "rect_px": [
+        3178,
+        526,
+        5098,
+        1606
+      ]
+    },
+    {
+      "id": "Campaign_09",
+      "rect_px": [
+        3740,
+        209,
+        5660,
+        1289
+      ]
+    },
+    {
+      "id": "Campaign_10",
+      "rect_px": [
+        3840,
+        606,
+        5760,
+        1686
+      ]
+    }
+  ],
+  "coverage_percent": 76.16
+}

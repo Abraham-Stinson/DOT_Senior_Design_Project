@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "world_size_px": [
+    5760,
+    2160
+  ],
+  "camera_size_px": [
+    1920,
+    1080
+  ],
+  "world_aspect": "8:3",
+  "camera_aspect": "16:9",
+  "projection_reference_degrees": 67.5,
+  "origin": "top-left pixel edge",
+  "axes": "x right, y down",
+  "unity_map_space": {
+    "pixels_per_unit": 100,
+    "origin": "map center",
+    "position_formula": [
+      "(x-2880)/100",
+      "(1080-y)/100",
+      "0"
+    ]
+  },
+  "temporary_ship": {
+    "size_px": [
+      100,
+      60
+    ],
+    "pivot": "center",
+    "rotation": "directed spline tangent"
+  },
+  "geometry_status": "Pending Visual Acceptance",
+  "metrics": {
+    "length_px": 5942.61,
+    "minimum_coast_center_px": 210.91,
+    "conservative_hull_margin_px": 151.6,
+    "sampled_oriented_hull_margin_px": 178.48,
+    "minimum_sampled_turn_radius_px": 151.37,
+    "min_nonlocal_route_separation_px": 362.15,
+    "nonlocal_arc_min_px": 400,
+    "min_visible_gap_to_ui_px": 121.24,
+    "camera_coverage_percent": 76.16,
+    "max_route_sample_step_px": 1.9979,
+    "route_sample_count": 3893,
+    "used_camera_center_min_px": [
+      960.0,
+      736.333
+    ],
+    "used_camera_center_max_px": [
+      4800.0,
+      1616.422
+    ],
+    "land_percent": 30.064,
+    "sea_percent": 69.936
+  }
+}

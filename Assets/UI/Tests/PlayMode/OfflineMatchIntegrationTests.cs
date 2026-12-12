@@ -45,6 +45,8 @@ namespace PirateGame.UI.Tests
             yield return null;
             ui = Object.FindFirstObjectByType<ScreenRouter>();
             ui.network.Steam.Shutdown();
+            // These legacy fixtures exercise the coordinate-specific Level_01 test map.
+            typeof(ScreenRouter).GetField("skirmishMap", Private).SetValue(ui, BattleLaunchContext.DefaultMap);
         }
 
         [UnityTearDown] public IEnumerator Close()
@@ -127,10 +129,10 @@ namespace PirateGame.UI.Tests
 
         IEnumerator Launch(BattleMode mode,bool unlockedShield=false,bool emptyMine=false)
         {
-            Click("start");
             if (mode==BattleMode.Campaign)
             {
                 Click("campaign"); Click("fight");
+                yield return Until(() => ui.Current == Page.Mission, "Campaign entry reaches preparation");
                 if (emptyMine)
                 {
                     yield return KeyPress(Key.X);
