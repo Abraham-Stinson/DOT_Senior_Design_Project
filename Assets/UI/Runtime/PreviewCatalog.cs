@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using PirateGame.Gameplay;
 using PirateGame.Gameplay.Buildings;
 
 namespace PirateGame.UI
@@ -21,6 +22,17 @@ namespace PirateGame.UI
     {
         public string title, previewCaption;
         public string[] objectives, objectiveLabels;
+        public CampaignChallengeRules challenges;
+    }
+
+    public enum DialogueSide { Left, Right }
+
+    [Serializable]
+    public sealed class CampaignDialogueLine
+    {
+        public string speakerId, speakerDisplayName;
+        [TextArea] public string text;
+        public DialogueSide side;
     }
 
     public sealed class PreviewCatalog : ScriptableObject
@@ -30,7 +42,7 @@ namespace PirateGame.UI
         public int plannedStars = 30;
         public int previewGold, previewIncome, previewHealth;
         public PreviewStage[] stages;
-        public string[] dialogue;
+        public CampaignDialogueLine[] dialogue;
     }
 
     // Per player, per play session. Index zero is always the Territory Balloon.

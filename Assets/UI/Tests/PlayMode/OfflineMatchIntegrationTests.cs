@@ -30,6 +30,7 @@ namespace PirateGame.UI.Tests
         bool previousDebug;
         float previousTimeScale;
         static readonly BattleMode[] soloModes = { BattleMode.Campaign, BattleMode.BattleVsAI };
+        static readonly Key[] cutsceneSkipKeys = { Key.LeftShift, Key.RightShift };
 
         [UnitySetUp] public IEnumerator Open()
         {
@@ -127,27 +128,19 @@ namespace PirateGame.UI.Tests
             Assert.IsTrue(predicate(),context);
         }
 
-        IEnumerator Launch(BattleMode mode,bool unlockedShield=false,bool emptyMine=false)
+        IEnumerator Launch(BattleMode mode,bool unlockedShield=false)
         {
             if (mode==BattleMode.Campaign)
             {
                 Click("campaign"); Click("fight");
-                yield return Until(() => ui.Current == Page.Mission, "Campaign entry reaches preparation");
-                if (emptyMine)
+                yield return Until(() => ui.Current == Page.Dialogue && ui.launch.IntroductionPending, "Campaign story starts after Versus");
+                var intro = Object.FindFirstObjectByType<CampaignIntroduction>();
+                for (int i = 0; i < ui.catalog.dialogue.Length; i++)
                 {
-                    yield return KeyPress(Key.X);
-                    Click("p0slot1");
-                    yield return KeyPress(Key.D);
-                    yield return KeyPress(Key.D);
-                    yield return KeyPress(Key.Space);
-                    Assert.AreEqual(Page.Mission, ui.Current, "Incomplete collection cannot ready");
-                    Assert.IsFalse(ui.View.Item("p0choice2").GetComponent<Button>().IsInteractable());
-                    yield return KeyPress(Key.A);
-                    yield return KeyPress(Key.A);
+                    yield return Until(() => intro.LineIsComplete, "Reveal campaign dialogue");
                     yield return KeyPress(Key.Space);
                 }
-                yield return KeyPress(Key.Space);
-                Click("advance"); Click("advance");
+                yield return ContinuePastObjective(Key.Enter);
             }
             else
             {
@@ -186,6 +179,16 @@ namespace PirateGame.UI.Tests
             yield return null;
             Assert.AreEqual("30/30",Read<TMPro.TextMeshPro>(Ship(TerritoryOwner.Blue).GetComponent<CombatTarget>(),"healthLabel").text);
             Assert.AreEqual("30/30",Read<TMPro.TextMeshPro>(Ship(TerritoryOwner.Red).GetComponent<CombatTarget>(),"healthLabel").text);
+        }
+
+        IEnumerator ContinuePastObjective(Key key)
+        {
+            LevelObjectiveOverlay objective = null;
+            yield return Until(() => (objective = Object.FindFirstObjectByType<LevelObjectiveOverlay>()) && objective.CanContinue,
+                "Open objective after the letterbox closes");
+            Assert.IsTrue(ui.launch.IntroductionPending);
+            yield return KeyPress(key);
+            yield return Until(() => ui.launch.IsActive, "Release the match after the objective");
         }
 
         static Vector2[] Nodes(BuildingPlacementController placement) =>
@@ -243,6 +246,198 @@ namespace PirateGame.UI.Tests
         }
 
         static Vector2 ClosestToCenter(Vector2[] points) => points.OrderBy(p=>Mathf.Abs(p.x)).First();
+
+        [UnityTest] public IEnumerator CampaignCinematicKeepsMatchIdleThroughDialogue()
+        {
+            yield return KeyPress(Key.Enter);
+            yield return Until(() => ui.Current == Page.Campaign, "Open Campaign with the menu keyboard");
+            yield return KeyPress(Key.Space);
+            bool visitedMission = false;
+            yield return Until(() =>
+            {
+                visitedMission |= ui.Current == Page.Mission;
+                return ui.launch.IsSceneReady;
+            }, "Load Campaign_01");
+            Assert.IsFalse(visitedMission);
+            Assert.AreEqual(BattleCards.Starters, ui.launch.Context.BlueLoadout);
+            Assert.AreEqual(BattleCards.Starters, ui.launch.Context.RedLoadout);
+            Assert.IsTrue(ui.launch.IntroductionPending);
+            Assert.IsFalse(ui.launch.IsActive);
+            Assert.AreEqual("Campaign_01", SceneManager.GetActiveScene().name);
+            var intro = Object.FindFirstObjectByType<CampaignIntroduction>();
+            if (!intro)
+            {
+                yield return null;
+                intro = Object.FindFirstObjectByType<CampaignIntroduction>();
+            }
+            Assert.IsNotNull(intro);
+            var top = (RectTransform)intro.transform.Find("CinematicLetterbox/TopBar");
+            var bottom = (RectTransform)intro.transform.Find("CinematicLetterbox/BottomBar");
+            var blue = (RectTransform)intro.transform.Find("VersusScreen/PlayerGroup");
+            var red = (RectTransform)intro.transform.Find("VersusScreen/EnemyGroup");
+            var hud = Object.FindFirstObjectByType<BattleFieldHud>().GetComponentInParent<Canvas>();
+            var field = Object.FindFirstObjectByType<BattleSessionBootstrap>();
+            var ship = Ship(TerritoryOwner.Red);
+            int health = ship.CurrentHealth, gold = Economy.GetGold(TerritoryOwner.Blue);
+            var spawn = field.BluePosition;
+            float size = Camera.main.orthographicSize;
+            var viewport = Camera.main.rect;
+
+            yield return Until(() => top.offsetMax.y > 0f && bottom.offsetMax.y < 0f, "Both bars slide into the frame");
+            yield return Until(() => intro.CurrentPhase == CampaignIntroduction.Phase.Entering, "Fleet slide starts after letterbox");
+            Assert.That(top.offsetMax.y, Is.EqualTo(0f).Within(.002f));
+            Assert.That(bottom.offsetMax.y, Is.EqualTo(0f).Within(.002f));
+            Assert.Less(blue.anchoredPosition.x, -480f);
+            Assert.Greater(red.anchoredPosition.x, 480f);
+            yield return Until(() => intro.CurrentPhase == CampaignIntroduction.Phase.Holding, "Fleet slide completes");
+            float holdStart = Time.unscaledTime;
+            Assert.AreEqual(-480f, blue.anchoredPosition.x);
+            Assert.AreEqual(480f, red.anchoredPosition.x);
+            Assert.IsFalse(top.Find("SkipHint").gameObject.activeInHierarchy);
+            Assert.IsFalse(bottom.Find("DialogueContainer/NextHint").gameObject.activeInHierarchy);
+            Assert.IsFalse(hud.enabled);
+            Assert.IsFalse(ship.ApplyDamage(1));
+            yield return Hold(.30f, Key.D, Key.X, Key.Enter, Key.Escape);
+            yield return Until(() => intro.CurrentPhase == CampaignIntroduction.Phase.VersusExit, "Versus exits only after the hold");
+            Assert.That(Time.unscaledTime - holdStart, Is.GreaterThanOrEqualTo(1.97f));
+            var fleets = intro.transform.Find("VersusScreen").GetComponent<CanvasGroup>();
+            yield return Until(() => fleets.alpha > 0f && fleets.alpha < 1f, "Versus group fades before dialogue");
+            yield return Until(() => intro.CurrentPhase == CampaignIntroduction.Phase.Dialogue, "Versus yields to story");
+            Assert.That(top.offsetMax.y, Is.EqualTo(0f).Within(.002f));
+            Assert.That(bottom.offsetMax.y, Is.EqualTo(0f).Within(.002f));
+            var bottomContent = bottom.Find("DialogueContainer");
+            var skip = top.Find("SkipHint");
+            var next = bottomContent.Find("NextHint");
+            var line = bottomContent.Find("Line").GetComponent<TMPro.TMP_Text>();
+            var speaker = bottomContent.Find("Speaker").GetComponent<TMPro.TMP_Text>();
+            Assert.IsTrue(skip.gameObject.activeInHierarchy && next.gameObject.activeInHierarchy);
+            Assert.IsTrue(skip.GetComponentsInChildren<Graphic>().All(graphic => !graphic.raycastTarget));
+            Assert.IsTrue(next.GetComponentsInChildren<Graphic>().All(graphic => !graphic.raycastTarget));
+            var skipCaption = skip.Find("Caption").GetComponent<TMPro.TMP_Text>();
+            skipCaption.ForceMeshUpdate();
+            Assert.AreEqual(1, skipCaption.textInfo.lineCount);
+            Assert.IsFalse(skipCaption.isTextOverflowing);
+            Assert.AreEqual(ui.catalog.dialogue[0].text, line.text);
+            Assert.AreEqual(ui.catalog.dialogue[0].speakerDisplayName, speaker.text);
+            yield return Until(() => line.maxVisibleCharacters > 0 && !intro.LineIsComplete, "First line types progressively");
+            yield return Hold(.25f, Key.Space, Key.Enter);
+            Assert.IsTrue(intro.LineIsComplete);
+            Assert.AreEqual(ui.catalog.dialogue[0].text, line.text, "Holding Space must not advance");
+            yield return KeyPress(Key.Enter);
+            Assert.AreEqual(ui.catalog.dialogue[1].text, line.text);
+            Assert.AreEqual(ui.catalog.dialogue[1].speakerDisplayName, speaker.text);
+            Assert.IsFalse(intro.LineIsComplete);
+
+            const string turkish = "ÇĞİÖŞÜ çğıöşü";
+            foreach (char character in turkish.Where(character => character != ' '))
+                Assert.IsTrue(line.font.HasCharacter(character), character.ToString());
+            string longLine = string.Join(" ", Enumerable.Repeat(turkish, 9));
+            intro.ShowDialogue(new CampaignDialogueLine { speakerDisplayName = "PRINCE", text = "<b>" + longLine + "</b>" });
+            yield return Until(() => line.maxVisibleCharacters > 0, "Wrapped line starts typing");
+            int wrappedLines = line.textInfo.lineCount;
+            Assert.Greater(wrappedLines, 1);
+            yield return KeyPress(Key.Space);
+            Assert.AreEqual(longLine.Length, line.maxVisibleCharacters, "Rich Text tags do not count as characters");
+            Assert.AreEqual(wrappedLines, line.textInfo.lineCount);
+            Assert.IsFalse(line.isTextOverflowing);
+            Assert.AreEqual(gold, Economy.GetGold(TerritoryOwner.Blue));
+            Assert.AreEqual(health, ship.CurrentHealth);
+            Assert.That(Vector3.Distance(spawn, field.BluePosition), Is.LessThan(.01f));
+            Assert.AreEqual(viewport, Camera.main.rect);
+            Assert.AreEqual(size, Camera.main.orthographicSize);
+            Assert.IsFalse(ui.launch.IsActive);
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.Space,Key.Enter));
+            yield return Until(() => intro && intro.CurrentPhase == CampaignIntroduction.Phase.Closing,
+                "Advance the fully visible final line once");
+            Assert.IsFalse(skip.gameObject.activeInHierarchy || next.gameObject.activeInHierarchy);
+            LevelObjectiveOverlay objective = null;
+            yield return Until(() => (objective = Object.FindFirstObjectByType<LevelObjectiveOverlay>()) && objective.CanContinue,
+                "Held dialogue keys reach, but do not skip, the objective");
+            Assert.IsFalse(ui.launch.IsActive);
+            Assert.IsFalse(hud.enabled);
+            var match = field.GetComponent<BattleMatch>();
+            Assert.IsNull(match.GameplayStartedAt);
+            Assert.AreEqual(0d,match.ActiveGameplaySeconds);
+            Assert.AreEqual(gold,Economy.GetGold(TerritoryOwner.Blue));
+            Assert.AreEqual(health,ship.CurrentHealth);
+            Assert.IsFalse(ship.ApplyDamage(1));
+            Assert.IsFalse(Object.FindFirstObjectByType<CampaignIntroduction>());
+            var panels = objective.transform.Find("ReferenceFrame/Content");
+            foreach (string challenge in new[] {"Victory","Speed","Survival"})
+                Assert.AreEqual("Campaign_Badge_Unearned",panels.Find(challenge+"/Star").GetComponent<Image>().sprite.name);
+            var dim = objective.transform.Find("SpotlightDimmer").GetComponent<Image>();
+            Assert.Greater(dim.material.GetVector("_Hole").z, 0f);
+            var arrow = (RectTransform)objective.transform.Find("ReferenceFrame/EnemyTargetArrow");
+            Assert.IsNotNull(arrow.GetComponent<CanvasRenderer>());
+            var beforeBob = arrow.anchoredPosition;
+            yield return KeyPress(Key.LeftShift);
+            Assert.IsTrue(objective.CanContinue);
+            yield return new WaitForSecondsRealtime(.10f);
+            Assert.That(Mathf.Abs(arrow.anchoredPosition.y-beforeBob.y),Is.GreaterThan(.1f));
+            yield return KeyPress(Key.Enter);
+            yield return Until(() => ui.launch.IsActive && hud.enabled, "Start gameplay only after the close");
+            Assert.IsNotNull(match.GameplayStartedAt);
+            Assert.IsNull(Object.FindFirstObjectByType<LevelObjectiveOverlay>());
+            yield return Hold(1f, Key.X, Key.D);
+            Assert.Greater(field.BluePosition.x, spawn.x + .1f);
+            yield return Until(() => Economy.GetGold(TerritoryOwner.Blue) > gold, "Passive income starts with the match");
+            field.SetOfflinePaused(true);
+            double elapsed = match.ActiveGameplaySeconds;
+            yield return new WaitForSecondsRealtime(.25f);
+            Assert.AreEqual(elapsed,match.ActiveGameplaySeconds);
+            field.SetOfflinePaused(false);
+            yield return null;
+            Assert.IsTrue(ship.ApplyDamage(health));
+            yield return Until(() => match.Result.HasValue, "Real destroyed enemy HQ produces a result");
+            Assert.That(match.Result.Value.CampaignMetrics?.ActiveSeconds, Is.GreaterThan(0d));
+            var sessionProgress = Read<CampaignPreviewProgress>(ui,"progress");
+            Assert.AreEqual(CampaignChallenge.Victory | CampaignChallenge.Speed | CampaignChallenge.Survival,
+                sessionProgress.ChallengesFor(1));
+            ui.Execute(Command.ContinueResult);
+            yield return Until(() => ui.Current == Page.Campaign && !ui.launch.Busy, "Return to Campaign after victory");
+            var counter = ui.View.transform.Find("ScreenOverlay/CampaignProgress/Counter").GetComponent<TMPro.TMP_Text>();
+            Assert.AreEqual("1 / 10",counter.text);
+        }
+
+        [UnityTest] public IEnumerator CampaignDialogueSkipClosesOnceAndResetsOnReentry(
+            [ValueSource(nameof(cutsceneSkipKeys))] Key shift)
+        {
+            var intro = default(CampaignIntroduction);
+            yield return OpenStory();
+            Assert.IsFalse(intro.LineIsComplete);
+            var bottom = intro.transform.Find("CinematicLetterbox/BottomBar/DialogueContainer");
+            var topHint = intro.transform.Find("CinematicLetterbox/TopBar/SkipHint");
+            yield return KeyPress(shift == Key.RightShift ? new[] { shift, Key.Space } : new[] { shift });
+            Assert.AreEqual(CampaignIntroduction.Phase.Closing, intro.CurrentPhase);
+            Assert.IsFalse(bottom.gameObject.activeInHierarchy || topHint.gameObject.activeInHierarchy);
+            Assert.IsTrue(ui.launch.IntroductionPending);
+            Assert.IsFalse(ui.launch.IsActive);
+            yield return ContinuePastObjective(shift == Key.RightShift ? Key.Enter : Key.Space);
+            Assert.IsFalse(ui.launch.IntroductionPending);
+            yield return KeyPress(shift);
+            Assert.IsTrue(ui.launch.IsActive);
+            Assert.IsNull(Object.FindFirstObjectByType<CampaignIntroduction>());
+
+            if (shift == Key.RightShift)
+            {
+                ui.launch.Leave();
+                yield return Until(() => ui.Current == Page.MainMenu && !ui.launch.Busy, "Return to menu after skip");
+                yield return OpenStory();
+                var speaker = intro.transform.Find("CinematicLetterbox/BottomBar/DialogueContainer/Speaker").GetComponent<TMPro.TMP_Text>();
+                Assert.AreEqual(ui.catalog.dialogue[0].speakerDisplayName, speaker.text);
+                Assert.IsFalse(intro.LineIsComplete);
+                Assert.IsFalse(ui.launch.IsActive);
+            }
+
+            IEnumerator OpenStory()
+            {
+                Click("campaign");
+                yield return KeyPress(Key.Enter);
+                yield return Until(() => ui.Current == Page.Dialogue && ui.launch.IntroductionPending, "Reach first story line");
+                intro = Object.FindFirstObjectByType<CampaignIntroduction>();
+                Assert.IsNotNull(intro);
+            }
+        }
 
         [UnityTest] public IEnumerator CampaignArtworkStartsThroughMainMenu()
         {
@@ -1078,7 +1273,7 @@ namespace PirateGame.UI.Tests
 
         [UnityTest] public IEnumerator SoloModesPlayThroughMainMenuWithOneHuman([ValueSource(nameof(soloModes))] BattleMode mode)
         {
-            yield return Launch(mode,emptyMine:mode==BattleMode.Campaign);
+            yield return Launch(mode);
             CheckBerth(TerritoryOwner.Blue,false);
             CheckBerth(TerritoryOwner.Red,false);
             var redSpawn=Zeppelin(TerritoryOwner.Red).position;

@@ -16,8 +16,10 @@ namespace PirateGame.Gameplay
         public GameObject menuScreens;
         public BattleLaunchContext Context { get; private set; }
         public bool Busy => Context != null;
-        public bool IsActive => Busy && !exiting && !leaveRequested && SceneManager.GetSceneByName(Context.MapId).isLoaded
+        public bool IsSceneReady => Busy && !exiting && !leaveRequested && SceneManager.GetSceneByName(Context.MapId).isLoaded
             && (Context.Mode != BattleMode.OnlinePvP || onlineActive);
+        public bool IntroductionPending { get; private set; }
+        public bool IsActive => IsSceneReady && !IntroductionPending;
         public bool IsAuthority => IsActive && (Context.Mode != BattleMode.OnlinePvP || network.Session.IsServer);
         public string OnlineExitNotice { get; private set; }
         public BattleMatchResult? Result { get; private set; }
@@ -110,9 +112,11 @@ namespace PirateGame.Gameplay
             scenes.OnUnloadStart -= UnloadStarted;
             scenes.OnUnloadEnd -= UnloadEnded;
         }
-        public void LaunchOffline(BattleLaunchContext context)
+        public void LaunchOffline(BattleLaunchContext context, bool playCampaignIntroduction = false)
         {
             if (Busy || context.Mode == BattleMode.OnlinePvP) return;
+            IntroductionPending = playCampaignIntroduction && context.Mode == BattleMode.Campaign &&
+                context.CampaignLevelId == 1 && context.MapId == BattleLaunchContext.CampaignMap;
             Begin(context);
             try
             {
@@ -120,6 +124,16 @@ namespace PirateGame.Gameplay
                 offlineLoad.completed += OfflineLoaded;
             }
             catch (Exception ex) { Debug.LogError(ex.Message); Leave(); }
+        }
+
+        public bool CompleteCampaignIntroduction()
+        {
+            if (!IntroductionPending || !IsSceneReady ||
+                !BattleSessionBootstrap.TryGetField(SceneManager.GetSceneByName(Context.MapId), out var field)) return false;
+            IntroductionPending = false;
+            if (field.TryGetComponent<BattleMatch>(out var match)) match.MarkGameplayStarted();
+            field.SetOfflinePaused(false);
+            return true;
         }
         void OfflineLoaded(AsyncOperation operation)
         {
@@ -176,7 +190,7 @@ namespace PirateGame.Gameplay
                 var unload = SceneManager.UnloadSceneAsync(level);
                 if (unload != null) yield return unload;
             }
-            Context = null; Result = null; prototype = false;
+            Context = null; Result = null; prototype = false; IntroductionPending = false;
             onlineActive = false; offlineLoad = null; exiting = leaveRequested = false;
             if (replay != null)
             {

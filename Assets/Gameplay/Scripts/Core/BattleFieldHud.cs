@@ -1,3 +1,4 @@
+using System.Collections;
 using PirateGame.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -18,10 +19,20 @@ namespace PirateGame.Gameplay
         private EventSystem offlineEvents;
         private bool originalNavigation;
         private bool onlinePresentation;
-        private void Start()
+        private bool ready;
+        private IEnumerator Start()
         {
             session = FindFirstObjectByType<BattleLaunchService>();
-            if (!session || !session.Busy) { gameObject.SetActive(false); return; }
+            if (!session || !session.Busy) { gameObject.SetActive(false); yield break; }
+            if (session.IntroductionPending)
+            {
+                var canvas = GetComponentInParent<Canvas>();
+                bool restore = canvas && canvas.enabled;
+                if (restore) canvas.enabled = false;
+                yield return new WaitUntil(() => !session || !session.IntroductionPending);
+                if (!session || !session.IsActive) yield break;
+                if (restore) canvas.enabled = true;
+            }
             field = FindFirstObjectByType<BattleSessionBootstrap>();
             session.MatchFinished += EndMatch;
             var ctx = session.Context;
@@ -57,10 +68,12 @@ namespace PirateGame.Gameplay
                 if (offlineEvents) originalNavigation = offlineEvents.sendNavigationEvents;
                 SetOfflineNavigation(false);
             }
+            ready = true;
         }
         void Request(HudIntent action, int slot) { if (action == HudIntent.Pause) Pause(true); }
         void Update()
         {
+            if (!ready) return;
             var online = field ? field.Online : null;
             if (online) online.LocalMenuOpen = pausePanel.activeSelf;
             if (!onlinePresentation && online && online.HasLocalPilot && (online.Host || online.HasPresentation))

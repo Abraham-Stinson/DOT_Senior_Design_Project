@@ -78,6 +78,9 @@ MonoBehaviour:
     - VICTORY
     - BUILD MINE
     - EXPAND
+    challenges:
+      speedLimitSeconds: 300
+      survivalMinimum: 0.5
   - title: SHIELD PIRATE
     previewCaption: SHIELD PIRATE
     objectives:
@@ -89,5 +92,11 @@ MonoBehaviour:
     - PROTECT SHIP
     - EXPAND
   dialogue:
-  - You will not pass this island, Prince!
-  - Then we sail together, Captain.
+  - speakerId: pirate-captain
+    speakerDisplayName: PIRATE CAPTAIN
+    text: You will not pass this island, Prince!
+    side: 1
+  - speakerId: prince
+    speakerDisplayName: PRINCE
+    text: Then we sail together, Captain.
+    side: 0

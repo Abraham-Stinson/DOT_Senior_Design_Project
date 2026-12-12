@@ -77,15 +77,6 @@ namespace PirateGame.UI.Tests
         }
         void Action(Command command, int arg=0) => ui.Execute(command,arg);
         void PageIs(Page p) => Assert.That(ui.Current,Is.EqualTo(p));
-        Button ButtonAt(RectTransform target)
-        {
-            Canvas.ForceUpdateCanvases();
-            var point = RectTransformUtility.WorldToScreenPoint(null, target.TransformPoint(target.rect.center));
-            var hits = new System.Collections.Generic.List<RaycastResult>();
-            EventSystem.current.RaycastAll(new PointerEventData(EventSystem.current) { position = point }, hits);
-            Assert.IsNotEmpty(hits, $"{target.name} at {point} on {Screen.width}x{Screen.height}");
-            return hits[0].gameObject.GetComponentInParent<Button>();
-        }
         void LabelIs(string key,string value) => Assert.That(ui.View.Item(key).GetComponent<TMP_Text>().text,Is.EqualTo(value));
 
         [UnityTest] public IEnumerator MainMenuQuitModalAndSettingsReturn()
@@ -105,15 +96,8 @@ namespace PirateGame.UI.Tests
         {
             Click("campaign");Assert.AreEqual(1,ui.UnlockedLevel);
             Assert.IsTrue(ui.View.GetComponentsInChildren<CampaignLevelNode>().Single(node => node.LevelId == "Campaign_02").Locked);
-            Click("fight"); yield return TravelUntil(() => ui.Current == Page.Mission, 2f); Click("fight");PageIs(Page.Dialogue);
-            yield return null;
-            var next = ui.View.Item("advance").GetComponent<Button>();
-            var background = ui.View.Item("dialogueClick").GetComponent<Button>();
-            Assert.AreSame(next, ButtonAt((RectTransform)next.transform));
-            Assert.AreSame(background, ButtonAt((RectTransform)background.transform));
-            Click("dialogueClick"); LabelIs("speaker","PRINCE");
-            Assert.AreSame(next.gameObject, EventSystem.current.currentSelectedGameObject);
-            Click("advance");
+            Click("fight");
+            yield return FinishCampaignIntroduction();
             yield return Field(BattleMode.Campaign);
             Assert.AreEqual(1,ui.launch.Context.CampaignLevelId);
             Assert.AreEqual(1,ui.UnlockedLevel);
@@ -295,7 +279,7 @@ namespace PirateGame.UI.Tests
 
         [UnityTest] public IEnumerator NormalCampaignLeavesDebugBuildingsAndHotkeysInactive()
         {
-            Click("campaign"); Click("fight"); yield return TravelUntil(() => ui.Current == Page.Mission, 2f); Click("fight"); Click("advance"); Click("advance");
+            Click("campaign"); Click("fight"); yield return FinishCampaignIntroduction();
             yield return Field(BattleMode.Campaign);
             Assert.IsNull(Object.FindFirstObjectByType<PirateGame.Gameplay.Terrain.BuildingActor>());
             var ground = Object.FindFirstObjectByType<PirateGame.Gameplay.Terrain.DestructibleTerrain>();
@@ -644,7 +628,7 @@ namespace PirateGame.UI.Tests
             yield return Release();
             Assert.IsTrue(map.CanFight);
             yield return KeyDown(Key.Space);
-            yield return TravelUntil(() => ui.Current == Page.Mission, 2f);
+            yield return TravelUntil(() => ui.launch.IntroductionPending, 2f);
         }
 
         [UnityTest] public IEnumerator CampaignSceneMetadataInitializesAcrossThreeKeyboardVisits()
@@ -733,7 +717,25 @@ namespace PirateGame.UI.Tests
             Assert.IsTrue(map.CanFight);
             yield return Release();
             yield return KeyDown(Key.Enter);
-            yield return TravelUntil(() => ui.Current == Page.Mission, 2f);
+            yield return TravelUntil(() => ui.launch.IntroductionPending, 2f);
+        }
+
+        IEnumerator FinishCampaignIntroduction()
+        {
+            yield return Release();
+            yield return TravelUntil(() => ui.Current == Page.Dialogue && ui.launch.IntroductionPending, 10f);
+            var intro = Object.FindFirstObjectByType<CampaignIntroduction>();
+            for (int i = 0; i < ui.catalog.dialogue.Length; i++)
+            {
+                yield return TravelUntil(() => intro.LineIsComplete, 3f);
+                yield return KeyDown(Key.Space);
+                yield return Release();
+            }
+            LevelObjectiveOverlay objective = null;
+            yield return TravelUntil(() => (objective = Object.FindFirstObjectByType<LevelObjectiveOverlay>()) && objective.CanContinue, 3f);
+            yield return KeyDown(Key.Enter);
+            yield return Release();
+            yield return TravelUntil(() => ui.launch.IsActive, 2f);
         }
 
         IEnumerator QueueCampaignKeys(params Key[] keys)
@@ -749,7 +751,7 @@ namespace PirateGame.UI.Tests
             Assert.IsTrue(reached(), "Campaign ship did not reach the expected route distance.");
         }
 
-        [UnityTest] public IEnumerator CampaignMapFightPreservesPreparationDialogueAndBattle(
+        [UnityTest] public IEnumerator CampaignMapFightOpensIntroductionAndPreservesDialogueAndBattle(
             [ValueSource(nameof(campaignConfirmKeys))] Key key)
         {
             Click("campaign");
@@ -775,16 +777,9 @@ namespace PirateGame.UI.Tests
                 var overlay = canvas.Find("Campaign Entry Fade");
                 return overlay && (fade = overlay.GetComponent<Image>()).enabled && fade.color.a > .1f;
             }, .5f);
-            yield return TravelUntil(() => ui.Current == Page.Mission, 2f);
+            yield return TravelUntil(() => ui.launch.IntroductionPending, 2f);
             Assert.IsFalse(fade.enabled);
-            yield return Release();
-            yield return KeyDown(key);
-            PageIs(Page.Dialogue);
-            yield return Release();
-            yield return KeyDown(key);
-            yield return Release();
-            yield return KeyDown(key);
-            yield return Release();
+            yield return FinishCampaignIntroduction();
             yield return Field(BattleMode.Campaign);
             yield return LeaveField();
         }
@@ -935,8 +930,7 @@ namespace PirateGame.UI.Tests
             Click("multiplayer");LabelIs("steamState","STEAM OFFLINE");
             Assert.IsFalse(ui.View.Item("create").GetComponent<Button>().IsInteractable());
             Assert.IsTrue(ui.View.Item("retry").activeInHierarchy);
-            Click("back");Click("campaign");Click("fight"); yield return TravelUntil(() => ui.Current == Page.Mission, 2f);
-            Click("fight");Click("advance");Click("advance");
+            Click("back"); Click("campaign"); Click("fight"); yield return FinishCampaignIntroduction();
             yield return Field(BattleMode.Campaign);
             Assert.IsFalse(ui.network.Steam.IsReady);
             yield return LeaveField();

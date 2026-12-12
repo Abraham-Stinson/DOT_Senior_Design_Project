@@ -23,6 +23,21 @@ namespace PirateGame.Gameplay
         public Vector3 CargoPoint => cargoAnchor.position;
         public bool FacingRight => visualRoot.localScale.x < 0f;
 
+        public bool TryGetVisualBounds(out Bounds bounds)
+        {
+            bounds = default;
+            bool found = false;
+            foreach (var piece in pieces)
+            {
+                var renderer = piece.renderer;
+                if (!renderer || !renderer.enabled || !renderer.gameObject.activeInHierarchy || !renderer.sprite) continue;
+                if (found) bounds.Encapsulate(renderer.bounds);
+                else bounds = renderer.bounds;
+                found = true;
+            }
+            return found;
+        }
+
         void Awake()
         {
             if (hook) hookRest = hook.localPosition;

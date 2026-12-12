@@ -27,7 +27,7 @@ namespace PirateGame.UI.Tests
             Assert.IsFalse(progress.RecordResult(Result(MatchWinner.Blue,1)));
             Assert.IsTrue(progress.IsCompleted(1));
             Assert.IsFalse(progress.IsCompleted(2), "Access to level 2 does not complete it.");
-            Assert.AreEqual(2,progress.StarsFor(1), "The existing earned badges remain available.");
+            Assert.AreEqual(CampaignChallenge.Victory,progress.ChallengesFor(1), "A win without metrics earns only Victory.");
             Assert.AreEqual(1,progress.LastVictory);
             var catalog=AssetDatabase.LoadAssetAtPath<PreviewCatalog>("Assets/UI/PreviewCatalog.asset");
             var loadout=new PreviewLoadout();
@@ -43,6 +43,35 @@ namespace PirateGame.UI.Tests
             Assert.IsFalse(progress.RecordResult(Result(MatchWinner.Red,2,team:TerritoryOwner.Red)));
             Assert.IsTrue(progress.IsCompleted(2));
             Assert.IsFalse(progress.RecordPreviewWin(3));
+        }
+
+        [TestCase(300d,15,30,CampaignChallenge.Victory | CampaignChallenge.Speed | CampaignChallenge.Survival)]
+        [TestCase(300.01d,15,30,CampaignChallenge.Victory | CampaignChallenge.Survival)]
+        [TestCase(300d,14,30,CampaignChallenge.Victory | CampaignChallenge.Speed)]
+        [TestCase(301d,30,0,CampaignChallenge.Victory)]
+        public void ChallengeThresholdsUseActualEligibleVictory(double seconds,int health,int maximum,CampaignChallenge expected)
+        {
+            var catalog = AssetDatabase.LoadAssetAtPath<PreviewCatalog>("Assets/UI/PreviewCatalog.asset");
+            var rules = catalog.stages[0].challenges;
+            var metrics = new CampaignMatchMetrics(5,seconds,health,maximum);
+            Assert.AreEqual(expected,rules.Evaluate(new BattleMatchResult(MatchWinner.Blue,BattleMode.Campaign,TerritoryOwner.Blue,1,true,metrics)));
+            Assert.AreEqual(CampaignChallenge.None,rules.Evaluate(new BattleMatchResult(MatchWinner.Red,BattleMode.Campaign,TerritoryOwner.Blue,1,true,metrics)));
+            Assert.AreEqual(CampaignChallenge.None,rules.Evaluate(new BattleMatchResult(MatchWinner.Draw,BattleMode.Campaign,TerritoryOwner.Blue,1,true,metrics)));
+        }
+
+        [Test] public void ReplaysUnionDistinctStarsWithoutRepeatingLevelCompletion()
+        {
+            var progress = new CampaignPreviewProgress();
+            var rules = new CampaignChallengeRules();
+            BattleMatchResult Win(double seconds, int health) => new(MatchWinner.Blue, BattleMode.Campaign,
+                TerritoryOwner.Blue, 1, true, new CampaignMatchMetrics(0,seconds,health,30));
+            Assert.AreEqual(CampaignChallenge.None,progress.ChallengesFor(1));
+            Assert.IsTrue(progress.RecordResult(Win(290,10),rules));
+            Assert.AreEqual(CampaignChallenge.Victory | CampaignChallenge.Speed,progress.ChallengesFor(1));
+            Assert.IsFalse(progress.RecordResult(Win(310,30),rules));
+            Assert.IsFalse(progress.RecordResult(Win(290,10),rules));
+            Assert.AreEqual(CampaignChallenge.Victory | CampaignChallenge.Speed | CampaignChallenge.Survival,progress.ChallengesFor(1));
+            Assert.AreEqual(1,progress.LastVictory);
         }
     }
 }

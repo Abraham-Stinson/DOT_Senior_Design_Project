@@ -27,6 +27,10 @@ namespace PirateGame.Gameplay
             gameMode == BattleMode.OnlinePvP;
 
         static readonly Dictionary<int,BattleSessionBootstrap> fields = new();
+        internal static bool TryGetField(Scene scene, out BattleSessionBootstrap field) =>
+            fields.TryGetValue(scene.handle, out field) && field && field.isActiveAndEnabled;
+        internal static bool IntroductionPending(Scene scene) =>
+            fields.TryGetValue(scene.handle, out var field) && field.launch && field.launch.IntroductionPending;
         BattleLaunchService launch;
         BattleLaunchContext context;
         bool standalone, paused;
@@ -108,6 +112,7 @@ namespace PirateGame.Gameplay
                         marker.gameObject.SetActive(true);
 #endif
             ConfigurePlayers();
+            if (launch && launch.IntroductionPending) SetOfflinePaused(true);
             gameObject.AddComponent<BattleMatch>().Bind(gameMode, context != null ? launch : null);
         }
 

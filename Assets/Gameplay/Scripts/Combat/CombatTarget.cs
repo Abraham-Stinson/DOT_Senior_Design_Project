@@ -96,6 +96,12 @@ namespace PirateGame.Gameplay.Combat
         private void LateUpdate()
         {
             if (!Health || !feedback) return;
+            if (BattleSessionBootstrap.IntroductionPending(gameObject.scene))
+            {
+                if (barRoot) barRoot.gameObject.SetActive(false);
+                feedback.Present(false, false, false, false, false, false);
+                return;
+            }
             bool building = construction && !construction.Completed;
             bool alive = !Health.IsDead;
             bool visible = alive && (focused || building || Time.time < revealUntil);

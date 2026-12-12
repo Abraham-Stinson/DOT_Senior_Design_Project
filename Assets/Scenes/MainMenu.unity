@@ -1056,6 +1056,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 64ce4212acff6824cac00a2ca0223ea1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: PirateGame.UI::PirateGame.UI.ScreenRouter
+  campaignIntroductionPrefab: {fileID: 209244087173050642, guid: f2cbfc04b0987b048b5fc4f1e0d9709d, type: 3}
+  levelObjectivePrefab: {fileID: 2789835659949126330, guid: d7176e130d6807b4481a49065bb745e0, type: 3}
   launch: {fileID: 646979354}
   room: {fileID: 646979353}
   screens:

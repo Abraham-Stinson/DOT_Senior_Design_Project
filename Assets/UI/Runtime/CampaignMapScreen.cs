@@ -130,7 +130,7 @@ namespace PirateGame.UI
         }
 
         private int EarnedMask(CampaignMapGeometry.Level level) =>
-            (1 << Mathf.Clamp(progress.StarsFor(level.sequence), 0, badgesPerLevel)) - 1;
+            (int)progress.ChallengesFor(level.sequence) & ((1 << badgesPerLevel) - 1);
 
         private void PresentNode(int index)
         {

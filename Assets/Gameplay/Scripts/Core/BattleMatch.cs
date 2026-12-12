@@ -19,15 +19,17 @@ namespace PirateGame.Gameplay
         public int CampaignLevel { get; }
         public TerritoryOwner LocalTeam { get; }
         public bool CampaignRewardEligible { get; }
+        public CampaignMatchMetrics? CampaignMetrics { get; }
 
         public BattleMatchResult(MatchWinner winner, BattleMode mode, TerritoryOwner localTeam,
-            int campaignLevel, bool campaignRewardEligible)
+            int campaignLevel, bool campaignRewardEligible, CampaignMatchMetrics? campaignMetrics = null)
         {
             Winner = winner;
             Mode = mode;
             LocalTeam = localTeam;
             CampaignLevel = campaignLevel;
             CampaignRewardEligible = campaignRewardEligible;
+            CampaignMetrics = campaignMetrics;
         }
 
         public bool Won => (Winner == MatchWinner.Blue && LocalTeam == TerritoryOwner.Blue) ||
@@ -47,6 +49,14 @@ namespace PirateGame.Gameplay
         bool pending, debugUsed, standalone;
         internal bool IsPrototype => standalone;
         public BattleMatchResult? Result { get; private set; }
+        public CombatHealth PlayerHeadquarters => launch?.Context?.LocalTeam == TerritoryOwner.Red ? redShip : blueShip;
+        public CombatHealth EnemyHeadquarters => launch?.Context?.LocalTeam == TerritoryOwner.Red ? blueShip : redShip;
+        public double? GameplayStartedAt { get; private set; }
+        private decimal activeGameplaySeconds;
+        public double ActiveGameplaySeconds => (double)activeGameplaySeconds;
+        public CampaignMatchMetrics? CampaignMetrics => GameplayStartedAt is { } start && PlayerHeadquarters
+            ? new CampaignMatchMetrics(start, ActiveGameplaySeconds, PlayerHeadquarters.CurrentHealth, PlayerHeadquarters.MaxHealth)
+            : null;
         public event Action<BattleMatchResult> Finished;
 
         internal static bool IsStopped(Scene scene) => stoppedScenes.Contains(scene.handle);
@@ -80,7 +90,19 @@ namespace PirateGame.Gameplay
         }
 
         void ShipDied(CombatHealth _) => pending = true;
-        void FixedUpdate() => Resolve();
+        internal void MarkGameplayStarted() => GameplayStartedAt ??= Time.timeAsDouble;
+
+        void FixedUpdate()
+        {
+            if (mode == BattleMode.Campaign && !Result.HasValue && !pending &&
+                BattleSessionBootstrap.CanSimulateGameplay(gameObject.scene))
+            {
+                MarkGameplayStarted();
+                // Sum fixed simulation steps so scene loading, introductions and pauses add no time.
+                activeGameplaySeconds += (decimal)Time.fixedDeltaTime;
+            }
+            Resolve();
+        }
         void Update() => Resolve();
         void LateUpdate() => Resolve();
 
@@ -97,7 +119,7 @@ namespace PirateGame.Gameplay
                 : MatchWinner.Blue;
             int level = launch ? launch.Context.CampaignLevelId : 0;
             var result = new BattleMatchResult(winner, mode, launch ? launch.Context.LocalTeam : TerritoryOwner.Blue, level,
-                launch && mode == BattleMode.Campaign && !debugUsed && !launch.Context.DevelopmentCards);
+                launch && mode == BattleMode.Campaign && !debugUsed && !launch.Context.DevelopmentCards, CampaignMetrics);
             Result = result;
             stoppedScenes.Add(gameObject.scene.handle);
             UnsubscribeShips();
