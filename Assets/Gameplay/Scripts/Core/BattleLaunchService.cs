@@ -81,6 +81,12 @@ namespace PirateGame.Gameplay
             }
             else StartCoroutine(Close(Context));
         }
+
+        public void RestartCampaign()
+        {
+            if (!IsActive || Result.HasValue || Context.Mode != BattleMode.Campaign) return;
+            StartCoroutine(Close(Context, playCampaignIntroduction: true));
+        }
         bool onlineActive;
         internal void ActivateOnline(string matchId)
         {
@@ -176,7 +182,7 @@ namespace PirateGame.Gameplay
         {
             if (Busy && !exiting) StartCoroutine(Close());
         }
-        IEnumerator Close(BattleLaunchContext replay = null)
+        IEnumerator Close(BattleLaunchContext replay = null, bool playCampaignIntroduction = false)
         {
             exiting = true;
             if (Context.Mode == BattleMode.OnlinePvP) network.LeaveLobby();
@@ -194,7 +200,7 @@ namespace PirateGame.Gameplay
             onlineActive = false; offlineLoad = null; exiting = leaveRequested = false;
             if (replay != null)
             {
-                LaunchOffline(replay);
+                LaunchOffline(replay, playCampaignIntroduction);
                 yield break;
             }
             menuCamera.gameObject.SetActive(true);

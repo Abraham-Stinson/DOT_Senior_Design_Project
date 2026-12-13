@@ -20,6 +20,9 @@ namespace PirateGame.Gameplay
         private bool originalNavigation;
         private bool onlinePresentation;
         private bool ready;
+        private bool campaignPaused;
+        private float previousTimeScale;
+        public event System.Action CampaignPauseRequested;
         private IEnumerator Start()
         {
             session = FindFirstObjectByType<BattleLaunchService>();
@@ -87,7 +90,33 @@ namespace PirateGame.Gameplay
                 SetOfflineNavigation(pausePanel.activeSelf);
                 presentation.SetPaused(pausePanel.activeSelf);
             }
-            if (Keyboard.current?.escapeKey.wasPressedThisFrame == true) Pause(!pausePanel.activeSelf);
+            if (Keyboard.current?.escapeKey.wasPressedThisFrame == true)
+            {
+                if (CampaignPauseRequested != null) CampaignPauseRequested.Invoke();
+                else Pause(!pausePanel.activeSelf);
+            }
+        }
+
+        public void SetCampaignPaused(bool paused)
+        {
+            if (!ready || !session.IsActive || session.Context.Mode != BattleMode.Campaign || campaignPaused == paused) return;
+            field.SetOfflinePaused(paused);
+            presentation.SetPaused(paused);
+            SetOfflineNavigation(false);
+            if (paused)
+            {
+                previousTimeScale = Time.timeScale;
+                campaignPaused = true;
+                Time.timeScale = 0f;
+            }
+            else RestoreCampaignClock();
+        }
+
+        void RestoreCampaignClock()
+        {
+            if (!campaignPaused) return;
+            campaignPaused = false;
+            Time.timeScale = previousTimeScale;
         }
         void Pause(bool open)
         {
@@ -122,12 +151,14 @@ namespace PirateGame.Gameplay
         }
         void EndMatch(BattleMatchResult result)
         {
+            RestoreCampaignClock();
             if (presentation) presentation.PresentResult(result);
             SetOfflineNavigation(true);
             gameObject.SetActive(false);
         }
         void OnDestroy()
         {
+            RestoreCampaignClock();
             SetOfflineNavigation(true);
             if (session) session.MatchFinished -= EndMatch;
             if (hud) hud.Requested -= Request;

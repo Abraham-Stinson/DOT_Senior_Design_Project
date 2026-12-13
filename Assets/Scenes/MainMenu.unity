@@ -1058,6 +1058,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: PirateGame.UI::PirateGame.UI.ScreenRouter
   campaignIntroductionPrefab: {fileID: 209244087173050642, guid: f2cbfc04b0987b048b5fc4f1e0d9709d, type: 3}
   levelObjectivePrefab: {fileID: 2789835659949126330, guid: d7176e130d6807b4481a49065bb745e0, type: 3}
+  campaignPausePrefab: {fileID: 1932460585514000239, guid: a6f904048e66d97418b215871c98a3a5, type: 3}
+  confirmationDialogPrefab: {fileID: 4684472713692274457, guid: c0a232ba8d6007e4db2f7c4bb1940f86, type: 3}
   launch: {fileID: 646979354}
   room: {fileID: 646979353}
   screens:

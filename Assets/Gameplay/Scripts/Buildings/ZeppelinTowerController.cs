@@ -186,6 +186,12 @@ namespace PirateGame.Gameplay.Buildings
                 }
                 return;
             }
+            if (BattleSessionBootstrap.CampaignControlsSuspended(gameObject.scene))
+            {
+                ResetSale();
+                maySell = false;
+                return;
+            }
             if (!CanOperate())
             {
                 ClearFocus();

@@ -60,6 +60,10 @@ namespace PirateGame.Gameplay
             fields.TryGetValue(scene.handle,out var field) && (field.IsRunning && field.HumanSeat(owner) ||
                 field.Online && field.Online.Simulating && field.Online.HasSeat(owner));
 
+        internal static bool CampaignControlsSuspended(Scene scene) =>
+            fields.TryGetValue(scene.handle, out var field) && field.gameMode == BattleMode.Campaign &&
+            (field.paused || field.resumedFrame == Time.frameCount) && !BattleMatch.IsStopped(scene);
+
         // Existing online terrain journals and authoritative building support have their own guards.
         internal static bool AllowsSharedSimulation(Scene scene) =>
             !fields.TryGetValue(scene.handle,out var field) || field.IsOnline || field.IsRunning;

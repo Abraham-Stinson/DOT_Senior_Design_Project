@@ -1,6 +1,6 @@
 # Geliştirme yol haritası
 
-13 Aralık 2026 · M4.4 Gameplay HUD Redesign tamamlandı. Sıradaki aşama **M4.5 — Pause Menu**. [M4.4 kapanış kaydı](QA/M4_4_Final_Acceptance.md)
+13 Aralık 2026 · M4.5 Pause Menu tamamlandı. Sıradaki aşama **M4.6 — Victory & Defeat UI**. [M4.5 kapanış kaydı](QA/M4_5_Final_Acceptance.md)
 
 | Sıra | Aşama | Durum ve kapsam |
 |---|---|---|
@@ -22,12 +22,17 @@
 | 16 | M4.4-F — Live Challenge Tracker | **Tamamlandı.** Manuel kabul verildi. [Teknik rapor](QA/M4_4_F_Live_Challenge_Tracker.md) |
 | 17 | M4.4-G — Integrated HUD Validation | **Tamamlandı.** First Voyage’da birleşik HUD doğrulandı. [Kapanış kaydı](QA/M4_4_Final_Acceptance.md) |
 | 18 | M4.4-H — Final Acceptance | **Tamamlandı.** Gameplay HUD manuel kabulü kaydedildi. |
-| 19 | M4.5 — Pause Menu | **Sıradaki aşama.** |
-| 20 | Skirmish UI Design | Açık. |
-| 21 | Multiplayer UI ve kalan UI tasarımları | Açık. Victory & Defeat, Settings ve Credits nihai tasarımları bekliyor. |
-| 22 | Campaign_01 Tutorial | Mevcut haritanın eğitim bölümüne dönüştürülmesi. |
-| 23 | Enemy AI | Rakip yapay zekâ geliştirmesi. |
-| 24 | İlk oynanabilir sürüm | Nihai QA ve Windows build. |
+| 19 | M4.5-A — Pause Menu Visual Design | **Tamamlandı.** Kullanıcı görsel kabulü verdi. [Teknik rapor](QA/M4_5_A_Pause_Menu_Visual_Design.md) |
+| 20 | M4.5-B — Keyboard Navigation & Gameplay Integration | **Tamamlandı.** Campaign Pause, Resume ve Settings manuel kabulü geçti. [Ortak teknik rapor](QA/M4_5_BC_Pause_Menu_Integration_Confirmation.md) |
+| 21 | M4.5-C — Confirmation Dialog | **Tamamlandı.** Restart, Return to Campaign ve Main Menu onayları manuel kabulü geçti. |
+| 22 | M4.5-D — Integrated Validation & Manual Acceptance | **Tamamlandı.** Mevcut birleşik PlayMode kanıtları ve kullanıcı kabulü incelendi. |
+| 23 | M4.5-E — Final Acceptance & Milestone Closure | **Tamamlandı.** [Kapanış raporu](QA/M4_5_Final_Acceptance.md) |
+| 24 | M4.6 — Victory & Defeat UI | **Sıradaki aşama.** |
+| 25 | Skirmish UI Design | Açık. Nihai Pause Menu entegrasyonu bekliyor. |
+| 26 | Multiplayer UI ve kalan UI tasarımları | Açık. Multiplayer Pause, canlı yerel menü ve simülasyon doğrulaması, Settings ve Credits nihai tasarımları bekliyor. |
+| 27 | Campaign_01 Tutorial | Mevcut haritanın eğitim bölümüne dönüştürülmesi. |
+| 28 | Enemy AI | Rakip yapay zekâ geliştirmesi. |
+| 29 | İlk oynanabilir sürüm | Nihai QA ve Windows build. |
 
 **Building Card Design** kart görselleri, çerçeveler ve kart tasarımıyla birlikte M4.4 sonrasına ertelenmiş ayrı bir backlog maddesidir.
 

@@ -21,6 +21,7 @@ namespace PirateGame.UI
         [SerializeField] private bool showTitleOnBoot;
         [SerializeField] private CampaignIntroduction campaignIntroductionPrefab;
         [SerializeField] private LevelObjectiveOverlay levelObjectivePrefab;
+        [SerializeField] private GameObject campaignPausePrefab, confirmationDialogPrefab;
         [SerializeField] private string skirmishMap = BattleLaunchContext.CompetitiveMap;
         public Page Current { get; private set; }
         public ScreenView View => screens[(int)Current];
@@ -46,6 +47,7 @@ namespace PirateGame.UI
         private LobbyPresenter online;
         private CampaignIntroduction introduction;
         private LevelObjectiveOverlay objective;
+        private CampaignPauseMenu campaignPause;
         readonly bool[] armyReady = new bool[2], editingArmy = new bool[2];
         readonly int[] armyCursor = { 5, 5 };
         readonly System.Collections.Generic.Dictionary<GameObject, TMP_Text> armyConfirmations = new();
@@ -149,6 +151,7 @@ namespace PirateGame.UI
         bool ViewingResult => launch.Result.HasValue && (Current == Page.Victory || Current == Page.Defeat);
         void OnDestroy()
         {
+            campaignPause?.Dispose();
             launch.Returned -= BattleClosed;
             launch.MatchFinished -= ShowMatchResult;
             room.Changed -= RoomChanged;
@@ -261,8 +264,21 @@ namespace PirateGame.UI
         }
         void LateUpdate()
         {
+            if (!launch.IsActive || launch.Result.HasValue || campaignPause is { IsBound: false })
+            {
+                campaignPause?.Dispose();
+                campaignPause = null;
+            }
             if (launch.IntroductionPending) { UpdateCampaignIntroduction(); return; }
-            if (launch.Busy && !ViewingResult) return;
+            if (launch.IsActive && !launch.Result.HasValue && launch.Context.Mode == BattleMode.Campaign)
+            {
+                if (campaignPause == null && campaignPausePrefab && confirmationDialogPrefab &&
+                    FindFirstObjectByType<BattleFieldHud>() is { } hud && hud)
+                    campaignPause = new CampaignPauseMenu(hud, campaignPausePrefab, confirmationDialogPrefab,
+                        OpenPausedSettings, RestartPausedCampaign, () => LeavePausedCampaign(true), () => LeavePausedCampaign(false));
+                campaignPause?.Tick(Keyboard.current);
+            }
+            if (launch.Busy && !ViewingResult && !InBattleSettings) return;
             if (Current == Page.Title && titlePressed) { titlePressed = false; Execute(Command.Start); return; }
             if (switchedFrame == Time.frameCount || focusedField) return;
             var k = Keyboard.current;
@@ -294,6 +310,44 @@ namespace PirateGame.UI
                 !(k.spaceKey.wasPressedThisFrame || k.enterKey.wasPressedThisFrame)) return;
             if (selected && selected.activeInHierarchy && selected.transform.IsChildOf(View.transform))
                 ExecuteEvents.Execute(selected, new BaseEventData(EventSystem.current), ExecuteEvents.submitHandler);
+        }
+
+        private bool InBattleSettings => Current == Page.Settings && campaignPause?.IsSettings == true;
+
+        private void OpenSettings()
+        {
+            settingsBack = Current;
+            tab = 0;
+            stagedFullscreen = Screen.fullScreen;
+            screens[(int)Page.Settings].Item("master").GetComponent<Slider>().SetValueWithoutNotify(AudioListener.volume);
+            Go(Page.Settings);
+        }
+
+        private void OpenPausedSettings()
+        {
+            launch.menuScreens.SetActive(true);
+            OpenSettings();
+        }
+
+        private void ClosePausedSettings()
+        {
+            launch.menuScreens.SetActive(false);
+            Current = settingsBack;
+            campaignPause.ShowPause();
+        }
+
+        private void RestartPausedCampaign()
+        {
+            dialogue = 0;
+            campaignSubmitArmed = false;
+            launch.RestartCampaign();
+        }
+
+        private void LeavePausedCampaign(bool campaign)
+        {
+            resultContinue = campaign;
+            resultMainMenu = !campaign;
+            launch.Leave();
         }
 
         void ReadCampaignNavigation(Keyboard keyboard)
@@ -499,7 +553,7 @@ namespace PirateGame.UI
                 }
                 return;
             }
-            if (launch.Busy)
+            if (launch.Busy && !InBattleSettings)
             {
                 if (!ViewingResult) return;
                 if (command == Command.Replay) launch.Replay();
@@ -511,6 +565,7 @@ namespace PirateGame.UI
                 }
                 return;
             }
+            if (InBattleSettings && command is not (Command.Back or Command.Tab or Command.Fullscreen or Command.ResetSettings or Command.ApplySettings)) return;
             if (QuitOpen && command != Command.CancelQuit && command != Command.ConfirmQuit && command != Command.Back) return;
             switch (command)
             {
@@ -591,9 +646,7 @@ namespace PirateGame.UI
                     ReadyPreview = false;
                     Go(Page.MainMenu); break;
                 case Command.Settings:
-                    settingsBack=Current; tab=0; stagedFullscreen=Screen.fullScreen;
-                    screens[(int)Page.Settings].Item("master").GetComponent<Slider>().SetValueWithoutNotify(AudioListener.volume);
-                    Go(Page.Settings); break;
+                    OpenSettings(); break;
                 case Command.Tab: tab=arg; Refresh(); Focus("tab" + arg); break;
                 case Command.Fullscreen: stagedFullscreen=!stagedFullscreen; Refresh(); break;
                 case Command.ResetSettings:
@@ -802,6 +855,7 @@ namespace PirateGame.UI
         }
         public void Back()
         {
+            if (InBattleSettings) { ClosePausedSettings(); return; }
             if (Current == Page.Campaign && View.GetComponent<CampaignMapScreen>().IsEntering) return;
             if (launch.Busy)
             {
