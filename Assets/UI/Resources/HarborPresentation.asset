@@ -26,3 +26,26 @@ MonoBehaviour:
   labelPadding: 9
   labelFontSize: 19
   readyPulseHz: .65
+  goldIndicatorPanel: {fileID: 21300000, guid: e42c9635c8a9eed4088c57e6416a830b, type: 3}
+  goldAmountFont: {fileID: 11400000, guid: ef83107e5122aa64aaa1ff6db0996863, type: 2}
+  goldIncomeFont: {fileID: 11400000, guid: 2a8d47c30ec8c49409b80a81c22a3f78, type: 2}
+  goldAmountInk: {r: 1, g: 0.95686275, b: 0.87058824, a: 1}
+  goldIncomeInk: {r: 0.5529412, g: 0.8745098, b: 0.8980392, a: 1}
+  commandPanel: {fileID: 21300000, guid: e42c9635c8a9eed4088c57e6416a830b, type: 3}
+  commandKeycap: {fileID: 21300000, guid: 9fd81fff7baa38542853762d1ca9ed07, type: 3}
+  commandKeycapPressed: {fileID: 21300000, guid: 772367aa8282b0e41b2d9d336dd4293f, type: 3}
+  commandKeycapUnavailable: {fileID: 21300000, guid: ca7076a688f2877458608ffff750c116, type: 3}
+  commandKeyFont: {fileID: 11400000, guid: ef83107e5122aa64aaa1ff6db0996863, type: 2}
+  commandActionFont: {fileID: 11400000, guid: 2a8d47c30ec8c49409b80a81c22a3f78, type: 2}
+  commandInk: {r: 1, g: 0.95686275, b: 0.87058824, a: 1}
+  commandKeyInk: {r: 0.09803922, g: 0.21960784, b: 0.29803923, a: 1}
+  commandProgressInk: {r: 0.95686275, g: 0.79215686, b: 0.43921569, a: 1}
+  healthBarFont: {fileID: 11400000, guid: ef83107e5122aa64aaa1ff6db0996863, type: 2}
+  healthBarTrack: {r: 0.09803922, g: 0.21960784, b: 0.29803923, a: 1}
+  healthBarFilled: {r: 0.4745098, g: 0.8392157, b: 0.41960784, a: 1}
+  healthBarEmpty: {r: 0.2509804, g: 0.33333334, b: 0.3882353, a: 1}
+  healthBarInk: {r: 1, g: 0.95686275, b: 0.87058824, a: 1}
+  challengeTitleFont: {fileID: 11400000, guid: eb317007a22365b4dac347dac561a650, type: 2}
+  challengeEarnedStar: {fileID: 21300000, guid: b5bc872861dd9a74ba5e347f90f6420e, type: 3}
+  challengeUnearnedStar: {fileID: 21300000, guid: 2e851dfecb1058c4e8f52744039b0c47, type: 3}
+  challengeInactiveInk: {r: 0.43921569, g: 0.51372549, b: 0.55294118, a: 1}

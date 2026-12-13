@@ -72,8 +72,10 @@ namespace PirateGame.Gameplay
         // Team 1 is blue, team 2 red. Online player IDs are authenticated FishNet connection IDs.
         public readonly int BluePlayerId, RedPlayerId;
         public readonly bool DevelopmentCards;
+        public readonly CampaignChallengeRules CampaignChallenges;
         public BattleLaunchContext(BattleMode mode, int level, int difficulty, ushort blue, ushort red,
-            ulong lobby = 0, string match = "", int blueId = 0, int redId = 1, string mapId = DefaultMap, TerritoryOwner localTeam = TerritoryOwner.Blue, int campaignVictory = 0)
+            ulong lobby = 0, string match = "", int blueId = 0, int redId = 1, string mapId = DefaultMap,
+            TerritoryOwner localTeam = TerritoryOwner.Blue, int campaignVictory = 0, CampaignChallengeRules campaignChallenges = null)
         {
             bool validMap = mapId == DefaultMap || mapId == CampaignMap && mode != BattleMode.OnlinePvP ||
                 mapId == CompetitiveMap && mode is BattleMode.LocalPvP or BattleMode.BattleVsAI;
@@ -98,6 +100,7 @@ namespace PirateGame.Gameplay
             if (!valid) throw new ArgumentException("Invalid battle loadout.");
             LocalTeam = localTeam;
             MapId = mapId; Mode = mode; CampaignLevelId = level; AiDifficulty = difficulty;
+            CampaignChallenges = mode == BattleMode.Campaign ? campaignChallenges : null;
             BlueLoadout = blue; RedLoadout = red; LobbyId = lobby; MatchId = match;
             BluePlayerId = blueId; RedPlayerId = redId;
         }

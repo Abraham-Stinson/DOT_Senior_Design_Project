@@ -24,6 +24,7 @@ namespace PirateGame.Gameplay
         RectTransform area;
         Camera fieldCamera;
         GoldEconomy economy;
+        LiveChallengeTracker challengeTracker;
         readonly Seat[] seats = new Seat[2];
         readonly Coin[] coins = new Coin[12];
         [SerializeField, Min(.1f)] float coinSeconds = .58f;
@@ -43,6 +44,7 @@ namespace PirateGame.Gameplay
             public TerritoryOwner Team;
             public RectTransform Wallet, Purse, Shop, Context;
             public TMP_Text Balance, Income, Gain, Caption;
+            public CueRow Buy;
             public readonly CueRow[] Rows = new CueRow[3];
             public Rect Obstacle, CargoObstruction;
             public bool CueAbove;
@@ -58,6 +60,7 @@ namespace PirateGame.Gameplay
             public Image Plate, Keycap;
             public TMP_Text Key, Action;
             public ZeppelinTowerController.CommandHint Previous;
+            public bool Pressed;
             public float Width;
         }
 
@@ -89,6 +92,13 @@ namespace PirateGame.Gameplay
                 int index = context.Mode == BattleMode.LocalPvP && team == TerritoryOwner.Red ? 1 : 0;
                 seats[index] = CreateSeat(input, team, index == 1);
             }
+            if (context.CampaignChallenges != null && seats[0] != null &&
+                BattleSessionBootstrap.TryGetField(gameObject.scene, out var field) && field.TryGetComponent<BattleMatch>(out var match))
+            {
+                var walletOffset = seats[0].Wallet.anchoredPosition;
+                challengeTracker = LiveChallengeTracker.Create(area, new Vector2(-walletOffset.x, walletOffset.y),
+                    match, context.CampaignChallenges, theme);
+            }
             for (int i = 0; i < coins.Length; i++)
             {
                 var icon = Image("Income coin", area, new(21, 21), Vector2.zero, incomeCoin ? Color.white : gold);
@@ -107,16 +117,22 @@ namespace PirateGame.Gameplay
                     if (seat?.PreviousTarget) seat.PreviousTarget.SetInteraction(false, false);
         }
 
+        internal void PresentResult(BattleMatchResult result)
+        {
+            if (challengeTracker) challengeTracker.PresentResult(result);
+        }
+
         Seat CreateSeat(ZeppelinTowerController input, TerritoryOwner team, bool right)
         {
             Color accent = team == TerritoryOwner.Blue ? blue : red;
-            var wallet = Skin("Wallet", area, new(151, 62), Vector2.zero, theme.panel).rectTransform;
+            var wallet = Skin("Wallet", area, new(151, 62), Vector2.zero, theme.goldIndicatorPanel).rectTransform;
             wallet.anchorMin = wallet.anchorMax = new Vector2(right ? 1 : 0, 1);
             wallet.pivot = new Vector2(right ? 1 : 0, 1);
             wallet.anchoredPosition = new(right ? -22 : 22, -20);
             Image("Team stripe", wallet, new(4, 28), new(65, 0), accent);
-            var icon = Image("Gold purse", wallet, new(44, 44), new(-45, 2), Color.white);
+            var icon = Image("Gold purse", wallet, new(36, 36), new(-45, 2), Color.white);
             icon.sprite = purse;
+            icon.preserveAspect = true;
             if (purse == null)
             {
                 icon.enabled = false;
@@ -128,24 +144,31 @@ namespace PirateGame.Gameplay
             var seat = new Seat
             {
                 Input = input, Team = team, Wallet = wallet, Purse = icon.rectTransform,
-                Balance = Label("Balance", wallet, 29, new(80, 32), new(29, 10)),
-                Income = Label("Income per minute", wallet, 17, new(92, 23), new(25, -15)),
+                Balance = Label("Balance", wallet, 28, new(80, 34), new(19, 14)),
+                Income = Label("Income per minute", wallet, 16, new(80, 21), new(19, -18)),
                 Gain = Label("Income feedback", wallet, 19, new(90, 26), new(8, -46)),
-                Shop = Skin("Ship shop", area, shopSize, Vector2.zero, theme.panel).rectTransform,
+                Shop = Skin("Ship shop", area, shopSize, Vector2.zero, theme.commandPanel).rectTransform,
                 Context = Rect("Interaction", area, Vector2.zero, Vector2.zero)
             };
-            seat.Income.color = accent;
+            StyleWalletLabel(seat.Balance, theme.goldAmountFont, theme.goldAmountInk);
+            StyleWalletLabel(seat.Income, theme.goldIncomeFont, theme.goldIncomeInk);
             seat.Gain.color = gold;
             seat.Caption = Label("Selected card", seat.Shop, 21, new(340, 25), new(0, 50));
+            seat.Caption.font = theme.commandKeyFont;
+            seat.Caption.fontSharedMaterial = theme.commandKeyFont.material;
+            seat.Caption.color = theme.commandInk;
+            seat.Caption.fontSizeMin = 10f;
+            seat.Caption.fontSizeMax = 21f;
+            seat.Caption.enableAutoSizing = true;
+            seat.Caption.overflowMode = TextOverflowModes.Ellipsis;
             for (int i = 0; i < seat.Rows.Length; i++) seat.Rows[i] = MakeCue(seat.Context);
-            seat.Bar = Image("Sale progress", seat.Context, Vector2.zero, Vector2.zero, theme.brass);
-            var buy = MakeCue(seat.Shop);
-            PresentCue(buy, new(input.StandardKeys ? "SPACE" : "ENTER", "BUY", -1, true));
-            buy.Plate.rectTransform.anchoredPosition = new(-77,-54);
+            seat.Bar = Image("Sale progress", seat.Context, Vector2.zero, Vector2.zero, theme.commandProgressInk);
+            seat.Buy = MakeCue(seat.Shop);
+            seat.Buy.Plate.rectTransform.anchoredPosition = new(-77,-54);
             var leave = MakeCue(seat.Shop);
             PresentCue(leave, new(input.StandardKeys ? "X" : "BACKSPACE", "LEAVE", -1, true));
             leave.Plate.rectTransform.anchoredPosition = new(77,-54);
-            foreach (var item in new[] {buy,leave}) item.Plate.rectTransform.localScale = Vector3.one * .8f;
+            seat.Buy.Plate.rectTransform.localScale = leave.Plate.rectTransform.localScale = Vector3.one * .8f;
             for (int i = 0; i < 5; i++)
             {
                 float x = (i - 2) * 68;
@@ -164,11 +187,26 @@ namespace PirateGame.Gameplay
             return seat;
         }
 
+        static void StyleWalletLabel(TMP_Text label, TMP_FontAsset font, Color color)
+        {
+            if (font)
+            {
+                label.font = font;
+                label.fontSharedMaterial = font.material;
+            }
+            label.color = color;
+            label.alignment = TextAlignmentOptions.MidlineRight;
+            label.fontSizeMax = label.fontSize;
+            label.fontSizeMin = 10f;
+            label.enableAutoSizing = true;
+        }
+
         void LateUpdate()
         {
             if (!area || !economy || !area.gameObject.activeSelf) return;
             foreach (var seat in seats) if (seat != null) Present(seat);
             ResolveOverlap();
+            if (challengeTracker) challengeTracker.PresentLive();
             foreach (var coin in coins) if (coin.Seat != null) MoveCoin(coin);
         }
 
@@ -177,7 +215,7 @@ namespace PirateGame.Gameplay
             int balance = economy.GetGold(seat.Team);
             if (balance != seat.PreviousGold)
             {
-                seat.Balance.SetText("{0}", balance);
+                seat.Balance.text = balance.ToString(CultureInfo.InvariantCulture);
                 seat.PreviousGold = balance;
                 for (int i = 0; i < 5; i++)
                 {
@@ -217,7 +255,7 @@ namespace PirateGame.Gameplay
                     seat.LastSelection = selected;
                     seat.Caption.text = placement.SelectedCard?.buildingName ?? "Empty slot";
                 }
-                seat.Caption.color = placement.CanBuy ? theme.lightInk : new Color(1f,.63f,.53f);
+                PresentCue(seat.Buy, new(seat.Input.StandardKeys ? "SPACE" : "ENTER", "BUY", -1, placement.CanBuy));
                 for (int i = 0; i < 5; i++)
                 {
                     float scale = i == selected ? 1.08f : .94f;
@@ -246,23 +284,33 @@ namespace PirateGame.Gameplay
 
         CueRow MakeCue(Transform parent)
         {
-            var plate = Skin("Command",parent,Vector2.zero,Vector2.zero,theme.parchment);
-            var cap = Skin("Keycap",plate.transform,Vector2.zero,Vector2.zero,theme.keycap);
+            var plate = Skin("Command", parent, Vector2.zero, Vector2.zero, theme.commandPanel);
+            var cap = Skin("Keycap", plate.transform, Vector2.zero, Vector2.zero, theme.commandKeycap);
             var key = Label("Key",cap.transform,theme.labelFontSize-1,Vector2.zero,Vector2.zero);
             var action = Label("Action",plate.transform,theme.labelFontSize,Vector2.zero,Vector2.zero);
-            key.color = action.color = theme.ink;
-            key.fontStyle = action.fontStyle = FontStyles.Bold;
-            return new CueRow { Plate=plate, Keycap=cap, Key=key, Action=action };
+            // Keep the shared 9-slice corners compact at command row height.
+            plate.pixelsPerUnitMultiplier = cap.pixelsPerUnitMultiplier = 2;
+            key.font = theme.commandKeyFont;
+            key.fontSharedMaterial = key.font.material;
+            action.font = theme.commandActionFont;
+            action.fontSharedMaterial = action.font.material;
+            key.alignment = action.alignment = TextAlignmentOptions.Midline;
+            key.color = theme.commandKeyInk;
+            action.color = theme.commandInk;
+            return new CueRow { Plate = plate, Keycap = cap, Key = key, Action = action };
         }
 
-        float PresentCue(CueRow row, ZeppelinTowerController.CommandHint hint)
+        float PresentCue(CueRow row, ZeppelinTowerController.CommandHint hint, bool pressed = false)
         {
             if (row.Previous.Key == hint.Key && row.Previous.Action == hint.Action &&
-                row.Previous.Cost == hint.Cost && row.Previous.Available == hint.Available) return row.Width;
+                row.Previous.Cost == hint.Cost && row.Previous.Available == hint.Available && row.Pressed == pressed)
+                return row.Width;
             row.Previous = hint;
+            row.Pressed = pressed;
             row.Key.text = hint.Key;
             row.Action.text = hint.Cost >= 0 ? $"{hint.Action}  {hint.Cost} G" : hint.Action;
-            row.Action.color = hint.Available ? theme.ink : theme.unavailable;
+            row.Keycap.sprite = !hint.Available ? theme.commandKeycapUnavailable :
+                pressed ? theme.commandKeycapPressed : theme.commandKeycap;
             float keyWidth = Mathf.Max(32, Mathf.Ceil(row.Key.GetPreferredValues().x) + theme.labelPadding);
             float actionWidth = Mathf.Ceil(row.Action.GetPreferredValues().x) + theme.labelPadding * 2;
             float height = theme.commandHeight;
@@ -288,7 +336,7 @@ namespace PirateGame.Gameplay
                 var row=seat.Rows[i];
                 row.Plate.gameObject.SetActive(i<count);
                 if (i>=count) continue;
-                float rowWidth = PresentCue(row, seat.Input.HintAt(i));
+                float rowWidth = PresentCue(row, seat.Input.HintAt(i), selling);
                 width = singleLine ? width + rowWidth + (i > 0 ? theme.commandGap : 0) : Mathf.Max(width, rowWidth);
                 row.Plate.rectTransform.anchoredPosition=new(0,height*.5f-theme.commandHeight*.5f-i*rowHeight);
             }

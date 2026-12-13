@@ -23,6 +23,30 @@ namespace PirateGame.UI
         [Min(2)] public float labelPadding = 9;
         [Min(10)] public float labelFontSize = 19;
         [Min(.1f)] public float readyPulseHz = .65f;
+        [Header("Gold indicator")]
+        public Sprite goldIndicatorPanel;
+        public TMP_FontAsset goldAmountFont, goldIncomeFont;
+        public Color goldAmountInk = new Color32(255, 244, 222, 255);
+        public Color goldIncomeInk = new Color32(141, 223, 229, 255);
+
+        [Header("Contextual commands")]
+        public Sprite commandPanel, commandKeycap, commandKeycapPressed, commandKeycapUnavailable;
+        public TMP_FontAsset commandKeyFont, commandActionFont;
+        public Color commandInk = new Color32(255, 244, 222, 255);
+        public Color commandKeyInk = new Color32(25, 56, 76, 255);
+        public Color commandProgressInk = new Color32(244, 202, 112, 255);
+
+        [Header("World health bars")]
+        public TMP_FontAsset healthBarFont;
+        public Color healthBarTrack = new Color32(25, 56, 76, 255);
+        public Color healthBarFilled = new Color32(121, 214, 107, 255);
+        public Color healthBarEmpty = new Color32(64, 85, 99, 255);
+        public Color healthBarInk = new Color32(255, 244, 222, 255);
+
+        [Header("Live Campaign challenges")]
+        public TMP_FontAsset challengeTitleFont;
+        public Sprite challengeEarnedStar, challengeUnearnedStar;
+        public Color challengeInactiveInk = new Color32(112, 131, 141, 255);
 
         public void Apply(Image image, Sprite sprite, Color tint)
         {

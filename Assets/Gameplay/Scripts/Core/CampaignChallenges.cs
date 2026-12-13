@@ -27,6 +27,11 @@ namespace PirateGame.Gameplay
         [Min(1)] public int speedLimitSeconds = 300;
         [Range(0f, 1f)] public float survivalMinimum = .50f;
 
+        public bool IsSpeedEligible(double activeSeconds) => activeSeconds >= 0 && activeSeconds <= speedLimitSeconds;
+
+        public bool IsSurvivalEligible(float healthRatio, int shipMaxHealth) =>
+            shipMaxHealth > 0 && healthRatio >= survivalMinimum;
+
         public CampaignChallenge Evaluate(BattleMatchResult result)
         {
             if (result.Mode != BattleMode.Campaign || !result.CampaignRewardEligible || !result.Won)
@@ -34,8 +39,8 @@ namespace PirateGame.Gameplay
 
             var earned = CampaignChallenge.Victory;
             if (result.CampaignMetrics is not { } metrics) return earned;
-            if (metrics.ActiveSeconds >= 0 && metrics.ActiveSeconds <= speedLimitSeconds) earned |= CampaignChallenge.Speed;
-            if (metrics.ShipMaxHealth > 0 && metrics.HealthRatio >= survivalMinimum) earned |= CampaignChallenge.Survival;
+            if (IsSpeedEligible(metrics.ActiveSeconds)) earned |= CampaignChallenge.Speed;
+            if (IsSurvivalEligible(metrics.HealthRatio, metrics.ShipMaxHealth)) earned |= CampaignChallenge.Survival;
             return earned;
         }
     }

@@ -1,6 +1,6 @@
 # Geliştirme yol haritası
 
-12 Aralık 2026 · Kullanıcı onaylı Campaign_01 önceliği.
+13 Aralık 2026 · M4.4 Gameplay HUD Redesign tamamlandı. Sıradaki aşama **M4.5 — Pause Menu**. [M4.4 kapanış kaydı](QA/M4_4_Final_Acceptance.md)
 
 | Sıra | Aşama | Durum ve kapsam |
 |---|---|---|
@@ -10,20 +10,31 @@
 | 4 | Campaign Level Selection Menu | **Tamamlandı.** Kullanıcı nihai manuel kabulü verdi. [M4.2 kabul kaydı](QA/M4_2_F_Campaign_Final_Acceptance.md) |
 | 5 | M4.3-A / R1 — Versus Introduction UI ve Cinematic Letterbox | Görsel tasarım, yeniden kullanılabilir prefab ve Campaign_01 entegrasyonu manuel kabulü geçti. |
 | 6 | M4.3-B — Story Dialogue UI | Campaign_01 letterbox diyaloğu ve klavye etkileşimleri manuel kabulü geçti. |
-| 7 | M4.3-C — Level Objective & Challenges UI | Bölüm hedefi, maç öncesi onay ve mücadele takibi. Manuel kabul bekliyor. |
-| 8 | M4.3-D — Battle Introduction Integration & Animations | Giriş ekranlarının sahne entegrasyonu ve animasyonları. |
-| 9 | M4.3-E — Card Selection Bypass & Gameplay Start Control | Campaign_01’de mevcut üç kartın otomatik donatılması, kart seçiminin atlanması ve aktif oynanışın başlatılması. |
-| 10 | M4.3-F — Final Acceptance | Campaign_01 bölüm deneyiminin kabulü. |
-| 11 | Skirmish UI Design | Campaign_01 deneyimi sonrasında. |
-| 12 | Multiplayer UI ve kalan UI tasarımları | Campaign_01 deneyimi sonrasında. |
-| 13 | Campaign_01 Tutorial | Mevcut haritanın eğitim bölümüne dönüştürülmesi. |
-| 14 | Enemy AI | Rakip yapay zekâ geliştirmesi. |
-| 15 | İlk oynanabilir sürüm | Nihai QA ve Windows build. |
+| 7 | M4.3-C — Level Objective & Challenges UI | Bölüm hedefi, maç öncesi onay ve mücadele takibi manuel kabulü geçti. |
+| 8 | M4.3-D — Battle Introduction Integration & Animations | Campaign_01 giriş ekranları ve animasyonları kabul edilen akışta çalışıyor. |
+| 9 | M4.3-E — Card Selection Bypass & Gameplay Start Control | Campaign_01’de mevcut üç kart otomatik donatılıyor. Objective onayından sonra maç başlıyor. |
+| 10 | M4.3-F — Final Acceptance | Campaign Battle Introduction manuel kabulü geçti. |
+| 11 | M4.4-A — Existing Gameplay HUD Analysis | **Tamamlandı.** Mevcut yerleşim, etkileşim ve görünürlük kuralları incelendi. |
+| 12 | M4.4-B — Gold Indicator Redesign | **Tamamlandı.** Manuel kabul verildi. [Teknik rapor](QA/M4_4_B_Gold_Indicator_Redesign.md) |
+| 13 | M4.4-C — Contextual Action Prompts Redesign | **Tamamlandı.** Manuel kabul verildi. [Teknik rapor](QA/M4_4_C_Contextual_Action_Prompts_Redesign.md) |
+| 14 | M4.4-D — Health Bar Redesign | **Tamamlandı.** Manuel kabul verildi. [Teknik rapor](QA/M4_4_D_Health_Bar_Redesign.md) |
+| 15 | M4.4-E — HQ Card Shop Panel Redesign | **Tamamlandı.** Manuel kabul verildi. [Teknik rapor](QA/M4_4_E_HQ_Card_Shop_Panel_Redesign.md) |
+| 16 | M4.4-F — Live Challenge Tracker | **Tamamlandı.** Manuel kabul verildi. [Teknik rapor](QA/M4_4_F_Live_Challenge_Tracker.md) |
+| 17 | M4.4-G — Integrated HUD Validation | **Tamamlandı.** First Voyage’da birleşik HUD doğrulandı. [Kapanış kaydı](QA/M4_4_Final_Acceptance.md) |
+| 18 | M4.4-H — Final Acceptance | **Tamamlandı.** Gameplay HUD manuel kabulü kaydedildi. |
+| 19 | M4.5 — Pause Menu | **Sıradaki aşama.** |
+| 20 | Skirmish UI Design | Açık. |
+| 21 | Multiplayer UI ve kalan UI tasarımları | Açık. Victory & Defeat, Settings ve Credits nihai tasarımları bekliyor. |
+| 22 | Campaign_01 Tutorial | Mevcut haritanın eğitim bölümüne dönüştürülmesi. |
+| 23 | Enemy AI | Rakip yapay zekâ geliştirmesi. |
+| 24 | İlk oynanabilir sürüm | Nihai QA ve Windows build. |
+
+**Building Card Design** kart görselleri, çerçeveler ve kart tasarımıyla birlikte M4.4 sonrasına ertelenmiş ayrı bir backlog maddesidir.
 
 Hedeflenen Campaign_01 akışı **Campaign World Map → Level Entry Transition → Campaign_01 Gameplay Scene → Versus Introduction → Story Dialogue → Level Objective & Challenges → Active Gameplay**.
 
 İlk oynanabilir sürüm sonrası karakter konsept tasarımı, karakter artwork üretimi ve Versus ile Dialogue ekranlarının güncellenmesi zorunludur. Diyalog revizyonunda oyuncu solda, düşman sağda ve iki karakter de görünür kalır. Aktif konuşma paneli konuşmacının tarafına geçer. [İlk sürüm sonrası zorunlu revizyonlar](QA/Post_Release_Required_Revisions.md)
 
-Campaign_02–10 gameplay haritaları ertelendi. Kalıcı Campaign ilerleme kaydı ve ilerlemeye göre bölüm açma açık. Mevcut menü ilerlemesi oturumluk zafer kayıtlarından okunuyor. Campaign_01 Speed ve Survival eşikleri, Enemy AI ve bölüm dengesi tamamlandığında yeniden değerlendirilecek. Aktif gameplay Challenge HUD ayrı bir açık geliştirme maddesidir. Çevre animasyonları, hareketli bulutlar, dinamik dalgalar ve parallax ilk oynanabilir sürümün kapsamı dışında.
+Campaign_02–10 gameplay haritaları ertelendi. Kalıcı Campaign ilerleme kaydı ve ilerlemeye göre bölüm açma açık. Mevcut menü ilerlemesi oturumluk zafer kayıtlarından okunuyor. Campaign_01 Speed ve Survival eşikleri, Enemy AI ve bölüm dengesi tamamlandığında yeniden değerlendirilecek. Çevre animasyonları, hareketli bulutlar, dinamik dalgalar ve parallax ilk oynanabilir sürümün kapsamı dışında.
 
 REV-001 ve REV-002 ertelendi ve ilk sürüm teslimi öncesinde zorunlu kalem olarak açık kaldı. Gerçek iki bilgisayarlı Steam kabulü bekliyor. [Zorunlu revizyonlar](QA/M3_4_Required_Revisions.md) · [Bekleyen Steam kabulü](QA/PendingMultiplayerAcceptance.md)

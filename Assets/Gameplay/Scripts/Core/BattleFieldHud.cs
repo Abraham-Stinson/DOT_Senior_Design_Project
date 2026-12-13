@@ -120,8 +120,9 @@ namespace PirateGame.Gameplay
             offlineEvents.sendNavigationEvents = menus && originalNavigation;
             if (!menus) offlineEvents.SetSelectedGameObject(null);
         }
-        void EndMatch(BattleMatchResult _)
+        void EndMatch(BattleMatchResult result)
         {
+            if (presentation) presentation.PresentResult(result);
             SetOfflineNavigation(true);
             gameObject.SetActive(false);
         }

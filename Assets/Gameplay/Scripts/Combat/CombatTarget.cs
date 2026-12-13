@@ -2,6 +2,7 @@ using UnityEngine;
 using TMPro;
 using PirateGame.Gameplay.Buildings;
 using PirateGame.Gameplay.Terrain;
+using PirateGame.UI;
 
 namespace PirateGame.Gameplay.Combat
 {
@@ -23,9 +24,12 @@ namespace PirateGame.Gameplay.Combat
         [SerializeField, Min(0.01f)] private float barHeight = 0.09f;
         [SerializeField] private int sortingOrder = 19;
 
-        private Sprite barSprite;
+        private static Sprite segmentSprite, backgroundSprite;
+        private static Texture2D backgroundMask;
+        private static int barUsers;
         private Transform barRoot;
         private SpriteRenderer barBackground;
+        private GameplayPresentationTheme barTheme;
         [SerializeField, Min(0)] int criticalHealth = 5;
         [SerializeField, Min(.1f)] float hitDisplaySeconds = 1.5f;
         [SerializeField] BuildingUpgradeData criticalCannonData;
@@ -163,38 +167,73 @@ namespace PirateGame.Gameplay.Combat
 
         private void CreateBar()
         {
-            barSprite = Sprite.Create(Texture2D.whiteTexture,
-                new Rect(0, 0, 1, 1), new Vector2(0.5f, 0.5f), 1f);
-            barSprite.name = "RuntimeHealthBar";
+            if (!backgroundSprite) CreateBarSprites();
+            barUsers++;
+            barTheme = GameplayPresentationTheme.Shared;
 
             var root = new GameObject("CombatHealthBar");
             barRoot = root.transform;
             barRoot.SetParent(transform, false);
             barRoot.localPosition = new Vector3(barOffset.x, barOffset.y, 0f);
 
-            barBackground = CreateBarPart("Background", sortingOrder);
-            barBackground.color = new Color(.62f, .41f, .20f, 1f);
+            barBackground = CreateBarPart("Background", sortingOrder, backgroundSprite);
+            barBackground.drawMode = SpriteDrawMode.Sliced;
+            barBackground.color = barTheme.healthBarTrack;
 
             segments = new SpriteRenderer[6];
             for (int i = 0; i < segments.Length; i++)
-                segments[i] = CreateBarPart("Health segment", sortingOrder + 1);
+                segments[i] = CreateBarPart("Health segment", sortingOrder + 1, segmentSprite);
             var label = new GameObject("Health and rank");
             label.transform.SetParent(barRoot, false);
             healthLabel = label.AddComponent<TextMeshPro>();
-            healthLabel.fontSize = 1.65f;
-            healthLabel.alignment = TextAlignmentOptions.Center;
+            healthLabel.font = barTheme.healthBarFont;
+            healthLabel.fontSharedMaterial = barTheme.healthBarFont.material;
+            healthLabel.color = barTheme.healthBarInk;
+            healthLabel.fontSize = healthLabel.fontSizeMax = 1.65f;
+            healthLabel.fontSizeMin = .4f;
+            healthLabel.enableAutoSizing = true;
+            healthLabel.textWrappingMode = TextWrappingModes.NoWrap;
+            healthLabel.alignment = TextAlignmentOptions.Midline;
             healthLabel.rectTransform.sizeDelta = new(2f, .25f);
+            // Keep Nunito's glyphs clear of the track without moving the label anchor.
+            healthLabel.margin = new Vector4(0f, 0f, 0f, .05f);
             healthLabel.transform.localPosition = new(0f, .17f, 0f);
             healthLabel.GetComponent<MeshRenderer>().sortingOrder = sortingOrder + 2;
             RefreshBar();
         }
 
-        private SpriteRenderer CreateBarPart(string partName, int order)
+        private static void CreateBarSprites()
+        {
+            segmentSprite = Sprite.Create(Texture2D.whiteTexture,
+                new Rect(0, 0, 1, 1), new Vector2(.5f, .5f), 1f);
+            segmentSprite.name = "Health bar segment";
+
+            // A monochrome mask keeps the same corner radius on wide HQ and narrow building tracks.
+            const int size = 16, radius = 6;
+            backgroundMask = new Texture2D(size, size, TextureFormat.RGBA32, false)
+                { name = "Health bar corner mask", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            var pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float dx = Mathf.Max(0f, Mathf.Abs(x + .5f - size * .5f) - (size * .5f - radius));
+                float dy = Mathf.Max(0f, Mathf.Abs(y + .5f - size * .5f) - (size * .5f - radius));
+                float coverage = Mathf.Clamp01(radius + .5f - Mathf.Sqrt(dx * dx + dy * dy));
+                pixels[y * size + x] = new Color32(255, 255, 255, (byte)(coverage * 255));
+            }
+            backgroundMask.SetPixels32(pixels);
+            backgroundMask.Apply(false, true);
+            backgroundSprite = Sprite.Create(backgroundMask, new Rect(0, 0, size, size), new Vector2(.5f, .5f),
+                300f, 0, SpriteMeshType.FullRect, Vector4.one * radius);
+            backgroundSprite.name = "Health bar rounded track";
+        }
+
+        private SpriteRenderer CreateBarPart(string partName, int order, Sprite sprite)
         {
             var obj = new GameObject(partName);
             obj.transform.SetParent(barRoot, false);
             var renderer = obj.AddComponent<SpriteRenderer>();
-            renderer.sprite = barSprite;
+            renderer.sprite = sprite;
             renderer.sortingOrder = order;
             return renderer;
         }
@@ -208,7 +247,8 @@ namespace PirateGame.Gameplay.Combat
 
             float width = Mathf.Max(.1f, barWidth);
             float height = Mathf.Max(.06f, barHeight);
-            barBackground.transform.localScale = new(width, height, 1);
+            barBackground.size = new(width, height);
+            healthLabel.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
             float step = (width - .02f) / segments.Length;
             for (int i = 0; i < segments.Length; i++)
             {
@@ -216,7 +256,7 @@ namespace PirateGame.Gameplay.Combat
                 segment.transform.localScale = new(step * .87f, height * .72f, 1);
                 segment.transform.localPosition = new(-width * .5f + .01f + step * (i + .5f), 0, 0);
                 float amount = Mathf.Clamp01(Health.HealthNormalized * segments.Length - i);
-                segment.color = Color.Lerp(new(.39f,.17f,.18f), new(.53f,.84f,.48f), amount);
+                segment.color = Color.Lerp(barTheme.healthBarEmpty, barTheme.healthBarFilled, amount);
             }
             string rank = upgrade && upgrade.CurrentLevel > 1 ? (upgrade.CurrentLevel == 3 ? "<color=#F8CF86>^^</color>  " : "<color=#F8CF86>^</color>  ") : "";
             healthLabel.text = $"{rank}{Health.CurrentHealth}/{Health.MaxHealth}";
@@ -236,7 +276,13 @@ namespace PirateGame.Gameplay.Combat
 
         private void OnDestroy()
         {
-            if (barSprite != null) Destroy(barSprite);
+            if (segments == null || --barUsers != 0) return;
+            Destroy(segmentSprite);
+            Destroy(backgroundSprite);
+            Destroy(backgroundMask);
+            segmentSprite = null;
+            backgroundSprite = null;
+            backgroundMask = null;
         }
 
         private void OnDrawGizmosSelected()

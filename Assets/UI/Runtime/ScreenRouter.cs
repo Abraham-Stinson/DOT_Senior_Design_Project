@@ -109,7 +109,8 @@ namespace PirateGame.UI
             if (EventSystem.current) EventSystem.current.sendNavigationEvents = true;
             launch.LaunchOffline(new BattleLaunchContext(mode,mode == BattleMode.Campaign ? SelectedLevel : 0,
                 difficulty,Hand(0),Hand(1),mapId:mode == BattleMode.Campaign ? BattleLaunchContext.CampaignMap :
-                    skirmishMap,campaignVictory:progress.LastVictory));
+                    skirmishMap,campaignVictory:progress.LastVictory,
+                campaignChallenges: mode == BattleMode.Campaign ? ChallengeRules(SelectedLevel) : null));
         }
         void BattleClosed()
         {
@@ -340,8 +341,9 @@ namespace PirateGame.UI
         bool BeginCampaignIntroduction(CampaignMapGeometry.Level level)
         {
             ushort hand = BattleCards.Starters;
+            var challengeRules = ChallengeRules(level.sequence);
             if (!campaignIntroductionPrefab || !campaignIntroductionPrefab.Ready || !levelObjectivePrefab ||
-                !levelObjectivePrefab.Ready || ChallengeRules(level.sequence) == null ||
+                !levelObjectivePrefab.Ready || challengeRules == null ||
                 catalog.dialogue == null || catalog.dialogue.Length == 0 ||
                 Array.Exists(catalog.dialogue, line => line == null || string.IsNullOrWhiteSpace(line.text)) ||
                 !BattleCards.Valid(hand) ||
@@ -355,7 +357,8 @@ namespace PirateGame.UI
             SelectedLevel = level.sequence;
             dialogue = 0;
             launch.LaunchOffline(new BattleLaunchContext(BattleMode.Campaign, SelectedLevel, difficulty, hand, hand,
-                mapId: BattleLaunchContext.CampaignMap, campaignVictory: progress.LastVictory), playCampaignIntroduction: true);
+                mapId: BattleLaunchContext.CampaignMap, campaignVictory: progress.LastVictory,
+                campaignChallenges: challengeRules), playCampaignIntroduction: true);
             return launch.IntroductionPending;
         }
 
