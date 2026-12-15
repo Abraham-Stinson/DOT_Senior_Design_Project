@@ -18,7 +18,8 @@ namespace PirateGame.UI
                 return false;
             int level = result.CampaignLevel;
             bool firstWin = RecordPreviewWin(level);
-            if (IsCompleted(level) && rules != null) challenges[level - 1] |= rules.Evaluate(result);
+            if (IsCompleted(level))
+                challenges[level - 1] |= result.EarnedChallenges ?? rules?.Evaluate(result) ?? CampaignChallenge.None;
             return firstWin;
         }
         public bool RecordPreviewWin(int level)

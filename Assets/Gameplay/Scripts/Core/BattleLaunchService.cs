@@ -79,7 +79,7 @@ namespace PirateGame.Gameplay
                 exiting = true;
                 SceneManager.LoadSceneAsync(Context.MapId, LoadSceneMode.Single);
             }
-            else StartCoroutine(Close(Context));
+            else StartCoroutine(Close(Context, playCampaignIntroduction: Context.Mode == BattleMode.Campaign));
         }
 
         public void RestartCampaign()

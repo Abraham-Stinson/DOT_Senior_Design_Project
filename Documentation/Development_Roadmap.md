@@ -1,6 +1,6 @@
 # Geliştirme yol haritası
 
-13 Aralık 2026 · M4.5 Pause Menu tamamlandı. Sıradaki aşama **M4.6 — Victory & Defeat UI**. [M4.5 kapanış kaydı](QA/M4_5_Final_Acceptance.md)
+M4.6 Victory & Defeat UI tamamlandı. Sıradaki aşama **M4.7 — Campaign_01 Tutorial**. [M4.6 kapanış kaydı](QA/M4_6_Final_Acceptance.md)
 
 | Sıra | Aşama | Durum ve kapsam |
 |---|---|---|
@@ -27,16 +27,18 @@
 | 21 | M4.5-C — Confirmation Dialog | **Tamamlandı.** Restart, Return to Campaign ve Main Menu onayları manuel kabulü geçti. |
 | 22 | M4.5-D — Integrated Validation & Manual Acceptance | **Tamamlandı.** Mevcut birleşik PlayMode kanıtları ve kullanıcı kabulü incelendi. |
 | 23 | M4.5-E — Final Acceptance & Milestone Closure | **Tamamlandı.** [Kapanış raporu](QA/M4_5_Final_Acceptance.md) |
-| 24 | M4.6 — Victory & Defeat UI | **Sıradaki aşama.** |
-| 25 | Skirmish UI Design | Açık. Nihai Pause Menu entegrasyonu bekliyor. |
-| 26 | Multiplayer UI ve kalan UI tasarımları | Açık. Multiplayer Pause, canlı yerel menü ve simülasyon doğrulaması, Settings ve Credits nihai tasarımları bekliyor. |
-| 27 | Campaign_01 Tutorial | Mevcut haritanın eğitim bölümüne dönüştürülmesi. |
-| 28 | Enemy AI | Rakip yapay zekâ geliştirmesi. |
-| 29 | İlk oynanabilir sürüm | Nihai QA ve Windows build. |
+| 24 | M4.6-A — Victory & Defeat Visual Design | **Tamamlandı.** Ortak sonuç prefabı kullanıcı görsel kabulünü geçti. [Teknik rapor](QA/M4_6_A_Victory_Defeat_Visual_Design.md) |
+| 25 | M4.6-B/C — Battle Result Animations & Runtime Integration | **Tamamlandı.** Birleşik sonuç sunumu, maç entegrasyonu ve menü geçişleri manuel kabulü geçti. [Teknik rapor](QA/M4_6_BC_Battle_Result_Animations_Integration.md) |
+| 26 | M4.6-D — Final Validation, Manual Acceptance & Milestone Closure | **Tamamlandı.** Mevcut test kanıtları ve kullanıcı kabulüyle M4.6 kapatıldı. [Kapanış raporu](QA/M4_6_Final_Acceptance.md) |
+| 27 | M4.7 — Campaign_01 Tutorial | **Sıradaki aşama.** Mevcut haritanın eğitim bölümüne dönüştürülmesi. |
+| 28 | Skirmish UI Design | Açık. Nihai Pause Menu ve sonuç ekranı entegrasyonları bekliyor. |
+| 29 | Multiplayer UI ve kalan UI tasarımları | Açık. Multiplayer Pause ve sonuç ekranı, canlı yerel menü ve simülasyon doğrulaması, Settings ve Credits nihai tasarımları bekliyor. |
+| 30 | Enemy AI | Rakip yapay zekâ geliştirmesi. |
+| 31 | İlk oynanabilir sürüm | Nihai QA ve Windows build. |
 
 **Building Card Design** kart görselleri, çerçeveler ve kart tasarımıyla birlikte M4.4 sonrasına ertelenmiş ayrı bir backlog maddesidir.
 
-Hedeflenen Campaign_01 akışı **Campaign World Map → Level Entry Transition → Campaign_01 Gameplay Scene → Versus Introduction → Story Dialogue → Level Objective & Challenges → Active Gameplay**.
+Campaign_01 temel arayüz döngüsü tamamlandı. **Main Menu → Campaign World Map → First Voyage → Level Entry Transition → Card Selection Bypass → Versus Introduction → Story Dialogue → Level Objective & Challenges → Active Gameplay → Victory / Defeat → Replay / Return to Campaign / Main Menu**.
 
 İlk oynanabilir sürüm sonrası karakter konsept tasarımı, karakter artwork üretimi ve Versus ile Dialogue ekranlarının güncellenmesi zorunludur. Diyalog revizyonunda oyuncu solda, düşman sağda ve iki karakter de görünür kalır. Aktif konuşma paneli konuşmacının tarafına geçer. [İlk sürüm sonrası zorunlu revizyonlar](QA/Post_Release_Required_Revisions.md)
 

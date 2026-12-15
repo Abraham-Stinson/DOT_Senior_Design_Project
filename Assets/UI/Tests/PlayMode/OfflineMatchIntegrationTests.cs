@@ -393,7 +393,10 @@ namespace PirateGame.UI.Tests
             var sessionProgress = Read<CampaignPreviewProgress>(ui,"progress");
             Assert.AreEqual(CampaignChallenge.Victory | CampaignChallenge.Speed | CampaignChallenge.Survival,
                 sessionProgress.ChallengesFor(1));
-            ui.Execute(Command.ContinueResult);
+            yield return Until(() => ui.CampaignResult && ui.CampaignResult.InputReady, "Campaign result navigation is ready");
+            yield return null;
+            yield return KeyPress(Key.DownArrow);
+            yield return KeyPress(Key.Enter);
             yield return Until(() => ui.Current == Page.Campaign && !ui.launch.Busy, "Return to Campaign after victory");
             var counter = ui.View.transform.Find("ScreenOverlay/CampaignProgress/Counter").GetComponent<TMPro.TMP_Text>();
             Assert.AreEqual("1 / 10",counter.text);

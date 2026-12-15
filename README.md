@@ -7,4 +7,6 @@ M4.2 Campaign Level Selection Menu tamamlandı ve manuel kabulü geçti. Dünya 
 
 **M4.4 Gameplay HUD Redesign tamamlandı.** Gold Indicator, bağlamsal komutlar, sağlık göstergeleri ve HQ Card Shop ortak UI stiline güncellendi. Campaign maçlarında canlı mücadele takibi eklendi. Building Card Design ayrı geliştirme maddesi olarak duruyor. [M4.4 kapanış raporu](Documentation/QA/M4_4_Final_Acceptance.md)
 
-**M4.5 Pause Menu tamamlandı ve manuel kabulü geçti.** Campaign maçlarında klavye kontrollü Pause, mevcut Settings ekranına dönüş ve üç işlem için ortak onay ekranı çalışıyor. Sıradaki aşama **M4.6 — Victory & Defeat UI**. [M4.5 kapanış raporu](Documentation/QA/M4_5_Final_Acceptance.md)
+**M4.5 Pause Menu tamamlandı ve manuel kabulü geçti.** Campaign maçlarında klavye kontrollü Pause, mevcut Settings ekranına dönüş ve üç işlem için ortak onay ekranı çalışıyor. [M4.5 kapanış raporu](Documentation/QA/M4_5_Final_Acceptance.md)
+
+**M4.6 Victory & Defeat UI tamamlandı ve manuel kabulü geçti.** First Voyage’un temel arayüz döngüsü, bölüm girişinden kesin maç sonucu ve mücadele yıldızlarına, ardından Replay, Return to Campaign ve Main Menu seçeneklerine kadar çalışıyor. Campaign ilerlemesi oturumluk. Sıradaki aşama **M4.7 — Campaign_01 Tutorial**. [M4.6 kapanış raporu](Documentation/QA/M4_6_Final_Acceptance.md)

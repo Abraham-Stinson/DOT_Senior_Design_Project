@@ -152,7 +152,11 @@ namespace PirateGame.Gameplay
         void EndMatch(BattleMatchResult result)
         {
             RestoreCampaignClock();
-            if (presentation) presentation.PresentResult(result);
+            if (presentation)
+            {
+                presentation.PresentResult(result);
+                if (result.Mode == BattleMode.Campaign) presentation.SetPaused(true);
+            }
             SetOfflineNavigation(true);
             gameObject.SetActive(false);
         }

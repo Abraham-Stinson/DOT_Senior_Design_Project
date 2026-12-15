@@ -20,9 +20,11 @@ namespace PirateGame.Gameplay
         public TerritoryOwner LocalTeam { get; }
         public bool CampaignRewardEligible { get; }
         public CampaignMatchMetrics? CampaignMetrics { get; }
+        public CampaignChallenge? EarnedChallenges { get; }
 
         public BattleMatchResult(MatchWinner winner, BattleMode mode, TerritoryOwner localTeam,
-            int campaignLevel, bool campaignRewardEligible, CampaignMatchMetrics? campaignMetrics = null)
+            int campaignLevel, bool campaignRewardEligible, CampaignMatchMetrics? campaignMetrics = null,
+            CampaignChallengeRules campaignRules = null)
         {
             Winner = winner;
             Mode = mode;
@@ -30,6 +32,8 @@ namespace PirateGame.Gameplay
             CampaignLevel = campaignLevel;
             CampaignRewardEligible = campaignRewardEligible;
             CampaignMetrics = campaignMetrics;
+            EarnedChallenges = null;
+            EarnedChallenges = campaignRules?.Evaluate(this);
         }
 
         public bool Won => (Winner == MatchWinner.Blue && LocalTeam == TerritoryOwner.Blue) ||
@@ -119,7 +123,8 @@ namespace PirateGame.Gameplay
                 : MatchWinner.Blue;
             int level = launch ? launch.Context.CampaignLevelId : 0;
             var result = new BattleMatchResult(winner, mode, launch ? launch.Context.LocalTeam : TerritoryOwner.Blue, level,
-                launch && mode == BattleMode.Campaign && !debugUsed && !launch.Context.DevelopmentCards, CampaignMetrics);
+                launch && mode == BattleMode.Campaign && !debugUsed && !launch.Context.DevelopmentCards, CampaignMetrics,
+                launch ? launch.Context.CampaignChallenges : null);
             Result = result;
             stoppedScenes.Add(gameObject.scene.handle);
             UnsubscribeShips();

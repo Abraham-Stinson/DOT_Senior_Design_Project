@@ -22,6 +22,7 @@ namespace PirateGame.UI
         [SerializeField] private CampaignIntroduction campaignIntroductionPrefab;
         [SerializeField] private LevelObjectiveOverlay levelObjectivePrefab;
         [SerializeField] private GameObject campaignPausePrefab, confirmationDialogPrefab;
+        [SerializeField] private BattleResultOverlay battleResultPrefab;
         [SerializeField] private string skirmishMap = BattleLaunchContext.CompetitiveMap;
         public Page Current { get; private set; }
         public ScreenView View => screens[(int)Current];
@@ -48,6 +49,7 @@ namespace PirateGame.UI
         private CampaignIntroduction introduction;
         private LevelObjectiveOverlay objective;
         private CampaignPauseMenu campaignPause;
+        public BattleResultOverlay CampaignResult { get; private set; }
         readonly bool[] armyReady = new bool[2], editingArmy = new bool[2];
         readonly int[] armyCursor = { 5, 5 };
         readonly System.Collections.Generic.Dictionary<GameObject, TMP_Text> armyConfirmations = new();
@@ -118,6 +120,7 @@ namespace PirateGame.UI
         {
             ClearCampaignIntroduction();
             ClearLevelObjective();
+            ClearCampaignResult();
             observedLobby = 0; ReadyPreview = false;
             if (!string.IsNullOrEmpty(launch.OnlineExitNotice)) online.Lost(launch.OnlineExitNotice);
             if (resultMainMenu)
@@ -145,13 +148,26 @@ namespace PirateGame.UI
             };
             if (result.CampaignLevel > 0) SelectedLevel = result.CampaignLevel;
             showReward = progress.RecordResult(result, ChallengeRules(result.CampaignLevel)) && result.CampaignLevel == 2;
-            Go(result.Winner == MatchWinner.Draw || result.Won || result.Mode == BattleMode.LocalPvP
-                ? Page.Victory : Page.Defeat);
+            var page = result.Winner == MatchWinner.Draw || result.Won || result.Mode == BattleMode.LocalPvP
+                ? Page.Victory : Page.Defeat;
+            if (result.Mode == BattleMode.Campaign && result.Winner != MatchWinner.Draw && battleResultPrefab)
+            {
+                campaignPause?.Dispose();
+                campaignPause = null;
+                Go(page, showPage: false);
+                CampaignResult = Instantiate(battleResultPrefab, GetComponentInParent<Canvas>().rootCanvas.transform, false);
+                CampaignResult.name = battleResultPrefab.name;
+                CampaignResult.Begin(result, ReplayCampaignResult, () => LeaveCampaignBattle(true), () => LeaveCampaignBattle(false));
+                return;
+            }
+            Go(page);
         }
-        bool ViewingResult => launch.Result.HasValue && (Current == Page.Victory || Current == Page.Defeat);
+
+        bool ViewingResult => launch.Result.HasValue && Current is Page.Victory or Page.Defeat && View.gameObject.activeInHierarchy;
         void OnDestroy()
         {
             campaignPause?.Dispose();
+            ClearCampaignResult();
             launch.Returned -= BattleClosed;
             launch.MatchFinished -= ShowMatchResult;
             room.Changed -= RoomChanged;
@@ -198,7 +214,7 @@ namespace PirateGame.UI
             foreach (var candidate in View.GetComponentsInChildren<Selectable>())
                 if (candidate.IsInteractable()) { candidate.Select(); return; }
         }
-        void Go(Page page)
+        void Go(Page page, bool showPage = true)
         {
             var selected = EventSystem.current?.currentSelectedGameObject;
             if (Current == Page.MainMenu && page != Page.MainMenu && selected && selected.GetComponent<MenuKitButton>())
@@ -208,7 +224,7 @@ namespace PirateGame.UI
             Current = page;
             var keyboard = Keyboard.current;
             campaignSubmitArmed = page == Page.Campaign && keyboard?.enterKey.isPressed != true && keyboard?.spaceKey.isPressed != true;
-            if (EventSystem.current) EventSystem.current.sendNavigationEvents = UseMenuNavigation;
+            if (EventSystem.current) EventSystem.current.sendNavigationEvents = showPage && UseMenuNavigation;
             if (OfflinePrep)
             {
                 Array.Clear(armyReady, 0, armyReady.Length);
@@ -216,7 +232,8 @@ namespace PirateGame.UI
             }
             switchedFrame = Time.frameCount;
             held = peeking = false;
-            foreach (var screen in screens) screen.gameObject.SetActive(screen.page == page);
+            foreach (var screen in screens) screen.gameObject.SetActive(showPage && screen.page == page);
+            if (!showPage) return;
             Refresh();
             Focus(DefaultFocus());
         }
@@ -270,12 +287,17 @@ namespace PirateGame.UI
                 campaignPause = null;
             }
             if (launch.IntroductionPending) { UpdateCampaignIntroduction(); return; }
+            if (CampaignResult)
+            {
+                CampaignResult.ReadKeyboard(Keyboard.current);
+                return;
+            }
             if (launch.IsActive && !launch.Result.HasValue && launch.Context.Mode == BattleMode.Campaign)
             {
                 if (campaignPause == null && campaignPausePrefab && confirmationDialogPrefab &&
                     FindFirstObjectByType<BattleFieldHud>() is { } hud && hud)
                     campaignPause = new CampaignPauseMenu(hud, campaignPausePrefab, confirmationDialogPrefab,
-                        OpenPausedSettings, RestartPausedCampaign, () => LeavePausedCampaign(true), () => LeavePausedCampaign(false));
+                        OpenPausedSettings, RestartPausedCampaign, () => LeaveCampaignBattle(true), () => LeaveCampaignBattle(false));
                 campaignPause?.Tick(Keyboard.current);
             }
             if (launch.Busy && !ViewingResult && !InBattleSettings) return;
@@ -343,8 +365,25 @@ namespace PirateGame.UI
             launch.RestartCampaign();
         }
 
-        private void LeavePausedCampaign(bool campaign)
+        private void ReplayCampaignResult()
         {
+            dialogue = 0;
+            campaignSubmitArmed = false;
+            ClearCampaignResult();
+            launch.Replay();
+        }
+
+        private void ClearCampaignResult()
+        {
+            if (!CampaignResult) return;
+            CampaignResult.gameObject.SetActive(false);
+            Destroy(CampaignResult.gameObject);
+            CampaignResult = null;
+        }
+
+        private void LeaveCampaignBattle(bool campaign)
+        {
+            ClearCampaignResult();
             resultContinue = campaign;
             resultMainMenu = !campaign;
             launch.Leave();
@@ -973,7 +1012,7 @@ namespace PirateGame.UI
                         $"LEVEL {result.CampaignLevel} — {catalog.stages[result.CampaignLevel-1].title}" :
                         result.Mode == BattleMode.LocalPvP ? "LOCAL PVP" : "SKIRMISH");
                     var stageRules = ChallengeRules(result.CampaignLevel);
-                    var earned = stageRules?.Evaluate(result) ??
+                    var earned = result.EarnedChallenges ?? stageRules?.Evaluate(result) ??
                         (result.Mode == BattleMode.Campaign && result.Won && result.CampaignRewardEligible
                             ? CampaignChallenge.Victory : CampaignChallenge.None);
                     var starRow = v.Item("stars");

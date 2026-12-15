@@ -2,6 +2,8 @@ using NUnit.Framework;
 using PirateGame.Gameplay;
 using PirateGame.Gameplay.Territory;
 using UnityEditor;
+using UnityEngine;
+using UnityEngine.UI;
 
 namespace PirateGame.UI.Tests
 {
@@ -54,9 +56,23 @@ namespace PirateGame.UI.Tests
             var catalog = AssetDatabase.LoadAssetAtPath<PreviewCatalog>("Assets/UI/PreviewCatalog.asset");
             var rules = catalog.stages[0].challenges;
             var metrics = new CampaignMatchMetrics(5,seconds,health,maximum);
-            Assert.AreEqual(expected,rules.Evaluate(new BattleMatchResult(MatchWinner.Blue,BattleMode.Campaign,TerritoryOwner.Blue,1,true,metrics)));
+            var result = new BattleMatchResult(MatchWinner.Blue, BattleMode.Campaign, TerritoryOwner.Blue, 1, true, metrics, rules);
+            Assert.AreEqual(expected,result.EarnedChallenges);
             Assert.AreEqual(CampaignChallenge.None,rules.Evaluate(new BattleMatchResult(MatchWinner.Red,BattleMode.Campaign,TerritoryOwner.Blue,1,true,metrics)));
             Assert.AreEqual(CampaignChallenge.None,rules.Evaluate(new BattleMatchResult(MatchWinner.Draw,BattleMode.Campaign,TerritoryOwner.Blue,1,true,metrics)));
+
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/UI/Components/BattleResultOverlay.prefab");
+            var instance = Object.Instantiate(prefab);
+            try
+            {
+                var overlay = instance.GetComponent<BattleResultOverlay>();
+                overlay.Present(result.Won, result.EarnedChallenges.Value, metrics.ActiveSeconds, metrics.HealthRatio);
+                var stars = overlay.transform.Find("ResultContent/StarGroup").GetComponentsInChildren<Image>();
+                Assert.AreEqual(3, stars.Length);
+                for (int i = 0; i < stars.Length; i++)
+                    Assert.AreEqual((expected & (CampaignChallenge)(1 << i)) != 0, stars[i].sprite.name == "Campaign_Badge_Earned");
+            }
+            finally { Object.DestroyImmediate(instance); }
         }
 
         [Test] public void ReplaysUnionDistinctStarsWithoutRepeatingLevelCompletion()
@@ -64,7 +80,7 @@ namespace PirateGame.UI.Tests
             var progress = new CampaignPreviewProgress();
             var rules = new CampaignChallengeRules();
             BattleMatchResult Win(double seconds, int health) => new(MatchWinner.Blue, BattleMode.Campaign,
-                TerritoryOwner.Blue, 1, true, new CampaignMatchMetrics(0,seconds,health,30));
+                TerritoryOwner.Blue, 1, true, new CampaignMatchMetrics(0,seconds,health,30), rules);
             Assert.AreEqual(CampaignChallenge.None,progress.ChallengesFor(1));
             Assert.IsTrue(progress.RecordResult(Win(290,10),rules));
             Assert.AreEqual(CampaignChallenge.Victory | CampaignChallenge.Speed,progress.ChallengesFor(1));
@@ -72,6 +88,12 @@ namespace PirateGame.UI.Tests
             Assert.IsFalse(progress.RecordResult(Win(290,10),rules));
             Assert.AreEqual(CampaignChallenge.Victory | CampaignChallenge.Speed | CampaignChallenge.Survival,progress.ChallengesFor(1));
             Assert.AreEqual(1,progress.LastVictory);
+
+            var snapshot = Win(310,30);
+            rules.speedLimitSeconds = 600;
+            var fresh = new CampaignPreviewProgress();
+            fresh.RecordResult(snapshot,rules);
+            Assert.AreEqual(CampaignChallenge.Victory | CampaignChallenge.Survival, fresh.ChallengesFor(1));
         }
     }
 }

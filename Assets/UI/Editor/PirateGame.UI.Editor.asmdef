@@ -1,5 +1,5 @@
 {
   "name": "PirateGame.UI.Editor",
-  "references": [],
+  "references": ["PirateGame.UI", "PirateGame.Gameplay", "UnityEngine.UI"],
   "includePlatforms": ["Editor"]
 }

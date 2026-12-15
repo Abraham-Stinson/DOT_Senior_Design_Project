@@ -100,7 +100,8 @@ namespace PirateGame.Gameplay.Combat
         private void LateUpdate()
         {
             if (!Health || !feedback) return;
-            if (BattleSessionBootstrap.IntroductionPending(gameObject.scene))
+            var scene = gameObject.scene;
+            if (BattleSessionBootstrap.IntroductionPending(scene))
             {
                 if (barRoot) barRoot.gameObject.SetActive(false);
                 feedback.Present(false, false, false, false, false, false);
@@ -108,7 +109,9 @@ namespace PirateGame.Gameplay.Combat
             }
             bool building = construction && !construction.Completed;
             bool alive = !Health.IsDead;
-            bool visible = alive && (focused || building || Time.time < revealUntil);
+            bool campaignEnded = BattleMatch.IsStopped(scene) && BattleSessionBootstrap.TryGetField(scene, out var field) &&
+                field.CurrentMode == BattleMode.Campaign;
+            bool visible = !campaignEnded && alive && (focused || building || Time.time < revealUntil);
             if (barRoot)
             {
                 barRoot.rotation = Quaternion.identity;
@@ -120,7 +123,7 @@ namespace PirateGame.Gameplay.Combat
                 RefreshBar();
             }
             int threshold = criticalCannonData ? criticalCannonData.GetStats(1)?.damage ?? criticalHealth : criticalHealth;
-            feedback.Present(focused && alive, docked, building,
+            feedback.Present(!campaignEnded && focused && alive, docked, !campaignEnded && building,
                 alive && !building && Health.CurrentHealth < Health.MaxHealth && Health.CurrentHealth <= threshold,
                 revealUntil - Time.time > hitDisplaySeconds - .2f,
                 construction && Time.time < construction.FeedbackUntil);

@@ -84,7 +84,7 @@ namespace PirateGame.Gameplay
 
         internal void PresentResult(BattleMatchResult result)
         {
-            var earned = rules.Evaluate(result);
+            var earned = result.EarnedChallenges ?? rules.Evaluate(result);
             SetState(victory, (earned & CampaignChallenge.Victory) != 0 ? RowState.Earned : RowState.Ineligible);
             SetState(speed, (earned & CampaignChallenge.Speed) != 0 ? RowState.Earned : RowState.Ineligible);
             SetState(survival, (earned & CampaignChallenge.Survival) != 0 ? RowState.Earned : RowState.Ineligible);
