@@ -281,6 +281,8 @@ namespace PirateGame.Gameplay.Buildings
         internal int SelectedSlot => selectedSlot;
         internal BuildingSlot GetSlot(int index) => ActiveSlots[index];
         internal BuildingSlot SelectedCard => GetSlot(selectedSlot);
+        internal int TutorialCarriedCard => isCarrying && carriedSlot != null ? System.Array.IndexOf(ActiveSlots, carriedSlot) : -1;
+        internal bool CanAffordTutorialCard(int slot) => GetSlot(slot) is { } card && goldEconomy.GetGold(owner) >= card.cost;
         internal bool CanBuy => SelectedCard?.prefab &&
             (online && !online.Host ? ShopOpen && goldEconomy.GetGold(owner) >= SelectedCard.cost :
                 NearShip && goldEconomy.CanAfford(owner, SelectedCard.cost));
@@ -703,6 +705,59 @@ namespace PirateGame.Gameplay.Buildings
                 else TryAddNode(slot, p + Vector2.up * slot.halfSize.y, p,
                     invalidGround: true, resource: deposit, resourceTerrain: terrain);
             }
+        }
+
+        internal bool CanPlaceTutorialMine(GoldDeposit deposit, int slotIndex)
+        {
+            var slot = GetSlot(slotIndex);
+            if (slot?.prefab == null || !deposit || !deposit.IsAvailable || deposit.gameObject.scene != gameObject.scene ||
+                !territorySystem.CanBuildInTerritory(owner, deposit.Position)) return false;
+            var terrain = CurrentDepositTerrain(deposit);
+            return terrain && DepositFitRejection(slot, deposit, terrain, slot.prefab.GetComponent<BuildingFootprint>(), out var pose) == null &&
+                AllowsWaterPlacement(slot, deposit.Position, pose, deposit) &&
+                NodeRejection(slot, pose.Position, pose.Rotation, territorySystem.GetCoverage(deposit.Position)) == null;
+        }
+
+        internal bool ExpandsTutorialTerritory(TerritorySource source)
+        {
+            if (!territorySystem.IsRelevantSource(source) || source.Owner != owner || source.Radius <= 0f) return false;
+            var coverage = owner == TerritoryOwner.Blue ? TerritoryCoverage.Blue : TerritoryCoverage.Red;
+            for (int i = 0; i < 16; i++)
+            {
+                float angle = i * Mathf.PI / 8f;
+                var point = source.Center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * (source.Radius * .95f);
+                if (territorySystem.GetCoverage(point) == coverage && territorySystem.GetCoverage(point, source) != coverage) return true;
+            }
+            return false;
+        }
+
+        internal Transform TutorialMarker(Vector2 preferred, GoldDeposit deposit, bool approachDeposit)
+        {
+            if (!isCarrying) return null;
+            float best = float.PositiveInfinity;
+            Transform target = null;
+            for (int i = 0; i < nodes.Count && i < markers.Count; i++)
+            {
+                var node = nodes[i];
+                var marker = markers[i];
+                if (node.Contested || !marker.Valid || !marker.Anchor.gameObject.activeInHierarchy || !marker.Visual.enabled ||
+                    node.GroundPose is { IsCurrent: false } || !AllowsWaterPlacement(carriedSlot, node.VisualAnchor, node.GroundPose, node.Deposit) ||
+                    node.Deposit && !SameAvailableDeposit(node.Deposit, node.DepositTerrain, node.DepositPosition, node.DepositSupport) ||
+                    NodeRejection(carriedSlot, node.Position, node.GroundPose?.Rotation ?? Quaternion.identity,
+                        territorySystem.GetCoverage(node.Deposit ? node.Deposit.Position : node.Position)) != null) continue;
+                if (deposit && !approachDeposit && node.Deposit != deposit) continue;
+                float score = (node.Position - preferred).sqrMagnitude;
+                if (deposit && approachDeposit)
+                {
+                    float distance = Vector2.Distance(node.Position, deposit.Position);
+                    // Prefer direct coverage, then the closest valid extension if another hop is needed.
+                    if (distance > carriedSlot.territoryRadius) score = 10000f + distance;
+                }
+                if (score >= best) continue;
+                best = score;
+                target = marker.Visual.transform;
+            }
+            return target;
         }
 
         private DestructibleTerrain CurrentDepositTerrain(GoldDeposit deposit)

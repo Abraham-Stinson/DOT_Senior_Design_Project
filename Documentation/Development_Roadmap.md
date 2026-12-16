@@ -1,6 +1,6 @@
 # Geliştirme yol haritası
 
-M4.6 Victory & Defeat UI tamamlandı. Sıradaki aşama **M4.7 — Campaign_01 Tutorial**. [M4.6 kapanış kaydı](QA/M4_6_Final_Acceptance.md)
+M4.7 Campaign_01 Tutorial tamamlandı ve manuel kabulü geçti. Sıradaki aşama **M4.8 — Enemy AI**. [M4.7 kapanış kaydı](QA/M4_7_Final_Acceptance.md) · [M4.6 kapanış kaydı](QA/M4_6_Final_Acceptance.md)
 
 | Sıra | Aşama | Durum ve kapsam |
 |---|---|---|
@@ -30,15 +30,21 @@ M4.6 Victory & Defeat UI tamamlandı. Sıradaki aşama **M4.7 — Campaign_01 Tu
 | 24 | M4.6-A — Victory & Defeat Visual Design | **Tamamlandı.** Ortak sonuç prefabı kullanıcı görsel kabulünü geçti. [Teknik rapor](QA/M4_6_A_Victory_Defeat_Visual_Design.md) |
 | 25 | M4.6-B/C — Battle Result Animations & Runtime Integration | **Tamamlandı.** Birleşik sonuç sunumu, maç entegrasyonu ve menü geçişleri manuel kabulü geçti. [Teknik rapor](QA/M4_6_BC_Battle_Result_Animations_Integration.md) |
 | 26 | M4.6-D — Final Validation, Manual Acceptance & Milestone Closure | **Tamamlandı.** Mevcut test kanıtları ve kullanıcı kabulüyle M4.6 kapatıldı. [Kapanış raporu](QA/M4_6_Final_Acceptance.md) |
-| 27 | M4.7 — Campaign_01 Tutorial | **Sıradaki aşama.** Mevcut haritanın eğitim bölümüne dönüştürülmesi. |
-| 28 | Skirmish UI Design | Açık. Nihai Pause Menu ve sonuç ekranı entegrasyonları bekliyor. |
-| 29 | Multiplayer UI ve kalan UI tasarımları | Açık. Multiplayer Pause ve sonuç ekranı, canlı yerel menü ve simülasyon doğrulaması, Settings ve Credits nihai tasarımları bekliyor. |
-| 30 | Enemy AI | Rakip yapay zekâ geliştirmesi. |
-| 31 | İlk oynanabilir sürüm | Nihai QA ve Windows build. |
+| 27 | M4.7-A — Tutorial Game Design & Technical Planning | **Kullanıcı kabulü tamamlandı.** İki balonlu rota ve üç T04 alt adımı kaydedildi. [Tasarım](Design/M4_7_A_Campaign_Tutorial_Design.md) |
+| 28 | M4.7-B — Tutorial UI Design | **Kullanıcı görsel kabulü tamamlandı.** [Teknik rapor](QA/M4_7_B_Tutorial_UI_Design.md) |
+| 29–30 | M4.7-C/D — Tutorial State Machine & Gameplay Integration | **Tamamlandı.** Adım akışı, gerçek oynanış olayları, tekrar/atlama, Speed ve AI aktivasyon bağlantısı manuel kabulü geçti. [Teknik rapor](QA/M4_7_CD_Tutorial_State_Machine_Gameplay_Integration.md) |
+| 31 | M4.7-E — Integrated Validation & Manual Acceptance | **Tamamlandı.** Önceki teknik doğrulamalar ve başarılı kullanıcı manuel kabulü kaydedildi. |
+| 32 | M4.7-F — Milestone Closure | **Tamamlandı.** M4.7 kapanışı E/F kapsamında kaydedildi. [Kapanış raporu](QA/M4_7_Final_Acceptance.md) |
+| 33 | M4.8 — Enemy AI | **Sıradaki aşama.** Rakip karar ve kontrol davranışları mevcut aktivasyon iznine bağlanacak. |
+| 34 | M4.9 — Gameplay & Challenge Balancing | Campaign_01 ekonomisi, eğitim sırasında biriken altının Speed ve serbest savaş üzerindeki etkisi, savaş dengesi ve geçici challenge eşikleri. |
+| 35 | M4.10 — Campaign Progression & Save System | Kalıcı bölüm, yıldız ve tutorial tamamlanma kayıtları. |
+| 36 | Skirmish UI Design | Açık. Nihai Pause Menu ve sonuç ekranı entegrasyonları bekliyor. |
+| 37 | Multiplayer UI ve kalan UI tasarımları | Açık. Multiplayer Pause ve sonuç ekranı, canlı yerel menü ve simülasyon doğrulaması, Settings ve Credits nihai tasarımları bekliyor. |
+| 38 | İlk oynanabilir sürüm | Nihai QA ve Windows build. |
 
 **Building Card Design** kart görselleri, çerçeveler ve kart tasarımıyla birlikte M4.4 sonrasına ertelenmiş ayrı bir backlog maddesidir.
 
-Campaign_01 temel arayüz döngüsü tamamlandı. **Main Menu → Campaign World Map → First Voyage → Level Entry Transition → Card Selection Bypass → Versus Introduction → Story Dialogue → Level Objective & Challenges → Active Gameplay → Victory / Defeat → Replay / Return to Campaign / Main Menu**.
+Campaign_01 temel arayüzü ve tutorial akışı tamamlandı. **Main Menu → Campaign World Map → First Voyage → Level Entry Transition → Card Selection Bypass → Versus Introduction → Story Dialogue → Level Objective & Challenges → Tutorial veya Skip Tutorial → Free Combat → Victory / Defeat → Replay / Return to Campaign / Main Menu**.
 
 İlk oynanabilir sürüm sonrası karakter konsept tasarımı, karakter artwork üretimi ve Versus ile Dialogue ekranlarının güncellenmesi zorunludur. Diyalog revizyonunda oyuncu solda, düşman sağda ve iki karakter de görünür kalır. Aktif konuşma paneli konuşmacının tarafına geçer. [İlk sürüm sonrası zorunlu revizyonlar](QA/Post_Release_Required_Revisions.md)
 

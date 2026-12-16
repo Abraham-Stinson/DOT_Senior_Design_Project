@@ -57,9 +57,15 @@ namespace PirateGame.Gameplay
         public CombatHealth EnemyHeadquarters => launch?.Context?.LocalTeam == TerritoryOwner.Red ? blueShip : redShip;
         public double? GameplayStartedAt { get; private set; }
         private decimal activeGameplaySeconds;
+        private decimal? speedStart = 0m;
+        private bool freeCombat;
         public double ActiveGameplaySeconds => (double)activeGameplaySeconds;
+        public double? SpeedChallengeSeconds => GameplayStartedAt.HasValue && speedStart is { } start
+            ? (double)(activeGameplaySeconds - start) : null;
+        public bool EnemyAiAllowed => mode == BattleMode.Campaign && freeCombat && !pending && !Result.HasValue &&
+            BattleSessionBootstrap.CanSimulateGameplay(gameObject.scene);
         public CampaignMatchMetrics? CampaignMetrics => GameplayStartedAt is { } start && PlayerHeadquarters
-            ? new CampaignMatchMetrics(start, ActiveGameplaySeconds, PlayerHeadquarters.CurrentHealth, PlayerHeadquarters.MaxHealth)
+            ? new CampaignMatchMetrics(start, ActiveGameplaySeconds, PlayerHeadquarters.CurrentHealth, PlayerHeadquarters.MaxHealth, SpeedChallengeSeconds)
             : null;
         public event Action<BattleMatchResult> Finished;
 
@@ -95,6 +101,21 @@ namespace PirateGame.Gameplay
 
         void ShipDied(CombatHealth _) => pending = true;
         internal void MarkGameplayStarted() => GameplayStartedAt ??= Time.timeAsDouble;
+
+        internal void BeginCampaignPlay(bool tutorial)
+        {
+            MarkGameplayStarted();
+            speedStart = tutorial ? null : activeGameplaySeconds;
+            freeCombat = !tutorial;
+        }
+
+        public bool EnterFreeCombat()
+        {
+            if (freeCombat || pending || Result.HasValue || !BattleSessionBootstrap.CanSimulateGameplay(gameObject.scene)) return false;
+            speedStart = activeGameplaySeconds;
+            freeCombat = true;
+            return true;
+        }
 
         void FixedUpdate()
         {

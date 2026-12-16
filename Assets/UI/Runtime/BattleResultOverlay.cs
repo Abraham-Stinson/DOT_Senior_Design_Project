@@ -52,7 +52,7 @@ namespace PirateGame.UI
             begun = true;
             var metrics = result.CampaignMetrics;
             var earned = result.EarnedChallenges ?? CampaignChallenge.None;
-            Present(result.Won, earned, metrics?.ActiveSeconds, metrics is { ShipMaxHealth: > 0 } health ? health.HealthRatio : null);
+            Present(result.Won, earned, metrics?.SpeedSeconds, metrics is { ShipMaxHealth: > 0 } health ? health.HealthRatio : null);
 
             options = new[] { replay, returnToCampaign, mainMenu };
             for (int i = 0; i < options.Length; i++)
@@ -178,7 +178,7 @@ namespace PirateGame.UI
             bool speed = (earned & CampaignChallenge.Speed) != 0;
             bool survival = (earned & CampaignChallenge.Survival) != 0;
             SetRow(0, victory, won ? "Completed" : "Failed");
-            SetRow(1, speed, WithStatus(FormatTime(activeSeconds), speed));
+            SetRow(1, speed, activeSeconds.HasValue ? WithStatus(FormatTime(activeSeconds), speed) : "Not started");
             SetRow(2, survival, WithStatus(FormatHealth(headquartersHealth), survival));
         }
 

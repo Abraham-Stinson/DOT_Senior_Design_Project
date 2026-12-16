@@ -23,6 +23,9 @@ namespace PirateGame.UI
         [SerializeField] private LevelObjectiveOverlay levelObjectivePrefab;
         [SerializeField] private GameObject campaignPausePrefab, confirmationDialogPrefab;
         [SerializeField] private BattleResultOverlay battleResultPrefab;
+        [SerializeField] private TutorialHUD tutorialHudPrefab;
+        [SerializeField] private TutorialReplayChoice tutorialChoicePrefab;
+        [SerializeField] private TextAsset tutorialDefinition;
         [SerializeField] private string skirmishMap = BattleLaunchContext.CompetitiveMap;
         public Page Current { get; private set; }
         public ScreenView View => screens[(int)Current];
@@ -49,6 +52,10 @@ namespace PirateGame.UI
         private CampaignIntroduction introduction;
         private LevelObjectiveOverlay objective;
         private CampaignPauseMenu campaignPause;
+        private CampaignTutorialSession tutorial;
+        private CampaignTutorialDefinition tutorialData;
+        private TutorialReplayChoice tutorialChoice;
+        private bool playTutorial;
         public BattleResultOverlay CampaignResult { get; private set; }
         readonly bool[] armyReady = new bool[2], editingArmy = new bool[2];
         readonly int[] armyCursor = { 5, 5 };
@@ -118,6 +125,7 @@ namespace PirateGame.UI
         }
         void BattleClosed()
         {
+            ClearTutorial();
             ClearCampaignIntroduction();
             ClearLevelObjective();
             ClearCampaignResult();
@@ -139,6 +147,7 @@ namespace PirateGame.UI
         }
         void ShowMatchResult(BattleMatchResult result)
         {
+            ClearTutorial();
             Mode = result.Mode switch
             {
                 BattleMode.Campaign => PreviewMode.Campaign,
@@ -166,6 +175,7 @@ namespace PirateGame.UI
         bool ViewingResult => launch.Result.HasValue && Current is Page.Victory or Page.Defeat && View.gameObject.activeInHierarchy;
         void OnDestroy()
         {
+            ClearTutorial();
             campaignPause?.Dispose();
             ClearCampaignResult();
             launch.Returned -= BattleClosed;
@@ -281,6 +291,7 @@ namespace PirateGame.UI
         }
         void LateUpdate()
         {
+            if (!launch.IsActive) ClearTutorial();
             if (!launch.IsActive || launch.Result.HasValue || campaignPause is { IsBound: false })
             {
                 campaignPause?.Dispose();
@@ -299,6 +310,7 @@ namespace PirateGame.UI
                     campaignPause = new CampaignPauseMenu(hud, campaignPausePrefab, confirmationDialogPrefab,
                         OpenPausedSettings, RestartPausedCampaign, () => LeaveCampaignBattle(true), () => LeaveCampaignBattle(false));
                 campaignPause?.Tick(Keyboard.current);
+                tutorial?.Tick();
             }
             if (launch.Busy && !ViewingResult && !InBattleSettings) return;
             if (Current == Page.Title && titlePressed) { titlePressed = false; Execute(Command.Start); return; }
@@ -360,6 +372,7 @@ namespace PirateGame.UI
 
         private void RestartPausedCampaign()
         {
+            ClearTutorial();
             dialogue = 0;
             campaignSubmitArmed = false;
             launch.RestartCampaign();
@@ -383,6 +396,7 @@ namespace PirateGame.UI
 
         private void LeaveCampaignBattle(bool campaign)
         {
+            ClearTutorial();
             ClearCampaignResult();
             resultContinue = campaign;
             resultMainMenu = !campaign;
@@ -520,6 +534,15 @@ namespace PirateGame.UI
                 Debug.LogWarning("Campaign objective is missing its battlefield spotlight target or camera.", this);
             objective = Instantiate(levelObjectivePrefab, GetComponentInParent<Canvas>().rootCanvas.transform, false);
             objective.Begin(art, camera, ChallengeRules(SelectedLevel), progress.ChallengesFor(SelectedLevel));
+            playTutorial = tutorialDefinition && tutorialHudPrefab && !progress.TutorialCompleted(SelectedLevel);
+            if (!playTutorial && tutorialDefinition && tutorialChoicePrefab && progress.TutorialCompleted(SelectedLevel))
+            {
+                var content = objective.transform.Find("ReferenceFrame/Content");
+                content.Find("ContinueHint").gameObject.SetActive(false);
+                tutorialChoice = Instantiate(tutorialChoicePrefab, content, false);
+                tutorialChoice.name = tutorialChoicePrefab.name;
+                tutorialChoice.gameObject.SetActive(false);
+            }
         }
 
         void UpdateLevelObjective()
@@ -532,10 +555,31 @@ namespace PirateGame.UI
                 return;
             }
             if (!objective.CanContinue) return;
+            if (tutorialChoice)
+            {
+                if (!tutorialChoice.gameObject.activeSelf)
+                {
+                    tutorialChoice.gameObject.SetActive(true);
+                    tutorialChoice.PresentFocus(false);
+                }
+                if (keyboard != null)
+                {
+                    bool play = keyboard.wKey.wasPressedThisFrame || keyboard.aKey.wasPressedThisFrame ||
+                        keyboard.upArrowKey.wasPressedThisFrame || keyboard.leftArrowKey.wasPressedThisFrame;
+                    bool skip = keyboard.sKey.wasPressedThisFrame || keyboard.dKey.wasPressedThisFrame ||
+                        keyboard.downArrowKey.wasPressedThisFrame || keyboard.rightArrowKey.wasPressedThisFrame;
+                    if (play != skip)
+                    {
+                        playTutorial = play;
+                        tutorialChoice.PresentFocus(play);
+                    }
+                }
+            }
             if (ConfirmKeysReleased(keyboard)) campaignSubmitArmed = true;
             if (campaignSubmitArmed && ConfirmPressed(keyboard))
             {
                 campaignSubmitArmed = false;
+                if (tutorialChoice) tutorialChoice.gameObject.SetActive(false);
                 objective.Continue();
             }
         }
@@ -544,7 +588,11 @@ namespace PirateGame.UI
         {
             ClearLevelObjective();
             if (EventSystem.current) EventSystem.current.sendNavigationEvents = true;
-            if (launch.CompleteCampaignIntroduction()) Current = Page.Hud;
+            if (launch.CompleteCampaignIntroduction(playTutorial))
+            {
+                Current = Page.Hud;
+                if (playTutorial) StartTutorial();
+            }
             else
             {
                 Debug.LogError("Campaign introduction ended without an active battle field.", this);
@@ -552,8 +600,28 @@ namespace PirateGame.UI
             }
         }
 
+        private void StartTutorial()
+        {
+            tutorialData ??= JsonUtility.FromJson<CampaignTutorialDefinition>(tutorialDefinition.text);
+            var match = FindFirstObjectByType<BattleMatch>();
+            var hud = FindFirstObjectByType<BattleFieldHud>();
+            int level = SelectedLevel;
+            var team = launch.Context.LocalTeam;
+            var run = match.GetComponent<BattleSessionBootstrap>().CreateTutorial(match, team,
+                tutorialData.movementThreshold, tutorialData.aimThreshold, tutorialData.completionSeconds);
+            tutorial = new CampaignTutorialSession(run, hud, tutorialHudPrefab, tutorialData, team,
+                () => progress.CompleteTutorial(level));
+        }
+
+        private void ClearTutorial()
+        {
+            tutorial?.Dispose();
+            tutorial = null;
+        }
+
         void ClearLevelObjective()
         {
+            tutorialChoice = null;
             if (!objective) return;
             objective.gameObject.SetActive(false);
             Destroy(objective.gameObject);

@@ -132,12 +132,12 @@ namespace PirateGame.Gameplay
             catch (Exception ex) { Debug.LogError(ex.Message); Leave(); }
         }
 
-        public bool CompleteCampaignIntroduction()
+        public bool CompleteCampaignIntroduction(bool tutorial = false)
         {
             if (!IntroductionPending || !IsSceneReady ||
                 !BattleSessionBootstrap.TryGetField(SceneManager.GetSceneByName(Context.MapId), out var field)) return false;
             IntroductionPending = false;
-            if (field.TryGetComponent<BattleMatch>(out var match)) match.MarkGameplayStarted();
+            if (field.TryGetComponent<BattleMatch>(out var match)) match.BeginCampaignPlay(tutorial);
             field.SetOfflinePaused(false);
             return true;
         }

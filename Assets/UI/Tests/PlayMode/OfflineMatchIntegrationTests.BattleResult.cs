@@ -21,6 +21,7 @@ namespace PirateGame.UI.Tests
     {
         [UnityTest] public IEnumerator CampaignBattleResultUsesSnapshotAndReplaysCleanly()
         {
+            Read<CampaignPreviewProgress>(ui, "progress").CompleteTutorial(1);
             yield return Launch(BattleMode.Campaign);
             var scene = SceneManager.GetActiveScene();
             var launch = ui.launch;
@@ -138,6 +139,7 @@ namespace PirateGame.UI.Tests
 
         [UnityTest] public IEnumerator CampaignBattleResultDefeatReturnsToMainMenu()
         {
+            Read<CampaignPreviewProgress>(ui, "progress").CompleteTutorial(1);
             yield return Launch(BattleMode.Campaign);
             yield return CampaignBalloon(TerritoryOwner.Blue, new Vector2(-7, -2));
             var match = Object.FindFirstObjectByType<BattleMatch>();

@@ -7,6 +7,9 @@ namespace PirateGame.UI
     {
         private readonly bool[] won = new bool[2];
         private readonly CampaignChallenge[] challenges = new CampaignChallenge[2];
+        private readonly System.Collections.Generic.HashSet<int> completedTutorials = new();
+        public bool TutorialCompleted(int level) => completedTutorials.Contains(level);
+        public void CompleteTutorial(int level) => completedTutorials.Add(level);
         public int LastVictory => won[1] ? 2 : won[0] ? 1 : 0;
         public int AccessibleLevel => won[0] ? 2 : 1;
         public bool IsCompleted(int level) => level >= 1 && level <= won.Length && won[level - 1];

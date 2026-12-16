@@ -391,7 +391,7 @@ namespace PirateGame.UI.Tests
             yield return Until(() => match.Result.HasValue, "Real destroyed enemy HQ produces a result");
             Assert.That(match.Result.Value.CampaignMetrics?.ActiveSeconds, Is.GreaterThan(0d));
             var sessionProgress = Read<CampaignPreviewProgress>(ui,"progress");
-            Assert.AreEqual(CampaignChallenge.Victory | CampaignChallenge.Speed | CampaignChallenge.Survival,
+            Assert.AreEqual(CampaignChallenge.Victory | CampaignChallenge.Survival,
                 sessionProgress.ChallengesFor(1));
             yield return Until(() => ui.CampaignResult && ui.CampaignResult.InputReady, "Campaign result navigation is ready");
             yield return null;

@@ -28,7 +28,9 @@ namespace PirateGame.Gameplay.Territory
         }
 
         public TerritoryCoverage GetCoverage(
-            Vector2 position)
+            Vector2 position) => GetCoverage(position, null);
+
+        internal TerritoryCoverage GetCoverage(Vector2 position, TerritorySource excluded)
         {
             bool blueCoverage = false;
             bool redCoverage = false;
@@ -36,7 +38,7 @@ namespace PirateGame.Gameplay.Territory
             foreach (var source in
                      TerritorySource.ActiveSources)
             {
-                if (!IsRelevantSource(source))
+                if (source == excluded || !IsRelevantSource(source))
                     continue;
 
                 if (!source.Contains(position))

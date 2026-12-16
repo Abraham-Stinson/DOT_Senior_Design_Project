@@ -13,6 +13,9 @@ namespace PirateGame.Gameplay.Economy
         internal const float MaximumFoundationLength = .60f;
         internal static readonly HashSet<MiningCamp> Active = new();
         internal TerritoryOwner Owner => owner;
+        internal bool HasPaidGold { get; private set; }
+        internal bool TutorialOperational => deposit && deposit.isActiveAndEnabled &&
+            BuildingConstruction.IsComplete(this) && IsGroundedOnDeposit();
         internal float GoldPerSecond => isProducing ? goldPerCycle / Mathf.Max(.1f, productionInterval) : 0;
         public string ProductionDescription => $"{goldPerCycle} gold / {productionInterval:0.##} s";
 
@@ -217,7 +220,7 @@ namespace PirateGame.Gameplay.Economy
             {
                 productionTimer -= interval;
 
-                economy.PayMine(owner, goldPerCycle, transform.position);
+                HasPaidGold |= economy.PayMine(owner, goldPerCycle, transform.position);
             }
         }
 

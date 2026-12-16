@@ -122,6 +122,19 @@ namespace PirateGame.Gameplay
             if (challengeTracker) challengeTracker.PresentResult(result);
         }
 
+        public void SetTutorialSpeedWaitingVisual(bool waiting)
+        {
+            if (challengeTracker) challengeTracker.SetTutorialSpeedWaitingVisual(waiting);
+        }
+
+        public RectTransform VisibleTutorialCard(TerritoryOwner team, int slot)
+        {
+            foreach (var seat in seats)
+                if (seat?.Team == team && seat.Shop.gameObject.activeInHierarchy && slot >= 0 && slot < seat.Tiles.Length)
+                    return seat.Tiles[slot].rectTransform;
+            return null;
+        }
+
         Seat CreateSeat(ZeppelinTowerController input, TerritoryOwner team, bool right)
         {
             Color accent = team == TerritoryOwner.Blue ? blue : red;

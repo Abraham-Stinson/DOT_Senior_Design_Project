@@ -9,13 +9,18 @@ namespace PirateGame.Gameplay
     public readonly struct CampaignMatchMetrics
     {
         public readonly double GameplayStartedAt, ActiveSeconds;
+        public readonly double? SpeedSeconds;
         public readonly int ShipHealth, ShipMaxHealth;
         public float HealthRatio => ShipMaxHealth > 0 ? Mathf.Clamp01((float)ShipHealth / ShipMaxHealth) : 0f;
 
         public CampaignMatchMetrics(double startedAt, double activeSeconds, int health, int maxHealth)
+            : this(startedAt, activeSeconds, health, maxHealth, activeSeconds) { }
+
+        public CampaignMatchMetrics(double startedAt, double activeSeconds, int health, int maxHealth, double? speedSeconds)
         {
             GameplayStartedAt = startedAt;
             ActiveSeconds = activeSeconds;
+            SpeedSeconds = speedSeconds;
             ShipHealth = health;
             ShipMaxHealth = maxHealth;
         }
@@ -39,7 +44,7 @@ namespace PirateGame.Gameplay
 
             var earned = CampaignChallenge.Victory;
             if (result.CampaignMetrics is not { } metrics) return earned;
-            if (IsSpeedEligible(metrics.ActiveSeconds)) earned |= CampaignChallenge.Speed;
+            if (metrics.SpeedSeconds is { } seconds && IsSpeedEligible(seconds)) earned |= CampaignChallenge.Speed;
             if (IsSurvivalEligible(metrics.HealthRatio, metrics.ShipMaxHealth)) earned |= CampaignChallenge.Survival;
             return earned;
         }

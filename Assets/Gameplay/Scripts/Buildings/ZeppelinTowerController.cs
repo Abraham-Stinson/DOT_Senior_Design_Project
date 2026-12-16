@@ -46,6 +46,8 @@ namespace PirateGame.Gameplay.Buildings
         private bool pendingReplicaCargo;
         private int pendingReplicaSlot;
         public bool IsShipDocked => shipDocked;
+        internal event System.Action<CannonTower, float, float> CannonAngleChanged;
+        internal event System.Action<CannonTower> CannonShot;
         public bool IsShipTransitioning => shipTransit != ShipTransit.None;
         internal bool FacingRight => tenderArt && tenderArt.FacingRight;
         private CannonTower nearbyCannon;
@@ -285,7 +287,13 @@ namespace PirateGame.Gameplay.Buildings
                 }
                 focus = (dockedTower ? dockedTower.transform : dockedShield.transform);
                 Vector2 aim = input.Aim;
-                if (dockedTower) dockedTower.AdjustAim(aim, Time.deltaTime);
+                if (dockedTower)
+                {
+                    float previous = dockedTower.AimAngle;
+                    dockedTower.AdjustAim(aim, Time.deltaTime);
+                    if (aim.sqrMagnitude > 0f && previous != dockedTower.AimAngle)
+                        CannonAngleChanged?.Invoke(dockedTower, previous, dockedTower.AimAngle);
+                }
                 else dockedShield.AdjustAim(aim, Time.deltaTime);
                 bool canUse = dockedTower ? dockedTower.CanFire : dockedShield.CanFire;
                 if (canUse) AddHint(actionKey, dockedTower ? "FIRE" : "USE");
@@ -293,7 +301,10 @@ namespace PirateGame.Gameplay.Buildings
                 AddHint(cancelKey, "LEAVE");
                 if (input.Has(BattleButtons.Upgrade)) TryUpgradeFocus();
                 else if (input.Has(BattleButtons.Action) && (dockedTower ? dockedTower.TryFire(projectilesRoot) : dockedShield.TryFire(projectilesRoot)))
+                {
+                    if (dockedTower) CannonShot?.Invoke(dockedTower);
                     Undock();
+                }
                 return;
             }
 

@@ -77,6 +77,8 @@ namespace PirateGame.Gameplay
 
         public Vector3 BluePosition => player1Motor.transform.position;
         public Vector3 RedPosition => player2Motor.transform.position;
+        public CampaignTutorialRun CreateTutorial(BattleMatch match, TerritoryOwner team, float movement, float aim, float completion) =>
+            new(match, team == TerritoryOwner.Red ? player2Motor : player1Motor, team, movement, aim, completion);
         public void SetOfflinePaused(bool value)
         {
             if (!IsBound || BattleMatch.IsStopped(gameObject.scene)) return;

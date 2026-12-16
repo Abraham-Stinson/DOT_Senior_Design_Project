@@ -1,0 +1,23 @@
+{
+  "movementThreshold": 1.5,
+  "aimThreshold": 8,
+  "completionSeconds": 1.5,
+  "steps": [
+    { "id": "T01", "text": "Move your Air Tender.", "keys": ["W", "A", "S", "D"], "note": "If docked, press X to leave the ship." },
+    { "id": "T02", "text": "Return to your ship and dock.", "keys": ["SPACE"], "target": "hq" },
+    { "id": "T03", "text": "Purchase a Territory Balloon.", "keys": ["A", "D", "SPACE"], "target": "card", "card": 0 },
+    { "id": "T04.1", "text": "Place your Territory Balloon to expand your territory.", "keys": ["SPACE"], "target": "placement", "point": { "x": -7, "y": -2 } },
+    { "id": "T04.2", "text": "Return to your ship and purchase another Territory Balloon.", "keys": ["A", "D", "SPACE"], "target": "card", "card": 0 },
+    { "id": "T04.3", "text": "Expand your territory towards the gold deposit.", "keys": ["SPACE"], "target": "placement", "point": { "x": -5, "y": -1 } },
+    { "id": "T05", "text": "Purchase a Mining Camp.", "keys": ["A", "D", "SPACE"], "target": "card", "card": 1 },
+    { "id": "T06", "text": "Build the Mining Camp on the gold deposit.", "keys": ["SPACE"], "target": "gold" },
+    { "id": "T07", "text": "Mining Camps generate additional gold." },
+    { "id": "T08", "text": "Purchase a Cannon Tower.", "keys": ["A", "D", "SPACE"], "target": "card", "card": 2 },
+    { "id": "T09", "text": "Place your Cannon Tower within your territory.", "keys": ["SPACE"], "target": "placement", "point": { "x": -6, "y": -2 } },
+    { "id": "T10", "text": "Dock at your Cannon Tower.", "keys": ["SPACE"], "target": "tower" },
+    { "id": "T11", "text": "Adjust the cannon's firing angle.", "keys": ["W", "A", "S", "D"], "target": "tower" },
+    { "id": "T12", "text": "Fire your cannon.", "keys": ["SPACE"], "target": "tower" },
+    { "id": "T13", "text": "You're ready, Captain!" },
+    { "id": "T14", "text": "Destroy the enemy ship!" }
+  ]
+}

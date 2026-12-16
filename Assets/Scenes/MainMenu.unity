@@ -1061,6 +1061,9 @@ MonoBehaviour:
   campaignPausePrefab: {fileID: 1932460585514000239, guid: a6f904048e66d97418b215871c98a3a5, type: 3}
   confirmationDialogPrefab: {fileID: 4684472713692274457, guid: c0a232ba8d6007e4db2f7c4bb1940f86, type: 3}
   battleResultPrefab: {fileID: 4236221469502842020, guid: b118b1daccf844947b8a613b1fb243e6, type: 3}
+  tutorialHudPrefab: {fileID: 3897161796648424719, guid: cf9b62099d40ce641b8b46de3f257b1f, type: 3}
+  tutorialChoicePrefab: {fileID: 8695848398424061298, guid: dd66433eeb789154cad874078ff6a24c, type: 3}
+  tutorialDefinition: {fileID: 4900000, guid: be5efbed737e41d6af1ccd64baeac9d4, type: 3}
   launch: {fileID: 646979354}
   room: {fileID: 646979353}
   screens:

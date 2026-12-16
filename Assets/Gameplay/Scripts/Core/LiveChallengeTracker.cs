@@ -22,6 +22,8 @@ namespace PirateGame.Gameplay
         private GameplayPresentationTheme theme;
         private Row victory, speed, survival;
         private int shownSeconds = -1, shownHealthPercent = -2;
+        private bool tutorialSpeedWaitingVisual;
+        private bool previewSpeedWaiting;
 
         internal static LiveChallengeTracker Create(RectTransform parent, Vector2 offset, BattleMatch match,
             CampaignChallengeRules rules, GameplayPresentationTheme theme)
@@ -72,30 +74,55 @@ namespace PirateGame.Gameplay
         internal void PresentLive()
         {
             if (!match || match.Result.HasValue) return;
-            double activeSeconds = match.ActiveGameplaySeconds;
+            double? activeSeconds = match.SpeedChallengeSeconds;
+            ApplySpeedWaitingVisual(previewSpeedWaiting || !activeSeconds.HasValue);
             var ship = match.PlayerHeadquarters;
             float healthRatio = ship ? Mathf.Clamp01(ship.HealthNormalized) : 0f;
             int maxHealth = ship ? ship.MaxHealth : 0;
             SetState(victory, RowState.InProgress);
-            SetState(speed, rules.IsSpeedEligible(activeSeconds) ? RowState.InProgress : RowState.Ineligible);
+            SetState(speed, !activeSeconds.HasValue || rules.IsSpeedEligible(activeSeconds.Value) ? RowState.InProgress : RowState.Ineligible);
             SetState(survival, rules.IsSurvivalEligible(healthRatio, maxHealth) ? RowState.InProgress : RowState.Ineligible);
-            SetValues(activeSeconds, healthRatio, maxHealth);
+            SetValues(activeSeconds ?? 0d, healthRatio, maxHealth);
         }
 
         internal void PresentResult(BattleMatchResult result)
         {
+            ApplySpeedWaitingVisual(false);
             var earned = result.EarnedChallenges ?? rules.Evaluate(result);
             SetState(victory, (earned & CampaignChallenge.Victory) != 0 ? RowState.Earned : RowState.Ineligible);
             SetState(speed, (earned & CampaignChallenge.Speed) != 0 ? RowState.Earned : RowState.Ineligible);
             SetState(survival, (earned & CampaignChallenge.Survival) != 0 ? RowState.Earned : RowState.Ineligible);
             var metrics = result.CampaignMetrics;
-            SetValues(metrics?.ActiveSeconds ?? 0d, metrics?.HealthRatio ?? 0f, metrics?.ShipMaxHealth ?? 0);
+            SetValues(metrics?.SpeedSeconds ?? 0d, metrics?.HealthRatio ?? 0f, metrics?.ShipMaxHealth ?? 0);
+            if (metrics is { SpeedSeconds: null }) speed.Value.text = "—";
+        }
+
+        internal void SetTutorialSpeedWaitingVisual(bool waiting)
+        {
+            if (previewSpeedWaiting == waiting) return;
+            previewSpeedWaiting = waiting;
+            PresentLive();
+        }
+
+        private void ApplySpeedWaitingVisual(bool waiting)
+        {
+            if (tutorialSpeedWaitingVisual == waiting) return;
+            tutorialSpeedWaitingVisual = waiting;
+            speed.Value.fontSize = waiting ? 16f : 19f;
+            speed.Value.rectTransform.sizeDelta = new Vector2(waiting ? 124f : 60f, 26f);
+            speed.Value.rectTransform.anchoredPosition = new Vector2(waiting ? 39f : 71f, 0f);
+            shownSeconds = -1;
+            if (waiting)
+            {
+                int limit = rules.speedLimitSeconds;
+                speed.Value.text = FormattableString.Invariant($"{limit / 60:00}:{limit % 60:00} · Paused");
+            }
         }
 
         private void SetValues(double activeSeconds, float healthRatio, int maxHealth)
         {
             int seconds = (int)Math.Ceiling(Math.Max(0d, rules.speedLimitSeconds - activeSeconds));
-            if (shownSeconds != seconds)
+            if (!tutorialSpeedWaitingVisual && shownSeconds != seconds)
             {
                 shownSeconds = seconds;
                 speed.Value.text = FormattableString.Invariant($"{seconds / 60:00}:{seconds % 60:00}");

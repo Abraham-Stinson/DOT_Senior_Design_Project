@@ -53,9 +53,11 @@ namespace PirateGame.Gameplay.Economy
             return rate * 60f;
         }
 
-        internal void PayMine(TerritoryOwner team, int amount, Vector3 origin)
+        internal bool PayMine(TerritoryOwner team, int amount, Vector3 origin)
         {
-            if (AddGold(team, amount)) MinePaid?.Invoke(team, amount, origin);
+            if (!AddGold(team, amount)) return false;
+            MinePaid?.Invoke(team, amount, origin);
+            return true;
         }
 
         public event Action<TerritoryOwner, int>

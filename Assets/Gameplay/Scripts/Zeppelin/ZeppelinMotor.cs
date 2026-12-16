@@ -17,6 +17,9 @@ public class ZeppelinMotor : MonoBehaviour
     private PirateGame.Gameplay.ClassicPirateArt art;
     private Vector2 moveInput;
     private bool movementEnabled = true;
+    private Vector2? tutorialExpectedPosition;
+    private float tutorialCommandDistance;
+    internal event System.Action<float> ControlledDistance;
 
     private void Awake()
     {
@@ -34,13 +37,21 @@ public class ZeppelinMotor : MonoBehaviour
         movementEnabled = value;
 
         if (!value)
+        {
             moveInput = Vector2.zero;
+            tutorialExpectedPosition = null;
+        }
     }
 
     private void FixedUpdate()
     {
         if (!movementEnabled)
             return;
+
+        if (ControlledDistance != null && tutorialExpectedPosition is { } expected &&
+            (rb.position - expected).sqrMagnitude < .000025f)
+            ControlledDistance(tutorialCommandDistance);
+        tutorialExpectedPosition = null;
 
         Vector2 targetPosition = rb.position +
             moveInput * moveSpeed * Time.fixedDeltaTime;
@@ -53,6 +64,11 @@ public class ZeppelinMotor : MonoBehaviour
 
         float horizontal = targetPosition.x - rb.position.x;
         if (art && Mathf.Abs(horizontal) > .0001f) art.Face(horizontal > 0f);
+        if (ControlledDistance != null && moveInput.sqrMagnitude > 0f)
+        {
+            tutorialExpectedPosition = targetPosition;
+            tutorialCommandDistance = Vector2.Distance(rb.position, targetPosition);
+        }
         rb.MovePosition(targetPosition);
     }
 }

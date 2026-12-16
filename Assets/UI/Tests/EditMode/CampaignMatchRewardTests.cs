@@ -95,5 +95,17 @@ namespace PirateGame.UI.Tests
             fresh.RecordResult(snapshot,rules);
             Assert.AreEqual(CampaignChallenge.Victory | CampaignChallenge.Survival, fresh.ChallengesFor(1));
         }
+
+        [TestCase(null, CampaignChallenge.Victory | CampaignChallenge.Survival)]
+        [TestCase(300d, CampaignChallenge.Victory | CampaignChallenge.Speed | CampaignChallenge.Survival)]
+        [TestCase(300.01d, CampaignChallenge.Victory | CampaignChallenge.Survival)]
+        public void TutorialTimeDoesNotContributeToSpeed(double? speedSeconds, CampaignChallenge expected)
+        {
+            var metrics = new CampaignMatchMetrics(0, 420, 15, 30, speedSeconds);
+            var result = new BattleMatchResult(MatchWinner.Blue, BattleMode.Campaign, TerritoryOwner.Blue, 1, true,
+                metrics, new CampaignChallengeRules());
+            Assert.AreEqual(420d, result.CampaignMetrics.Value.ActiveSeconds);
+            Assert.AreEqual(expected, result.EarnedChallenges);
+        }
     }
 }
