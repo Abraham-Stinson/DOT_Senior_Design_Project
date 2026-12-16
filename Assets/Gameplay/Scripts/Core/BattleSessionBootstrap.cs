@@ -154,6 +154,8 @@ namespace PirateGame.Gameplay
 
             player1Input.enabled = false;
             player2Input.enabled = false;
+            player1Input.CampaignDirectionalInput = gameMode == BattleMode.Campaign && HumanSeat(TerritoryOwner.Blue);
+            player2Input.CampaignDirectionalInput = gameMode == BattleMode.Campaign && HumanSeat(TerritoryOwner.Red);
 
             player1Motor.enabled = false;
             player2Motor.enabled = false;

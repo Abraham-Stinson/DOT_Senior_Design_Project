@@ -3,7 +3,7 @@
   "aimThreshold": 8,
   "completionSeconds": 1.5,
   "steps": [
-    { "id": "T01", "text": "Move your Air Tender.", "keys": ["W", "A", "S", "D"], "note": "If docked, press X to leave the ship." },
+    { "id": "T01", "text": "Move your Air Tender.", "keys": ["W", "A", "S", "D"], "note": "To leave your ship, move or press X." },
     { "id": "T02", "text": "Return to your ship and dock.", "keys": ["SPACE"], "target": "hq" },
     { "id": "T03", "text": "Purchase a Territory Balloon.", "keys": ["A", "D", "SPACE"], "target": "card", "card": 0 },
     { "id": "T04.1", "text": "Place your Territory Balloon to expand your territory.", "keys": ["SPACE"], "target": "placement", "point": { "x": -7, "y": -2 } },

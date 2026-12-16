@@ -1,4 +1,3 @@
-
 using UnityEngine;
 
 #if ENABLE_INPUT_SYSTEM
@@ -17,60 +16,79 @@ public class ZeppelinLocalInput : MonoBehaviour
     [SerializeField] private ControlScheme controls =
         ControlScheme.WASD;
 
+    [System.Flags]
+    internal enum Direction { None = 0, Up = 1, Down = 2, Left = 4, Right = 8 }
+
     private ZeppelinMotor motor;
+    private Direction heldWasd, heldArrows;
+    internal bool CampaignDirectionalInput { get; set; }
 
     private void Awake()
     {
         motor = GetComponent<ZeppelinMotor>();
     }
 
+    private void OnEnable()
+    {
+        if (!CampaignDirectionalInput) return;
+        // Keys carried across a dock or UI transition must be released before steering.
+        heldWasd = ReadDirections(false);
+        heldArrows = ReadDirections(true);
+    }
+
     private void Update()
     {
-        Vector2 input = Vector2.zero;
+        var wasd = CampaignDirectionalInput || controls == ControlScheme.WASD ? ReadDirections(false) : Direction.None;
+        var arrows = CampaignDirectionalInput || controls == ControlScheme.ArrowKeys ? ReadDirections(true) : Direction.None;
+        heldWasd &= wasd;
+        heldArrows &= arrows;
+        motor.SetMoveInput(ToVector((wasd & ~heldWasd) | (arrows & ~heldArrows)));
+    }
+
+    internal static Vector2 ToVector(Direction directions) =>
+        new(Axis(directions, Direction.Right, Direction.Left), Axis(directions, Direction.Up, Direction.Down));
+
+    private static int Axis(Direction movement, Direction positive, Direction negative) =>
+        ((movement & positive) != 0 ? 1 : 0) - ((movement & negative) != 0 ? 1 : 0);
 
 #if ENABLE_INPUT_SYSTEM
-
-        Keyboard keyboard = Keyboard.current;
-
-        if (keyboard != null)
-        {
-            if (controls == ControlScheme.WASD)
-            {
-                if (keyboard.wKey.isPressed) input.y += 1;
-                if (keyboard.sKey.isPressed) input.y -= 1;
-                if (keyboard.dKey.isPressed) input.x += 1;
-                if (keyboard.aKey.isPressed) input.x -= 1;
-            }
-            else
-            {
-                if (keyboard.upArrowKey.isPressed) input.y += 1;
-                if (keyboard.downArrowKey.isPressed) input.y -= 1;
-                if (keyboard.rightArrowKey.isPressed) input.x += 1;
-                if (keyboard.leftArrowKey.isPressed) input.x -= 1;
-            }
-        }
-
-#elif ENABLE_LEGACY_INPUT_MANAGER
-
-        if (controls == ControlScheme.WASD)
-        {
-            if (Input.GetKey(KeyCode.W)) input.y += 1;
-            if (Input.GetKey(KeyCode.S)) input.y -= 1;
-            if (Input.GetKey(KeyCode.D)) input.x += 1;
-            if (Input.GetKey(KeyCode.A)) input.x -= 1;
-        }
-        else
-        {
-            if (Input.GetKey(KeyCode.UpArrow)) input.y += 1;
-            if (Input.GetKey(KeyCode.DownArrow)) input.y -= 1;
-            if (Input.GetKey(KeyCode.RightArrow)) input.x += 1;
-            if (Input.GetKey(KeyCode.LeftArrow)) input.x -= 1;
-        }
-
+    internal static Direction ReadDirections(Keyboard keyboard, bool arrows, bool pressedThisFrame = false)
+    {
+        if (keyboard == null) return Direction.None;
+        if (pressedThisFrame)
+            return arrows
+                ? Pressed(keyboard.upArrowKey.wasPressedThisFrame, keyboard.downArrowKey.wasPressedThisFrame,
+                    keyboard.leftArrowKey.wasPressedThisFrame, keyboard.rightArrowKey.wasPressedThisFrame)
+                : Pressed(keyboard.wKey.wasPressedThisFrame, keyboard.sKey.wasPressedThisFrame,
+                    keyboard.aKey.wasPressedThisFrame, keyboard.dKey.wasPressedThisFrame);
+        return arrows
+            ? Pressed(keyboard.upArrowKey.isPressed, keyboard.downArrowKey.isPressed,
+                keyboard.leftArrowKey.isPressed, keyboard.rightArrowKey.isPressed)
+            : Pressed(keyboard.wKey.isPressed, keyboard.sKey.isPressed,
+                keyboard.aKey.isPressed, keyboard.dKey.isPressed);
+    }
 #endif
 
-        motor.SetMoveInput(input);
+    internal static Direction ReadDirections(bool arrows)
+    {
+#if ENABLE_INPUT_SYSTEM
+        return ReadDirections(Keyboard.current, arrows);
+#elif ENABLE_LEGACY_INPUT_MANAGER
+        return arrows
+            ? Pressed(Input.GetKey(KeyCode.UpArrow), Input.GetKey(KeyCode.DownArrow),
+                Input.GetKey(KeyCode.LeftArrow), Input.GetKey(KeyCode.RightArrow))
+            : Pressed(Input.GetKey(KeyCode.W), Input.GetKey(KeyCode.S),
+                Input.GetKey(KeyCode.A), Input.GetKey(KeyCode.D));
+#else
+        return Direction.None;
+#endif
     }
+
+    private static Direction Pressed(bool up, bool down, bool left, bool right) =>
+        (up ? Direction.Up : Direction.None) |
+        (down ? Direction.Down : Direction.None) |
+        (left ? Direction.Left : Direction.None) |
+        (right ? Direction.Right : Direction.None);
 
     private void OnDisable()
     {

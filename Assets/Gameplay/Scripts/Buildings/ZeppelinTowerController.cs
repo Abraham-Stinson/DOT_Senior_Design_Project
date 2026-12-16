@@ -3,6 +3,7 @@ using UnityEngine;
 using PirateGame.Gameplay.Territory;
 using PirateGame.Gameplay.Economy;
 using PirateGame.Gameplay.Combat;
+using Direction = ZeppelinLocalInput.Direction;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 #endif
@@ -43,6 +44,7 @@ namespace PirateGame.Gameplay.Buildings
         private float transitElapsed;
         private int transitCompletedFrame = -1;
         private bool shipDocked;
+        private Direction carriedWasd, carriedArrows, previousDirections;
         private bool pendingReplicaCargo;
         private int pendingReplicaSlot;
         public bool IsShipDocked => shipDocked;
@@ -84,6 +86,7 @@ namespace PirateGame.Gameplay.Buildings
         bool hidesPilot;
         internal bool StandardKeys => online || owner == TerritoryOwner.Blue;
         bool UsesContext => online || BattleSessionBootstrap.IsOfflineMatch(gameObject.scene);
+        bool CampaignDirections => localInput && localInput.CampaignDirectionalInput;
         internal bool PilotHidden => isDocked || hidesPilot;
         internal bool HasCargoPrompt => focus == transform;
         internal bool HasBuildPrompt => HasCargoPrompt && HintCount > 0 && hints[0].Action == "BUILD";
@@ -190,12 +193,14 @@ namespace PirateGame.Gameplay.Buildings
             }
             if (BattleSessionBootstrap.CampaignControlsSuspended(gameObject.scene))
             {
+                if (CampaignDirections) SuppressHeldDirections();
                 ResetSale();
                 maySell = false;
                 return;
             }
             if (!CanOperate())
             {
+                if (CampaignDirections) SuppressHeldDirections();
                 ClearFocus();
                 if (isDocked) Undock();
                 if (buildingPlacement && (shipDocked || IsShipTransitioning) &&
@@ -206,7 +211,12 @@ namespace PirateGame.Gameplay.Buildings
                 HintCount = 0;
                 return;
             }
-            if (UsesContext) { UpdateContext(online ? online.Take(owner) : ReadContext(Keyboard.current,StandardKeys)); return; }
+            if (UsesContext)
+            {
+                UpdateContext(online ? online.Take(owner) : CampaignDirections
+                    ? ReadCampaignContext(Keyboard.current) : ReadContext(Keyboard.current, StandardKeys));
+                return;
+            }
             if (Time.timeScale <= 0f) return;
             if (isDocked && (!ValidDock || DockPoint == null)) { Undock(); ClearFocus(); return; }
             if (isDocked)
@@ -252,21 +262,48 @@ namespace PirateGame.Gameplay.Buildings
         internal static BattleControls ReadContext(Keyboard keys, bool standard)
         {
             if (keys == null) return default;
+            return ReadContext(keys, standard,
+                ZeppelinLocalInput.ToVector(ZeppelinLocalInput.ReadDirections(keys, !standard)),
+                ZeppelinLocalInput.ReadDirections(keys, !standard, pressedThisFrame: true));
+        }
+
+        private BattleControls ReadCampaignContext(Keyboard keys)
+        {
+            if (keys == null) return default;
+            var wasd = ZeppelinLocalInput.ReadDirections(keys, false);
+            var arrows = ZeppelinLocalInput.ReadDirections(keys, true);
+            var pressed = (ZeppelinLocalInput.ReadDirections(keys, false, pressedThisFrame: true) |
+                ZeppelinLocalInput.ReadDirections(keys, true, pressedThisFrame: true)) & ~previousDirections;
+            previousDirections = wasd | arrows;
+            return ReadContext(keys, StandardKeys, CampaignAim(wasd, arrows), pressed);
+        }
+
+        private static BattleControls ReadContext(Keyboard keys, bool standard, Vector2 aim, Direction pressed)
+        {
             var result = new BattleControls();
-            var left = standard ? keys.aKey : keys.leftArrowKey;
-            var right = standard ? keys.dKey : keys.rightArrowKey;
-            var up = standard ? keys.wKey : keys.upArrowKey;
-            var down = standard ? keys.sKey : keys.downArrowKey;
             var cancel = standard ? keys.xKey : keys.backspaceKey;
-            result.Aim = new Vector2((right.isPressed ? 1 : 0) - (left.isPressed ? 1 : 0),
-                (up.isPressed ? 1 : 0) - (down.isPressed ? 1 : 0));
+            result.Aim = aim;
             result.CancelHeld = cancel.isPressed;
             if (cancel.wasPressedThisFrame) result.Pressed |= BattleButtons.Cancel;
             if ((standard ? keys.leftShiftKey : keys.rightShiftKey).wasPressedThisFrame) result.Pressed |= BattleButtons.Upgrade;
             if ((standard ? keys.spaceKey : keys.enterKey).wasPressedThisFrame) result.Pressed |= BattleButtons.Action;
-            if (left.wasPressedThisFrame) result.Pressed |= BattleButtons.Left;
-            if (right.wasPressedThisFrame) result.Pressed |= BattleButtons.Right;
+            if ((pressed & Direction.Left) != 0) result.Pressed |= BattleButtons.Left;
+            if ((pressed & Direction.Right) != 0) result.Pressed |= BattleButtons.Right;
             return result;
+        }
+
+        private void SuppressHeldDirections()
+        {
+            carriedWasd = ZeppelinLocalInput.ReadDirections(false);
+            carriedArrows = ZeppelinLocalInput.ReadDirections(true);
+            previousDirections = carriedWasd | carriedArrows;
+        }
+
+        private Vector2 CampaignAim(Direction wasd, Direction arrows)
+        {
+            carriedWasd &= wasd;
+            carriedArrows &= arrows;
+            return ZeppelinLocalInput.ToVector((wasd & ~carriedWasd) | (arrows & ~carriedArrows));
         }
 
         private void UpdateContext(BattleControls input)
@@ -602,6 +639,7 @@ namespace PirateGame.Gameplay.Buildings
             if (cannon != null) { if (cannon.CooldownRemaining > 0f || !cannon.TryOccupy(owner)) return; }
             else if (shield != null) { if (shield.CooldownRemaining > 0f || !shield.TryOccupy(owner)) return; }
             else return;
+            if (CampaignDirections) SuppressHeldDirections();
             buildingPlacement.SuppressActionThisFrame();
             buildingPlacement.enabled = false;
             if (localInput) localInput.enabled = false;
@@ -649,33 +687,9 @@ namespace PirateGame.Gameplay.Buildings
         }
         private Vector2 ReadAimInput()
         {
-            Vector2 input = Vector2.zero;
-#if ENABLE_INPUT_SYSTEM
-            Keyboard k = Keyboard.current;
-            if (k == null) return input;
-            if (owner == TerritoryOwner.Blue)
-            {
-                if (k.aKey.isPressed) input.x--; if (k.dKey.isPressed) input.x++;
-                if (k.wKey.isPressed) input.y++; if (k.sKey.isPressed) input.y--;
-            }
-            else
-            {
-                if (k.leftArrowKey.isPressed) input.x--; if (k.rightArrowKey.isPressed) input.x++;
-                if (k.upArrowKey.isPressed) input.y++; if (k.downArrowKey.isPressed) input.y--;
-            }
-#elif ENABLE_LEGACY_INPUT_MANAGER
-            if (owner == TerritoryOwner.Blue)
-            {
-                if (Input.GetKey(KeyCode.A)) input.x--; if (Input.GetKey(KeyCode.D)) input.x++;
-                if (Input.GetKey(KeyCode.W)) input.y++; if (Input.GetKey(KeyCode.S)) input.y--;
-            }
-            else
-            {
-                if (Input.GetKey(KeyCode.LeftArrow)) input.x--; if (Input.GetKey(KeyCode.RightArrow)) input.x++;
-                if (Input.GetKey(KeyCode.UpArrow)) input.y++; if (Input.GetKey(KeyCode.DownArrow)) input.y--;
-            }
-#endif
-            return input;
+            return CampaignDirections
+                ? CampaignAim(ZeppelinLocalInput.ReadDirections(false), ZeppelinLocalInput.ReadDirections(true))
+                : ZeppelinLocalInput.ToVector(ZeppelinLocalInput.ReadDirections(owner != TerritoryOwner.Blue));
         }
         private bool DockPressed()
         {

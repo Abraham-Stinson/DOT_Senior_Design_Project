@@ -11,4 +11,6 @@ M4.2 Campaign Level Selection Menu tamamlandı ve manuel kabulü geçti. Dünya 
 
 **M4.6 Victory & Defeat UI tamamlandı ve manuel kabulü geçti.** First Voyage’un temel arayüz döngüsü, bölüm girişinden kesin maç sonucu ve mücadele yıldızlarına, ardından Replay, Return to Campaign ve Main Menu seçeneklerine kadar çalışıyor. Campaign ilerlemesi oturumluk. [M4.6 kapanış raporu](Documentation/QA/M4_6_Final_Acceptance.md)
 
-**M4.7 Campaign_01 Tutorial tamamlandı ve manuel kabulü geçti.** Eğitim ilk First Voyage denemesinde zorunlu. Tamamlandıktan sonra aynı oturumda tekrar oynanabiliyor veya atlanabiliyor. Sıradaki aşama **M4.8 — Enemy AI**. [M4.7 kapanış raporu](Documentation/QA/M4_7_Final_Acceptance.md)
+**M4.7 Campaign_01 Tutorial tamamlandı ve manuel kabulü geçti.** Eğitim ilk First Voyage denemesinde zorunlu. Tamamlandıktan sonra aynı oturumda tekrar oynanabiliyor veya atlanabiliyor. [M4.7 kapanış raporu](Documentation/QA/M4_7_Final_Acceptance.md)
+
+**REV-003 Campaign Controls tamamlandı ve manuel kabulü geçti.** Campaign’de WASD ve yön tuşları hareket, kart seçimi, gemiden ayrılma ve nişan alma bağlamlarında eşdeğer. Sıradaki aşama **REV-004-A — Typography Font Comparison**. **M4.8 — Enemy AI**, tipografi revizyonu tamamlanana kadar ertelendi. [REV-003 kapanış raporu](Documentation/QA/REV_003_Final_Acceptance.md)

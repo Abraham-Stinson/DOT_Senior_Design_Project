@@ -1,6 +1,6 @@
 # Geliştirme yol haritası
 
-M4.7 Campaign_01 Tutorial tamamlandı ve manuel kabulü geçti. Sıradaki aşama **M4.8 — Enemy AI**. [M4.7 kapanış kaydı](QA/M4_7_Final_Acceptance.md) · [M4.6 kapanış kaydı](QA/M4_6_Final_Acceptance.md)
+M4.7 Campaign_01 Tutorial ve REV-003 Campaign Controls manuel kabulü geçti. Sıradaki aşama **REV-004-A — Typography Font Comparison**. **M4.8 — Enemy AI**, REV-004 tamamlanana kadar ertelendi. [REV-003 kapanış kaydı](QA/REV_003_Final_Acceptance.md) · [M4.7 kapanış kaydı](QA/M4_7_Final_Acceptance.md) · [M4.6 kapanış kaydı](QA/M4_6_Final_Acceptance.md)
 
 | Sıra | Aşama | Durum ve kapsam |
 |---|---|---|
@@ -35,12 +35,16 @@ M4.7 Campaign_01 Tutorial tamamlandı ve manuel kabulü geçti. Sıradaki aşama
 | 29–30 | M4.7-C/D — Tutorial State Machine & Gameplay Integration | **Tamamlandı.** Adım akışı, gerçek oynanış olayları, tekrar/atlama, Speed ve AI aktivasyon bağlantısı manuel kabulü geçti. [Teknik rapor](QA/M4_7_CD_Tutorial_State_Machine_Gameplay_Integration.md) |
 | 31 | M4.7-E — Integrated Validation & Manual Acceptance | **Tamamlandı.** Önceki teknik doğrulamalar ve başarılı kullanıcı manuel kabulü kaydedildi. |
 | 32 | M4.7-F — Milestone Closure | **Tamamlandı.** M4.7 kapanışı E/F kapsamında kaydedildi. [Kapanış raporu](QA/M4_7_Final_Acceptance.md) |
-| 33 | M4.8 — Enemy AI | **Sıradaki aşama.** Rakip karar ve kontrol davranışları mevcut aktivasyon iznine bağlanacak. |
-| 34 | M4.9 — Gameplay & Challenge Balancing | Campaign_01 ekonomisi, eğitim sırasında biriken altının Speed ve serbest savaş üzerindeki etkisi, savaş dengesi ve geçici challenge eşikleri. |
-| 35 | M4.10 — Campaign Progression & Save System | Kalıcı bölüm, yıldız ve tutorial tamamlanma kayıtları. |
-| 36 | Skirmish UI Design | Açık. Nihai Pause Menu ve sonuç ekranı entegrasyonları bekliyor. |
-| 37 | Multiplayer UI ve kalan UI tasarımları | Açık. Multiplayer Pause ve sonuç ekranı, canlı yerel menü ve simülasyon doğrulaması, Settings ve Credits nihai tasarımları bekliyor. |
-| 38 | İlk oynanabilir sürüm | Nihai QA ve Windows build. |
+| 33 | REV-003 — Campaign Control Improvement | **Tamamlandı.** Uçuş ve bağlamsal kontrol eşdeğerliği, R1 ile birlikte manuel kabulü geçti. [Kapanış raporu](QA/REV_003_Final_Acceptance.md) |
+| 34 | REV-003-R1 — Full Campaign Directional Input Parity | **Tamamlandı.** İlk kabulde bulunan bağlamsal eksikler giderildi ve REV-003 kapsamında kapatıldı. [Teknik rapor](QA/REV_003_R1_Full_Campaign_Directional_Input_Parity.md) |
+| 35 | REV-004-A — Typography Font Comparison | **Sıradaki aşama.** Tipografi seçeneklerinin karşılaştırılması. |
+| 36 | REV-004-B — Global Typography Replacement | Açık. Kabul edilen tipografinin uygulanması. |
+| 37 | M4.8 — Enemy AI | **Ertelendi.** REV-004 sonrasında rakip karar ve kontrol davranışları mevcut aktivasyon iznine bağlanacak. |
+| 38 | M4.9 — Gameplay & Challenge Balancing | Campaign_01 ekonomisi, eğitim sırasında biriken altının Speed ve serbest savaş üzerindeki etkisi, savaş dengesi ve geçici challenge eşikleri. |
+| 39 | M4.10 — Campaign Progression & Save System | Kalıcı bölüm, yıldız ve tutorial tamamlanma kayıtları. |
+| 40 | Skirmish UI Design | Açık. Nihai Pause Menu ve sonuç ekranı entegrasyonları bekliyor. |
+| 41 | Multiplayer UI ve kalan UI tasarımları | Açık. Multiplayer Pause ve sonuç ekranı, canlı yerel menü ve simülasyon doğrulaması, Settings ve Credits nihai tasarımları bekliyor. |
+| 42 | İlk oynanabilir sürüm | Nihai QA ve Windows build. |
 
 **Building Card Design** kart görselleri, çerçeveler ve kart tasarımıyla birlikte M4.4 sonrasına ertelenmiş ayrı bir backlog maddesidir.
 

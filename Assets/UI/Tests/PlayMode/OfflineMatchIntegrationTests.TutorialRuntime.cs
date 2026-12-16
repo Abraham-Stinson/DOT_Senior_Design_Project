@@ -8,6 +8,7 @@ using PirateGame.Gameplay.Territory;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
@@ -16,6 +17,248 @@ namespace PirateGame.UI.Tests
     public partial class OfflineMatchIntegrationTests
     {
         const TerritoryOwner TutorialsBlue = TerritoryOwner.Blue;
+
+        [UnityTest] public IEnumerator CampaignTutorialArrowKeysThroughFreeCombat()
+        {
+            yield return KeyPress(Key.Enter);
+            yield return Until(() => ui.Current == Page.Campaign, "Open Campaign with the keyboard");
+            yield return KeyPress(Key.Space);
+            yield return ReachTutorialObjective();
+            yield return ContinuePastObjective(Key.Enter);
+            yield return TutorialText("Move your Air Tender.");
+            AssertDirectionKeycaps(4);
+            var tender = Zeppelin(TutorialsBlue);
+            var pilot = tender.GetComponent<ZeppelinTowerController>();
+            var placement = Placement(TutorialsBlue);
+            Vector2 berth = (Vector2)placement.Ship.position + Vector2.up * .52f;
+
+            Assert.IsTrue(pilot.IsShipDocked);
+            yield return KeyPress(Key.UpArrow);
+            yield return WaitForShipDeparture(tender);
+            Assert.IsFalse(pilot.IsShipDocked, "Up Arrow leaves the closed HQ shop berth");
+            yield return Hold(.55f, Key.UpArrow);
+            yield return TutorialText("Return to your ship and dock.");
+            yield return DockAtShip();
+            yield return TutorialText("Purchase a Territory Balloon.");
+            AssertDirectionKeycaps(2);
+            yield return KeyPress(Key.RightArrow);
+            Assert.AreEqual(1, placement.SelectedSlot);
+            yield return KeyPress(Key.LeftArrow);
+            Assert.AreEqual(0, placement.SelectedSlot);
+            yield return PurchaseAndPlace(0, new Vector2(-7f, -2f));
+
+            yield return TutorialText("Return to your ship and purchase another Territory Balloon.");
+            yield return DockAtShip();
+            yield return PurchaseAndPlace(0, new Vector2(-5f, -1f));
+            yield return TutorialText("Purchase a Mining Camp.");
+            yield return DockAtShip();
+            yield return PurchaseAndPlace(1);
+            yield return TutorialText("Mining Camps generate additional gold.");
+            yield return TutorialText("Purchase a Cannon Tower.");
+            yield return DockAtShip();
+            yield return PurchaseAndPlace(2);
+            yield return TutorialText("Dock at your Cannon Tower.");
+
+            var cannon = CannonTower.ActiveTowers.Single();
+            Vector2 dock = cannon.DockPoint.position;
+            yield return SteerTo(new Vector2(dock.x, 1f));
+            yield return SteerTo(dock);
+            yield return Hold(.17f, Key.Space, Key.RightArrow);
+            Assert.AreEqual(cannon, pilot.DockedTower, "Space docks using the live tower interaction");
+            yield return TutorialText("Adjust the cannon's firing angle.");
+            AssertDirectionKeycaps(4);
+            Vector2 occupied = tender.position;
+            yield return Hold(.12f, Key.X, Key.RightArrow);
+            Assert.IsFalse(pilot.IsDocked, "X remains the tower exit action");
+            Assert.That(Vector2.Distance(tender.position, occupied), Is.LessThan(.15f),
+                "An arrow held at undock cannot steer the tender");
+            yield return KeyPress(Key.Space);
+            yield return Until(() => pilot.DockedTower == cannon, "Dock again at the same tower");
+            float angle = cannon.AimAngle;
+            yield return Hold(.7f, Key.LeftArrow);
+            Assert.AreNotEqual(angle, cannon.AimAngle, "Left Arrow aims the occupied cannon");
+            yield return TutorialText("Fire your cannon.");
+            yield return KeyPress(Key.Space);
+            yield return TutorialText("You're ready, Captain!");
+            Assert.IsFalse(pilot.IsDocked, "Successful firing releases the tower");
+            var launch = tender.position;
+            yield return Hold(.16f, Key.UpArrow);
+            Assert.Greater(tender.position.y, launch.y + .2f, "Arrows steer once released from the tower");
+            var match = Object.FindFirstObjectByType<BattleMatch>();
+            var progress = Read<CampaignPreviewProgress>(ui, "progress");
+            yield return Until(() => match.EnemyAiAllowed && progress.TutorialCompleted(1), "Free Combat after the real shot");
+            Assert.That(match.SpeedChallengeSeconds, Is.LessThan(1d));
+
+            IEnumerator DockAtShip()
+            {
+                yield return SteerTo(new Vector2(tender.position.x, 1f));
+                yield return SteerTo(new Vector2(berth.x, 1f));
+                yield return SteerTo(berth);
+                yield return KeyPress(Key.Space);
+                yield return Until(() => placement.ShopOpen, "Dock and open the HQ shop");
+            }
+
+            IEnumerator PurchaseAndPlace(int slot, Vector2 node = default)
+            {
+                for (int i = 0; i < slot; i++) yield return KeyPress(Key.RightArrow);
+                Assert.AreEqual(slot, placement.SelectedSlot);
+                yield return KeyPress(Key.Space);
+                yield return WaitForShipDeparture(tender);
+                Assert.IsTrue(placement.IsCarrying);
+                var nodes = Nodes(placement);
+                node = slot switch
+                {
+                    1 => NearX(nodes, Resource(1).Position.x),
+                    2 => NearX(nodes, -6f),
+                    _ => nodes.Single(p => Vector2.Distance(p, node) < .01f)
+                };
+                yield return SteerTo(new Vector2(berth.x, 1f));
+                yield return SteerTo(new Vector2(node.x, 1f));
+                yield return SteerTo(node + Vector2.up * 1.1f);
+                yield return Until(() => placement.Captured, "Air Tender captures the placement node with arrow steering");
+                yield return KeyPress(Key.Space);
+                Assert.IsFalse(placement.IsCarrying, "Place the carried building");
+            }
+
+            IEnumerator SteerTo(Vector2 destination)
+            {
+                float deadline = Time.realtimeSinceStartup + 5f;
+                while (Time.realtimeSinceStartup < deadline)
+                {
+                    Vector2 delta = destination - (Vector2)tender.position;
+                    const float tolerance = .15f;
+                    var keys = new System.Collections.Generic.List<Key>(2);
+                    if (Mathf.Abs(delta.x) > tolerance) keys.Add(delta.x > 0f ? Key.RightArrow : Key.LeftArrow);
+                    if (Mathf.Abs(delta.y) > tolerance) keys.Add(delta.y > 0f ? Key.UpArrow : Key.DownArrow);
+                    InputSystem.QueueStateEvent(keyboard, new KeyboardState(keys.ToArray()));
+                    yield return null;
+                    if (keys.Count == 0) yield break;
+                }
+                Assert.Fail($"Arrow steering could not reach {destination} from {tender.position}.");
+            }
+        }
+
+        static void AssertDirectionKeycaps(int expected)
+        {
+            var hud = Object.FindFirstObjectByType<TutorialHUD>();
+            var panel = (RectTransform)hud.transform.Find("Panel");
+            var panelCorners = new Vector3[4];
+            panel.GetWorldCorners(panelCorners);
+            var bounds = new Rect(panelCorners[0], panelCorners[2] - panelCorners[0]);
+            var group = panel.Find("Content/KeycapGroup");
+            var arrows = group.GetComponentsInChildren<ObjectiveTargetArrow>();
+            Assert.AreEqual(expected, arrows.Length);
+            var corners = new Vector3[4];
+            foreach (var arrow in arrows)
+            {
+                ((RectTransform)arrow.transform.parent).GetWorldCorners(corners);
+                Assert.IsTrue(bounds.Contains(corners[0]) && bounds.Contains(corners[2]));
+            }
+        }
+
+        [UnityTest] public IEnumerator CampaignMovementAlternativesAndLocalPvpIsolation()
+        {
+            Click("campaign"); Click("fight");
+            yield return Until(() => ui.Current == Page.Dialogue && ui.launch.IntroductionPending, "First Voyage dialogue");
+            var tender = Zeppelin(TutorialsBlue);
+            Vector2 start = tender.position;
+            yield return Hold(.15f, Key.W, Key.RightArrow);
+            Assert.That(Vector2.Distance(start, tender.position), Is.LessThan(.001f), "Dialogue movement lock");
+            yield return ReachTutorialObjective();
+            start = tender.position;
+            yield return Hold(.15f, Key.W, Key.RightArrow);
+            Assert.That(Vector2.Distance(start, tender.position), Is.LessThan(.001f), "Objective movement lock");
+            yield return ContinuePastObjective(Key.Enter);
+            yield return TutorialText("Move your Air Tender.");
+
+            var pilot = tender.GetComponent<ZeppelinTowerController>();
+            var motor = tender.GetComponent<ZeppelinMotor>();
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.X, Key.RightArrow));
+            yield return null;
+            yield return Until(() => pilot.IsShipTransitioning, "HQ departure starts");
+            yield return WaitForShipDeparture(tender);
+            yield return new WaitForSecondsRealtime(.18f);
+            Assert.AreEqual(Vector2.zero, Read<Vector2>(motor, "moveInput"), "Held arrow cannot steer after leaving HQ");
+
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            yield return null;
+            yield return KeyPress(Key.Escape);
+            start = tender.position;
+            yield return KeyPress(Key.DownArrow);
+            yield return KeyPress(Key.UpArrow);
+            Assert.IsTrue(GameObject.Find("PauseMenu"));
+            yield return Hold(.15f, Key.W, Key.RightArrow);
+            Assert.That(Vector2.Distance(start, tender.position), Is.LessThan(.001f), "Pause movement lock");
+            yield return Hold(.15f, Key.Escape, Key.RightArrow);
+            Assert.That(Vector2.Distance(start, tender.position), Is.LessThan(.001f), "Resume waits for held steering key");
+            yield return Until(() => Time.timeScale > 0, "Campaign resume");
+            yield return TutorialText("Move your Air Tender.");
+            yield return Hold(.55f, Key.UpArrow);
+            yield return TutorialText("Return to your ship and dock.");
+
+            Move(tender, new Vector2(-7f, 2f));
+            yield return ExpectInput(Vector2.up, Key.W, Key.UpArrow);
+            yield return ExpectInput(Vector2.right, Key.D, Key.RightArrow);
+            yield return ExpectInput(Vector2.right, Key.RightArrow);
+            yield return ExpectInput(Vector2.left, Key.LeftArrow);
+            yield return ExpectInput(Vector2.down, Key.DownArrow);
+            yield return ExpectInput(Vector2.zero, Key.W, Key.DownArrow, Key.A, Key.RightArrow);
+            yield return ExpectInput(Vector2.one.normalized, Key.W, Key.RightArrow);
+            yield return ExpectInput(Vector2.one.normalized, Key.W, Key.D);
+
+            var placement = Placement(TutorialsBlue);
+            Move(tender, placement.Ship.position + Vector3.up * .52f);
+            yield return Hold(.6f, Key.Space, Key.RightArrow);
+            Assert.IsTrue(placement.ShopOpen);
+            Assert.AreEqual(0, placement.SelectedSlot, "The held steering key cannot select a card at docking");
+            yield return KeyPress(Key.D, Key.RightArrow);
+            Assert.AreEqual(1, placement.SelectedSlot, "Two right bindings move exactly one slot");
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.A));
+            yield return null;
+            yield return null;
+            Assert.AreEqual(0, placement.SelectedSlot);
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.A, Key.LeftArrow));
+            yield return null;
+            yield return null;
+            Assert.AreEqual(0, placement.SelectedSlot, "Pressing the alias of a held direction cannot step again");
+            yield return KeyPress(Key.X, Key.RightArrow);
+            yield return WaitForShipDeparture(tender);
+            Assert.IsFalse(placement.ShopOpen);
+
+            var match = Object.FindFirstObjectByType<BattleMatch>();
+            Assert.IsTrue(match.PlayerHeadquarters.ApplyDamage(match.PlayerHeadquarters.CurrentHealth));
+            yield return Until(() => ui.CampaignResult && ui.CampaignResult.InputReady, "Result after early defeat");
+            start = tender.position;
+            yield return Hold(.15f, Key.W, Key.RightArrow);
+            Assert.That(Vector2.Distance(start, tender.position), Is.LessThan(.001f), "Result movement lock");
+            yield return KeyPress(Key.S);
+            yield return KeyPress(Key.S);
+            yield return KeyPress(Key.Enter);
+            yield return Until(() => !ui.launch.Busy && ui.Current == Page.MainMenu, "Return from defeat to Main Menu");
+
+            yield return OpenCompetitive();
+            var blue = Zeppelin(TerritoryOwner.Blue).GetComponent<ZeppelinMotor>();
+            var red = Zeppelin(TerritoryOwner.Red).GetComponent<ZeppelinMotor>();
+            yield return KeyPress(Key.X, Key.Backspace);
+            yield return WaitForShipDeparture(blue.transform);
+            yield return WaitForShipDeparture(red.transform);
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.D, Key.UpArrow));
+            yield return null;
+            yield return null;
+            Assert.AreEqual(Vector2.right, Read<Vector2>(blue, "moveInput"), "Blue uses only WASD");
+            Assert.AreEqual(Vector2.up, Read<Vector2>(red, "moveInput"), "Red uses only arrows");
+
+            IEnumerator ExpectInput(Vector2 expected, params Key[] keys)
+            {
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(keys));
+                yield return null;
+                yield return null;
+                Assert.That(Vector2.Distance(expected, Read<Vector2>(motor, "moveInput")), Is.LessThan(.001f),
+                    string.Join(" + ", keys));
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                yield return null;
+            }
+        }
 
         [UnityTest] public IEnumerator CampaignTutorialRuntimeRouteAndReplay()
         {
