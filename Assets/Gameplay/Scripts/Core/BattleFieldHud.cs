@@ -1,4 +1,5 @@
 using System.Collections;
+using PirateGame.Audio;
 using PirateGame.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -121,6 +122,7 @@ namespace PirateGame.Gameplay
         void Pause(bool open)
         {
             if (!session.Busy) return;
+            if (pausePanel.activeSelf != open) GameAudio.PlayUiSlide();
             pausePanel.SetActive(open);
             hud.gameObject.SetActive(!open && session.Context.Mode == BattleMode.OnlinePvP && !onlinePresentation);
             if (session.Context.Mode != BattleMode.OnlinePvP)

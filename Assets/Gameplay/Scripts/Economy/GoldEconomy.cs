@@ -1,6 +1,7 @@
 
 using System;
 using UnityEngine;
+using PirateGame.Audio;
 using PirateGame.Gameplay.Territory;
 
 namespace PirateGame.Gameplay.Economy
@@ -39,7 +40,11 @@ namespace PirateGame.Gameplay.Economy
             SetGold(owner,gold);
         }
 
-        internal void PresentIncome(TerritoryOwner owner,int gold, Vector3 origin) => MinePaid?.Invoke(owner,gold,origin);
+        internal void PresentIncome(TerritoryOwner owner,int gold, Vector3 origin)
+        {
+            GameAudio.PlayMinePayout(origin);
+            MinePaid?.Invoke(owner,gold,origin);
+        }
 
         public event Action<TerritoryOwner, int, Vector3> MinePaid;
 
@@ -56,6 +61,7 @@ namespace PirateGame.Gameplay.Economy
         internal bool PayMine(TerritoryOwner team, int amount, Vector3 origin)
         {
             if (!AddGold(team, amount)) return false;
+            GameAudio.PlayMinePayout(origin);
             MinePaid?.Invoke(team, amount, origin);
             return true;
         }

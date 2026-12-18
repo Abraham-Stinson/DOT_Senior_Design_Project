@@ -1,5 +1,5 @@
 {
   "name": "PirateGame.UI.Editor",
-  "references": ["PirateGame.UI", "PirateGame.UI.Presentation", "PirateGame.Gameplay", "UnityEngine.UI", "Unity.TextMeshPro"],
+  "references": ["PirateGame.UI", "PirateGame.UI.Presentation", "PirateGame.Gameplay", "PirateGame.Audio", "UnityEngine.UI", "Unity.TextMeshPro"],
   "includePlatforms": ["Editor"]
 }

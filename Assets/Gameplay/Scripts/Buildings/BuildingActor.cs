@@ -3,6 +3,7 @@ using FishNet.Broadcast;
 using FishNet.Managing;
 using FishNet.Transporting;
 using UnityEngine;
+using PirateGame.Audio;
 using PirateGame.Gameplay.Buildings;
 
 namespace PirateGame.Gameplay.Terrain
@@ -228,6 +229,8 @@ namespace PirateGame.Gameplay.Terrain
             Destruction = notification;
             retired.Add(key);
             transform.SetPositionAndRotation(final.Position,final.Rotation);
+            if (final.Reason != DestructionReason.Sold && final.Reason != DestructionReason.DevelopmentTest)
+                GameAudio.PlayStructureDestroyed(final.Position, final.Reason == DestructionReason.WaterDeath);
             if (final.Reason == DestructionReason.WaterDeath && GetComponentInChildren<WaterDeathPoint>() is { } point &&
                 SeaLevel.FindIn(gameObject.scene) is { } sea && TryGetComponent<BuildingFootprint>(out var footprint))
                 sea.ShowImpact(point.transform.position, footprint.HalfSize.x * 2f);

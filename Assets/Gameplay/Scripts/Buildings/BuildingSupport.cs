@@ -1,5 +1,6 @@
 
 using UnityEngine;
+using PirateGame.Audio;
 using PirateGame.Gameplay.Buildings;
 using PirateGame.Gameplay.Economy;
 
@@ -229,6 +230,7 @@ namespace PirateGame.Gameplay.Terrain
 
             phase = BuildingPhase.Falling;
             fallSpeed = 0f;
+            GameAudio.PlayStructureFalling(transform.position);
             Debug.Log("[Building] Falling.");
         }
 
@@ -376,6 +378,7 @@ namespace PirateGame.Gameplay.Terrain
 
             phase = BuildingPhase.Grounded;
             fallSpeed = 0f;
+            GameAudio.PlayStructureSettled(transform.position);
 
             Debug.Log($"[Building] Landed safely. " +
                 $"Terrain={sourceTerrain.TerrainId}, " +
@@ -418,6 +421,7 @@ namespace PirateGame.Gameplay.Terrain
                 usingDepositContact = false;
                 phase = BuildingPhase.Falling;
                 fallSpeed = 0f;
+                GameAudio.PlayStructureFalling(transform.position);
                 LogSurface("DepositSupportLost", groundAnchor, sourceComponent);
                 return;
             }
@@ -461,6 +465,7 @@ namespace PirateGame.Gameplay.Terrain
 
             phase = BuildingPhase.Falling;
             fallSpeed = 0f;
+            GameAudio.PlayStructureFalling(transform.position);
             LogSurface("SupportLost", anchor, sourceComponent);
         }
 
@@ -651,6 +656,7 @@ namespace PirateGame.Gameplay.Terrain
             fallSpeed = 0f;
             phase = BuildingPhase.Settling;
             SetSurfaceAnchor(target);
+            GameAudio.PlayStructureSettled(transform.position);
             if (grounding.SettlingSeconds <= 0f) AdvanceSettle(0f);
         }
 

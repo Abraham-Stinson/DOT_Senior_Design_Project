@@ -1,0 +1,11 @@
+{
+  "name": "PirateGame.Audio",
+  "references": [],
+  "includePlatforms": [
+    "Editor",
+    "WindowsStandalone64",
+    "WindowsStandalone32",
+    "LinuxStandalone64",
+    "macOSStandalone"
+  ]
+}

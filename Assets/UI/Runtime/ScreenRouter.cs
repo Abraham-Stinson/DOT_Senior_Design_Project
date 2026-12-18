@@ -1,4 +1,5 @@
 using System;
+using PirateGame.Audio;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -162,8 +163,9 @@ namespace PirateGame.UI
             };
             if (result.CampaignLevel > 0) SelectedLevel = result.CampaignLevel;
             showReward = progress.RecordResult(result, ChallengeRules(result.CampaignLevel)) && result.CampaignLevel == 2;
-            var page = result.Winner == MatchWinner.Draw || result.Won || result.Mode == BattleMode.LocalPvP
-                ? Page.Victory : Page.Defeat;
+            bool won = result.Winner == MatchWinner.Draw || result.Won || result.Mode == BattleMode.LocalPvP;
+            GameAudio.PlayMatchOutcome(won);
+            var page = won ? Page.Victory : Page.Defeat;
             if (result.Mode == BattleMode.Campaign && result.Winner != MatchWinner.Draw && battleResultPrefab)
             {
                 campaignPause?.Dispose();
@@ -249,8 +251,53 @@ namespace PirateGame.UI
             held = peeking = false;
             foreach (var screen in screens) screen.gameObject.SetActive(showPage && screen.page == page);
             if (!showPage) return;
+            SyncPageMusic();
             Refresh();
+            GameAudio.SuppressUiSelectThisFrame();
             Focus(DefaultFocus());
+        }
+
+        int CountEquippedCards(int player)
+        {
+            int count = 0;
+            for (int i = 0; i < BattleCards.SlotCount; i++)
+            {
+                int card = loadouts.Equipped(player, i);
+                if (card >= 0 && loadouts.IsAvailable(card, CardAccess)) count++;
+            }
+            return count;
+        }
+
+        void SyncPageMusic()
+        {
+            if (InBattleSettings || launch.IntroductionPending) return;
+            if (launch.Busy && Current is not (Page.Victory or Page.Defeat)) return;
+            switch (Current)
+            {
+                case Page.Title:
+                case Page.MainMenu:
+                case Page.Credits:
+                case Page.Settings:
+                    GameAudio.PlayTitleMusic();
+                    break;
+                case Page.Campaign:
+                    GameAudio.PlayCampaignMapMusic();
+                    break;
+                case Page.Skirmish:
+                case Page.Map:
+                case Page.Multiplayer:
+                    GameAudio.PlaySkirmishMapMusic();
+                    break;
+                case Page.Local:
+                case Page.AI:
+                case Page.Mission:
+                case Page.Lobby:
+                    int tier = CountEquippedCards(0);
+                    if (Current == Page.Local && SecondJoined)
+                        tier = Mathf.Max(tier, CountEquippedCards(1));
+                    GameAudio.PlayArmySelectMusic(tier);
+                    break;
+            }
         }
 
         string DefaultFocus() => QuitOpen && Current == Page.MainMenu ? "cancel" : Current switch
@@ -578,6 +625,7 @@ namespace PirateGame.UI
                     {
                         playTutorial = play;
                         tutorialChoice.PresentFocus(play);
+                        GameAudio.PlayUiSelect();
                     }
                 }
             }
@@ -647,6 +695,7 @@ namespace PirateGame.UI
             int player = arg / 10;
             if (command != Command.Slot && command != Command.Choice) return;
             if (OfflinePrep) armyCursor[player] = command == Command.Slot ? arg % 10 : 4 + arg % 10;
+            GameAudio.PlayUiSelect();
             loadouts.Inspect(player, command == Command.Slot ? loadouts.Equipped(player,arg%10) : arg%10);
             loadouts.Render(View,player,CardAccess,!OfflinePrep || editingArmy[player] || !loadouts.CanConfirm(player,CardAccess));
             if (OfflinePrep) loadouts.Highlight(View,player,armyCursor[player],ArmyEditable(player));
@@ -687,8 +736,8 @@ namespace PirateGame.UI
                 case Command.Skirmish: skirmishFocus = "local"; Go(Page.Skirmish); break;
                 case Command.Multiplayer: Go(online.LobbyId == 0 ? Page.Multiplayer : Page.Lobby); break;
                 case Command.Credits: Go(Page.Credits); break;
-                case Command.Quit: QuitOpen = true; Refresh(); Focus("cancel"); break;
-                case Command.CancelQuit: QuitOpen = false; Refresh(); Focus("quit"); break;
+                case Command.Quit: QuitOpen = true; GameAudio.PlayUiSlide(); Refresh(); Focus("cancel"); break;
+                case Command.CancelQuit: QuitOpen = false; GameAudio.PlayUiSlide(); Refresh(); Focus("quit"); break;
                 case Command.ConfirmQuit:
                     if (!QuitOpen) return;
                     network.ShutdownSession(); Application.Quit();
@@ -725,13 +774,19 @@ namespace PirateGame.UI
                 case Command.Fight: if (OfflinePrep) ConfirmArmy(0); break;
                 case Command.Peek: peeking = !peeking; SetPanelsVisible(); Focus("peek"); break;
                 case Command.Slot:
+                    int slotPlayer = arg / 10;
+                    int slotIndex = arg % 10;
                     if (OfflinePrep)
                     {
-                        if (armyReady[arg/10]) break;
-                        editingArmy[arg/10] = true;
+                        if (armyReady[slotPlayer]) break;
+                        editingArmy[slotPlayer] = true;
                     }
-                    loadouts.Slot(arg/10,arg%10);
+                    int hadCard = loadouts.Equipped(slotPlayer, slotIndex);
+                    loadouts.Slot(slotPlayer, slotIndex);
+                    if (slotIndex == 0 && hadCard >= 0) GameAudio.PlayUiBuzzer();
+                    else if (hadCard >= 0 && loadouts.Equipped(slotPlayer, slotIndex) != hadCard) GameAudio.PlayCardUnpick();
                     if (Current == Page.Lobby) room.Submit(Hand(0),false,progress.LastVictory);
+                    SyncPageMusic();
                     Refresh();
                     break;
                 case Command.Choice:
@@ -740,9 +795,15 @@ namespace PirateGame.UI
                     if (loadouts.Choice(player, arg % 10, CardAccess, out int slot))
                     {
                         if (OfflinePrep) editingArmy[player] = false;
+                        GameAudio.PlayCardPick();
+                        SyncPageMusic();
                         Refresh();
                         if (Current == Page.Lobby) room.Submit(Hand(0),false,progress.LastVictory);
                         Focus("p" + player + "slot" + slot);
+                    }
+                    else
+                    {
+                        GameAudio.PlayUiBuzzer();
                     }
                     break;
                 case Command.Create: online.Create(); Refresh(); break;
@@ -753,12 +814,13 @@ namespace PirateGame.UI
                 case Command.RetrySteam: online.Retry(); Refresh(); break;
                 case Command.HostMap: if (online.Host) Go(Page.Map); break;
                 case Command.Ready:
-                    if (BattleCards.ReadyOnline(Hand(0),progress.LastVictory)) room.Submit(Hand(0),true,progress.LastVictory);
+                    if (BattleCards.ReadyOnline(Hand(0),progress.LastVictory)) { GameAudio.PlayArmyReady(); room.Submit(Hand(0),true,progress.LastVictory); }
+                    else GameAudio.PlayUiBuzzer();
                     break;
-                case Command.Edit: room.Submit(Hand(0),false,progress.LastVictory); break;
+                case Command.Edit: GameAudio.PlayCardUnpick(); room.Submit(Hand(0),false,progress.LastVictory); break;
                 case Command.Advance:
                     if (++dialogue >= catalog.dialogue.Length) LaunchField();
-                    else { Refresh(); Focus("advance"); }
+                    else { GameAudio.PlayDialogueBubble(withVoiceGrunt: true); Refresh(); Focus("advance"); }
                     break;
                 case Command.Interact: shopSlot=0; Go(Page.Shop); break;
                 case Command.Pick: shopSlot=arg; Refresh(); break;
@@ -777,7 +839,7 @@ namespace PirateGame.UI
                     Go(Page.MainMenu); break;
                 case Command.Settings:
                     OpenSettings(); break;
-                case Command.Tab: tab=arg; Refresh(); Focus("tab" + arg); break;
+                case Command.Tab: tab=arg; GameAudio.PlayUiSlide(); Refresh(); Focus("tab" + arg); break;
                 case Command.Fullscreen: stagedFullscreen=!stagedFullscreen; Refresh(); break;
                 case Command.ResetSettings:
                     if (tab == 0) View.Item("master").GetComponent<Slider>().value=1;
@@ -837,6 +899,7 @@ namespace PirateGame.UI
         {
             if (back)
             {
+                GameAudio.PlayCardUnpick();
                 if (armyReady[player] || !editingArmy[player])
                 {
                     armyReady[player] = false;
@@ -876,9 +939,11 @@ namespace PirateGame.UI
 
         void ConfirmArmy(int player)
         {
-            if (!loadouts.CanConfirm(player,CardAccess) || player == 1 && !SecondJoined) return;
+            if (!loadouts.CanConfirm(player,CardAccess) || player == 1 && !SecondJoined) { GameAudio.PlayUiBuzzer(); return; }
+            bool newlyReady = !armyReady[player];
             armyReady[player] = true;
             editingArmy[player] = false;
+            if (newlyReady) GameAudio.PlayArmyReady();
             if (armyReady[0] && (Current != Page.Local || SecondJoined && armyReady[1]))
             {
                 BeginPreview();

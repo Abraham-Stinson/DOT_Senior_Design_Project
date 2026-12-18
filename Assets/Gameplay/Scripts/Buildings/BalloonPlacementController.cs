@@ -1,5 +1,6 @@
 
 using UnityEngine;
+using PirateGame.Audio;
 using PirateGame.Gameplay.Territory;
 using PirateGame.Gameplay.Economy;
 using PirateGame.Gameplay.Terrain;
@@ -157,6 +158,7 @@ namespace PirateGame.Gameplay.Buildings
                 owner, balloonCost))
             {
                 Debug.Log("[Balloon] Not enough gold.");
+                GameAudio.PlayUiBuzzer();
 
                 return false;
             }
@@ -206,6 +208,7 @@ namespace PirateGame.Gameplay.Buildings
             isCarrying = true;
 
             UpdateCarriedBalloon();
+            GameAudio.PlayBuildingPurchased(zeppelin.position);
 
             Debug.Log(
                 $"[Balloon] {owner} purchased. " +
@@ -363,6 +366,7 @@ namespace PirateGame.Gameplay.Buildings
             {
                 Debug.Log(
                     "[Balloon] Invalid placement.");
+                GameAudio.PlayUiBuzzer();
 
                 return false;
             }
@@ -380,6 +384,7 @@ namespace PirateGame.Gameplay.Buildings
 
             // Territory starts only after placement.
             carriedSource.enabled = true;
+            GameAudio.PlayBalloonPlaced(position);
 
             ClearCarriedReferences();
 
@@ -409,6 +414,7 @@ namespace PirateGame.Gameplay.Buildings
                 Destroy(carriedBalloon);
 
             goldEconomy.AddGold(owner, balloonCost);
+            GameAudio.PlayCargoCancelled(zeppelin.position);
 
             ClearCarriedReferences();
 

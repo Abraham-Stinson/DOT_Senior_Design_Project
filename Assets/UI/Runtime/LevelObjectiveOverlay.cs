@@ -1,4 +1,5 @@
 using System.Globalization;
+using PirateGame.Audio;
 using PirateGame.Gameplay;
 using TMPro;
 using UnityEngine;
@@ -46,12 +47,19 @@ namespace PirateGame.UI
             string minimum = (rules.survivalMinimum * 100f).ToString("0.##", CultureInfo.InvariantCulture);
             survivalDescription.text = $"Win with at least {minimum}% ship health.";
             badges.Present((int)earned);
+            GameAudio.PlayUiSlide();
+            GameAudio.PlayParchmentWrite();
             Tick(0f);
         }
 
         public void Continue()
         {
-            if (CanContinue) closing = true;
+            if (CanContinue)
+            {
+                closing = true;
+                GameAudio.PlayParchmentCheckmark();
+                GameAudio.PlayBattleFoghorn();
+            }
         }
 
         public void Tick(float delta)

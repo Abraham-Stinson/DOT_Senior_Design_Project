@@ -1,4 +1,5 @@
 using System;
+using PirateGame.Audio;
 using PirateGame.UI;
 using TMPro;
 using UnityEngine;
@@ -124,6 +125,7 @@ namespace PirateGame.Gameplay
             int seconds = (int)Math.Ceiling(Math.Max(0d, rules.speedLimitSeconds - activeSeconds));
             if (!tutorialSpeedWaitingVisual && shownSeconds != seconds)
             {
+                if (shownSeconds >= 0 && seconds > 0 && seconds <= 10) GameAudio.PlayChallengeTimerTick();
                 shownSeconds = seconds;
                 speed.Value.text = FormattableString.Invariant($"{seconds / 60:00}:{seconds % 60:00}");
             }

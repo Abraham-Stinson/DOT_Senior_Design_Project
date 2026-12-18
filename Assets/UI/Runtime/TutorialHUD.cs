@@ -1,3 +1,4 @@
+using PirateGame.Audio;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -37,6 +38,7 @@ namespace PirateGame.UI
             else pending = true;
             visible = true;
             panel.gameObject.SetActive(true);
+            GameAudio.PlayDialogueBubble(withVoiceGrunt: false);
         }
 
         public void Hide()

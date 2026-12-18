@@ -1,4 +1,7 @@
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
+using PirateGame.Audio;
 using PirateGame.Gameplay.Combat;
 using PirateGame.Gameplay.Economy;
 using PirateGame.Gameplay.Terrain;
@@ -9,6 +12,15 @@ namespace PirateGame.Gameplay.Buildings
     // The placed building owns investment, construction progress and terminal sale.
     public sealed class BuildingConstruction : MonoBehaviour
     {
+        static readonly HashSet<BuildingConstruction> activeSites = new();
+        internal static bool AnyConstructingIn(Scene scene)
+        {
+            foreach (var site in activeSites)
+                if (site && site.isActiveAndEnabled && !site.Completed && site.gameObject.scene == scene)
+                    return true;
+            return false;
+        }
+
         CombatHealth health;
         TerritorySource source;
         BuildingActor actor;
@@ -60,6 +72,7 @@ namespace PirateGame.Gameplay.Buildings
                 artScales[i] = visuals[i].transform.localScale;
             }
             Fade(0);
+            activeSites.Add(this);
             if (upgrade) upgrade.LevelChanged += OnUpgrade;
         }
 
@@ -69,8 +82,14 @@ namespace PirateGame.Gameplay.Buildings
             if (Completed != (value >= 1) || !Mathf.Approximately(Progress,value))
             {
                 elapsed = value * duration;
-                if (!Completed && value >= 1) FeedbackUntil = Time.time + .38f;
+                if (!Completed && value >= 1)
+                {
+                    FeedbackUntil = Time.time + .38f;
+                    GameAudio.PlayStructureReady(transform.position, radius > 0f);
+                }
                 Completed = value >= 1;
+                if (Completed) activeSites.Remove(this);
+                else activeSites.Add(this);
                 Fade(value);
             }
             if (source) source.Configure(footprint.Owner,radius);
@@ -92,7 +111,24 @@ namespace PirateGame.Gameplay.Buildings
             Fade(progress);
             if (progress < 1) return;
             Completed = true;
+            activeSites.Remove(this);
             FeedbackUntil = Time.time + .38f;
+            GameAudio.PlayStructureReady(transform.position, targetRadius > 0f);
+            NotifyNewlyCoveredDeposits();
+        }
+
+        void NotifyNewlyCoveredDeposits()
+        {
+            if (!source || targetRadius <= 0f) return;
+            foreach (var deposit in GoldDeposit.ActiveDeposits)
+            {
+                if (!deposit || !deposit.IsAvailable || deposit.gameObject.scene != gameObject.scene) continue;
+                if (source.Contains(deposit.Position))
+                {
+                    GameAudio.PlayDepositEnteredTerritory(deposit.Position);
+                    break;
+                }
+            }
         }
 
         void Fade(float progress)
@@ -128,11 +164,15 @@ namespace PirateGame.Gameplay.Buildings
                 return false;
             if (!actor.TryDestroy(DestructionReason.Sold)) return false;
             economy.AddGold(owner, Mathf.FloorToInt(spent * refundRatio));
+            GameAudio.PlayStructureSold(transform.position);
             return true;
         }
 
+        void OnDisable() => activeSites.Remove(this);
+
         void OnDestroy()
         {
+            activeSites.Remove(this);
             if (upgrade) upgrade.LevelChanged -= OnUpgrade;
         }
     }

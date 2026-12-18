@@ -1,4 +1,5 @@
 using UnityEngine;
+using PirateGame.Audio;
 using PirateGame.Gameplay.Territory;
 
 namespace PirateGame.Gameplay.Buildings
@@ -26,6 +27,7 @@ namespace PirateGame.Gameplay.Buildings
             if (!IsIntact || BattleSessionBootstrap.IsReplica(gameObject.scene)) return false;
             intact = false;
             edge.enabled = false;
+            GameAudio.PlayShieldLayerBroken(transform.position);
             gameObject.SetActive(false);
             Debug.Log($"[Shield] {Owner} layer broken.");
             return true;

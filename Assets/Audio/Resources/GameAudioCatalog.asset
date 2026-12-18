@@ -1,0 +1,109 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7b42d19843e14c88a5d3b41908fe3102, type: 3}
+  m_Name: GameAudioCatalog
+  m_EditorClassIdentifier: PirateGame.Audio::PirateGame.Audio.GameAudioCatalog
+  titleMusic: {fileID: 8300000, guid: 7ed7f5642d9697410e53217ef1eac8a1, type: 3}
+  campaignMapMusic: {fileID: 8300000, guid: d156eb596cb4499616f18ce0f149f8a6, type: 3}
+  skirmishMapMusic: {fileID: 8300000, guid: 3aab6d5b1cd1dce3d58572f27e4e9b63, type: 3}
+  armySelectStems:
+  - {fileID: 8300000, guid: 398fdd9abe8856fc864fcc38cb56a0c4, type: 3}
+  - {fileID: 8300000, guid: f46997c9a4389dbdf6bfa0cdf422490c, type: 3}
+  - {fileID: 8300000, guid: 08cd589109225d5505e5aa4437477294, type: 3}
+  - {fileID: 8300000, guid: bcd35dd6b2edaf34e380eba79e586726, type: 3}
+  - {fileID: 8300000, guid: 3d26aa78f0b8e7d9a71d5bb35e06b61a, type: 3}
+  - {fileID: 8300000, guid: a9ddc6f3fc3f969645bd02a01c89b447, type: 3}
+  coastalBattleMusic:
+    level1Both: {fileID: 8300000, guid: f78ad7cd373690c964b9e094759cb303, type: 3}
+    level2Both: {fileID: 8300000, guid: 823b6d59b64edaaa7c6f05f11821af85, type: 3}
+    level2Blue: {fileID: 8300000, guid: 8186053fcbc64b850587e1102c55e4d7, type: 3}
+    level2Red: {fileID: 8300000, guid: 23abcf55b2dc2c4a8e7633b20f76814b, type: 3}
+    level3Both: {fileID: 8300000, guid: c6c33167852ce73e5bd64c8da848b6de, type: 3}
+    level3Blue: {fileID: 8300000, guid: 8f75f77369264c2b71c57b6d40d92a20, type: 3}
+    level3Red: {fileID: 8300000, guid: ba90c5864c40a6b47352f15ef483f141, type: 3}
+  competitiveBattleMusic:
+    level1Both: {fileID: 8300000, guid: 63195a543538167cf85c295691f1d0b6, type: 3}
+    level2Both: {fileID: 8300000, guid: 185f150542b9805988f987ec489da0ee, type: 3}
+    level2Blue: {fileID: 8300000, guid: 5582872d3bd23a29757ef3e7aa0a363f, type: 3}
+    level2Red: {fileID: 8300000, guid: ffb2a5327de422faef731b819f70508f, type: 3}
+    level3Both: {fileID: 8300000, guid: 321915cd0fd437288747ed58e377ea4c, type: 3}
+    level3Blue: {fileID: 8300000, guid: 3ccd69af9fda69eec6e48a2dfad6de3f, type: 3}
+    level3Red: {fileID: 8300000, guid: bf86bf91047221cc85f328b4b7d335a1, type: 3}
+  victorySting: {fileID: 8300000, guid: e0c616105374f799cd79157386012e4f, type: 3}
+  victoryLoopMusic: {fileID: 8300000, guid: 82cbbc4034820a692999781d0be00e7d, type: 3}
+  defeatMusic: {fileID: 8300000, guid: d5596ca35fd828d6cde97f15789fce55, type: 3}
+  uiSelect: {fileID: 8300000, guid: 82c98d6b974122ff49bb81037542471a, type: 3}
+  uiClick: {fileID: 8300000, guid: 47479ec1980336d6c89221b96bcbf647, type: 3}
+  uiBuzzer: {fileID: 8300000, guid: 3274c62ab27a45637f9dcdaee9a6cdbf, type: 3}
+  uiSlide: {fileID: 8300000, guid: 439ce34c2e6f3c7559e41a921d937033, type: 3}
+  uiWhoosh: {fileID: 8300000, guid: 7532b6453a54070743127f75fa28e694, type: 3}
+  cardPick: {fileID: 8300000, guid: 8c46f21b6afef4eb7a6f589f38dd5b4f, type: 3}
+  cardUnpick: {fileID: 8300000, guid: e495cbb623601757e1ee99cd224ca08e, type: 3}
+  armyReady: {fileID: 8300000, guid: 6d761f1ab5df6f95abc03486dd2d95db, type: 3}
+  versusDrumroll: {fileID: 8300000, guid: a339a16dd575d8584976660ae72f3c2b, type: 3}
+  battleFoghorn: {fileID: 8300000, guid: 214f878193b61e6eaade32c97d3899db, type: 3}
+  dialogueBubble: {fileID: 8300000, guid: 56f2f42f5a406bd45fa894d482d5b29f, type: 3}
+  dialogueTick: {fileID: 8300000, guid: 00073a0b94a9f4378500760f6e677197, type: 3}
+  dialogueGrunts:
+  - {fileID: 8300000, guid: ec0d769a7c5f07428380e7c2135d098b, type: 3}
+  - {fileID: 8300000, guid: f1dbdf4289d4218ca9bfc7172e6f64c6, type: 3}
+  - {fileID: 8300000, guid: ec94204eb0fd59b2ae488a82a3d1274e, type: 3}
+  parchmentWrites:
+  - {fileID: 8300000, guid: b95aa8a5accd1ee811bc60ac009a6230, type: 3}
+  - {fileID: 8300000, guid: 464ae8be9c590a34b285822ba3d47433, type: 3}
+  - {fileID: 8300000, guid: 414e81f732384e038215031df23ef054, type: 3}
+  parchmentCheckmark: {fileID: 8300000, guid: 18b02ccb73d7938ec9ce7b9448280bdc, type: 3}
+  starTwinkle: {fileID: 8300000, guid: 2ccefe7295b4a6f089df06a8586f997f, type: 3}
+  victoryFireworks:
+  - {fileID: 8300000, guid: f9afd9dbdc20cc1378d9b05cfa499180, type: 3}
+  - {fileID: 8300000, guid: fedeea93d25d5840920b6ebdfb83a775, type: 3}
+  - {fileID: 8300000, guid: 1321374468687e261eae6d26919ccf60, type: 3}
+  timerTick: {fileID: 8300000, guid: fa571e7eff3417d83457bffc20e787d3, type: 3}
+  warningTick: {fileID: 8300000, guid: f00ee2e5636e8872b1fb9538001e959e, type: 3}
+  battleAmbienceLoop: {fileID: 8300000, guid: c2a06086ad7f0332a4084a83b3b3ae3e, type: 3}
+  airshipHumLoop: {fileID: 8300000, guid: 006d91b17129591d0ee9651272f44008, type: 3}
+  shipHighlight: {fileID: 8300000, guid: e56bb0977adaf5f1efab9462f1bd9097, type: 3}
+  buildingHighlight: {fileID: 8300000, guid: 29fbf546a4f2eb2c36f89eef37b0ac85, type: 3}
+  dockLock: {fileID: 8300000, guid: 40baaa7720a0af579c225010905e6a50, type: 3}
+  dockUnlock: {fileID: 8300000, guid: d43c3714dba54f2a95d9f9d5b822d04a, type: 3}
+  hqDamageSting: {fileID: 8300000, guid: 570f689a419959e9ebe81fa508782557, type: 3}
+  goldChaChing: {fileID: 8300000, guid: 69dcbf85e8d5e87e773671767c2e1e13, type: 3}
+  cargoPickup: {fileID: 8300000, guid: 68f861d1c8c29cd5ec82e2aa0a997fdc, type: 3}
+  cargoCancel: {fileID: 8300000, guid: 6d9f7b7bac7675fa5c68ff16a7454691, type: 3}
+  constructionLoop: {fileID: 8300000, guid: 0546af8d8d9ae03fbc5ad233e38d9651, type: 3}
+  structureReady: {fileID: 8300000, guid: 2d4b7c21fc8d2db6eccc0b468f03a0f6, type: 3}
+  structureUpgrade: {fileID: 8300000, guid: e7045987924792f097033c2886b5b4d7, type: 3}
+  structureRepair: {fileID: 8300000, guid: 9ae0f96801c4db3b467a824a1194bc07, type: 3}
+  structureFall: {fileID: 8300000, guid: 97e0a950639a5e405372e302fbedc444, type: 3}
+  structureSettle: {fileID: 8300000, guid: 500e9b74496e18316d482ce56ed7dfdd, type: 3}
+  structureExplode: {fileID: 8300000, guid: af77f6703d62ffc97bf7a808459c9ea6, type: 3}
+  waterSplash: {fileID: 8300000, guid: c3cb3649c02cb5d934e211b890faf788, type: 3}
+  balloonDrop: {fileID: 8300000, guid: c3d416933b3b3985801006372bab0090, type: 3}
+  balloonInflate: {fileID: 8300000, guid: 535fcfd5e67664e9a012603c5963892b, type: 3}
+  territoryGain: {fileID: 8300000, guid: 938227634b7a977d8922014af3cb9267, type: 3}
+  minePlace: {fileID: 8300000, guid: 5c22d78f83bcd5476f9da0f45f365f70, type: 3}
+  mineInTerritory: {fileID: 8300000, guid: b373308b9a7be6861ca568cd6b4f6ff0, type: 3}
+  mineDrill: {fileID: 8300000, guid: 45834cb9743b45695b5ca4d83784d335, type: 3}
+  mineClink: {fileID: 8300000, guid: d38c651e503cb13f73729242c88c713c, type: 3}
+  cannonAim: {fileID: 8300000, guid: 0415f3c072ef52b4d361f612eadf7b5c, type: 3}
+  cannonReady: {fileID: 8300000, guid: 14356208a2310f4fe6dc8c3d29533432, type: 3}
+  cannonFire: {fileID: 8300000, guid: 471572e64414f7512f8629289f8b0f9f, type: 3}
+  cannonFireAlt: {fileID: 8300000, guid: 2aa85480633fdd6e23b939e6454d0ffa, type: 3}
+  cannonWhistleLoop: {fileID: 8300000, guid: 6251a0de7b47e7fff411f309cd0830ba, type: 3}
+  cannonDirectHit: {fileID: 8300000, guid: 7ecd0e06c35ef271955a11d6031c4ac6, type: 3}
+  terrainImpact: {fileID: 8300000, guid: c79df6da0619b9f8fba06eb4085a9f59, type: 3}
+  terrainImpactHeavy: {fileID: 8300000, guid: 0aab374b098c0de0ec19d466cc94341b, type: 3}
+  terrainRumble: {fileID: 8300000, guid: b0fa16d0f30352f0a19562279f4ab800, type: 3}
+  shieldDeploy: {fileID: 8300000, guid: 7c0b589efd89d2cb8c2c06e9c6a52aa5, type: 3}
+  shieldHumLoop: {fileID: 8300000, guid: 2ddf42ff8f759cc7b4a2b91efba5e1a0, type: 3}
+  shieldAbsorb: {fileID: 8300000, guid: 1230e67fe975e2e04f7d3354a004d23a, type: 3}
+  shieldBreak: {fileID: 8300000, guid: beebddbbe228cddde5f7ce9d72b07413, type: 3}

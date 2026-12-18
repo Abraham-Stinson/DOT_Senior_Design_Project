@@ -1,6 +1,8 @@
 
 using System.Collections.Generic;
+using PirateGame.Audio;
 using PirateGame.Gameplay.Buildings;
+using PirateGame.Gameplay.Combat;
 using PirateGame.Gameplay.Territory;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -35,6 +37,9 @@ namespace PirateGame.Gameplay
         BattleLaunchContext context;
         bool standalone, paused;
         int resumedFrame = -1;
+        CombatHealth blueShipHealth, redShipHealth;
+        readonly List<ZeppelinTowerController> trackedPilots = new(2);
+        readonly Dictionary<ZeppelinTowerController, Vector2> previousPilotPositions = new();
 
         bool IsBound => !IsOnline && (standalone || (launch && launch.Context == context && context != null));
         public OnlineBattle Online { get; private set; }
@@ -132,9 +137,88 @@ namespace PirateGame.Gameplay
                 Online = gameObject.AddComponent<OnlineBattle>();
                 Online.Bind(launch,journal);
             }
+            CacheAudioTargets();
+            if (!IntroductionPending(gameObject.scene))
+                GameAudio.BeginBattleMusic(coastal: gameMode == BattleMode.Campaign, ducked: paused);
         }
 
-        void OnDestroy() => fields.Remove(gameObject.scene.handle);
+        void CacheAudioTargets()
+        {
+            trackedPilots.Clear();
+            foreach (var root in gameObject.scene.GetRootGameObjects())
+            {
+                foreach (var target in root.GetComponentsInChildren<CombatTarget>(true))
+                {
+                    if (!target.IsShip || !target.TryGetComponent<CombatHealth>(out var health)) continue;
+                    if (health.Owner == TerritoryOwner.Blue) blueShipHealth = health;
+                    else if (health.Owner == TerritoryOwner.Red) redShipHealth = health;
+                }
+                foreach (var pilot in root.GetComponentsInChildren<ZeppelinTowerController>(true))
+                    trackedPilots.Add(pilot);
+            }
+        }
+
+        void LateUpdate()
+        {
+            if (BattleMatch.IsStopped(gameObject.scene)) return;
+            if (IsOnline && trackedPilots.Count < 4)
+            {
+                foreach (var root in gameObject.scene.GetRootGameObjects())
+                    foreach (var pilot in root.GetComponentsInChildren<ZeppelinTowerController>())
+                        if (!trackedPilots.Contains(pilot)) trackedPilots.Add(pilot);
+            }
+
+            float blueHp = blueShipHealth ? blueShipHealth.HealthNormalized : 1f;
+            float redHp = redShipHealth ? redShipHealth.HealthNormalized : 1f;
+            bool pausedOrIntro = paused || IntroductionPending(gameObject.scene) || Time.timeScale <= 0.001f ||
+                (Online && Online.LocalMenuOpen);
+
+            bool anyFlying = false;
+            float maxFlight = 0f;
+            float dt = Mathf.Max(0.001f, Time.deltaTime);
+            for (int i = 0; i < trackedPilots.Count; i++)
+            {
+                var pilot = trackedPilots[i];
+                if (!pilot || !pilot.isActiveAndEnabled || !pilot.gameObject.activeInHierarchy) continue;
+                Vector2 pos = pilot.transform.position;
+                bool hadPrev = previousPilotPositions.TryGetValue(pilot, out var prev);
+                previousPilotPositions[pilot] = pos;
+                if (pilot.IsShipDocked || pilot.IsShipTransitioning || pilot.PilotHidden) continue;
+                anyFlying = true;
+                if (hadPrev)
+                {
+                    float speedNorm = Vector2.Distance(pos, prev) / (dt * 5f);
+                    if (speedNorm > maxFlight) maxFlight = Mathf.Clamp01(speedNorm);
+                }
+            }
+
+            bool anyShield = false;
+            foreach (var shield in ShieldTower.ActiveTowers)
+            {
+                if (shield && shield.gameObject.scene == gameObject.scene && shield.RemainingLayers > 0)
+                {
+                    anyShield = true;
+                    break;
+                }
+            }
+
+            bool anyConstructing = BuildingConstruction.AnyConstructingIn(gameObject.scene);
+            GameAudio.UpdateBattleState(
+                coastal: gameMode == BattleMode.Campaign,
+                blueHpNormalized: blueHp,
+                redHpNormalized: redHp,
+                pausedOrIntro: pausedOrIntro,
+                anyFlyingZeppelin: anyFlying,
+                maxFlightActivity: maxFlight,
+                anyActiveShield: anyShield,
+                anyConstructing: anyConstructing);
+        }
+
+        void OnDestroy()
+        {
+            fields.Remove(gameObject.scene.handle);
+            GameAudio.StopBattleLoops();
+        }
 
         private void ConfigurePlayers()
         {

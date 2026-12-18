@@ -1,4 +1,5 @@
 using System.Collections;
+using PirateGame.Audio;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -34,9 +35,33 @@ namespace PirateGame.UI
             else surface.sprite = !enabled ? style.disabled : pressed ? style.pressed : selected || emphasized ? style.selected : style.normal;
         }
 
+        public override void OnSelect(BaseEventData eventData)
+        {
+            base.OnSelect(eventData);
+            if (IsActive() && IsInteractable()) GameAudio.PlayUiSelect();
+        }
+
+        public override void OnPointerEnter(PointerEventData eventData)
+        {
+            base.OnPointerEnter(eventData);
+            if (IsActive() && IsInteractable() && EventSystem.current?.currentSelectedGameObject != gameObject)
+                GameAudio.PlayUiSelect();
+        }
+
+        public override void OnPointerClick(PointerEventData eventData)
+        {
+            if (eventData.button == PointerEventData.InputButton.Left && IsActive())
+            {
+                if (IsInteractable()) GameAudio.PlayUiClick();
+                else GameAudio.PlayUiBuzzer();
+            }
+            base.OnPointerClick(eventData);
+        }
+
         public override void OnSubmit(BaseEventData eventData)
         {
             if (!style || !IsActive() || !IsInteractable() || submit != null) return;
+            GameAudio.PlayUiClick();
             submit = StartCoroutine(SubmitAfterPress());
             DoStateTransition(SelectionState.Pressed, true);
         }

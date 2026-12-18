@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using PirateGame.Audio;
 using PirateGame.UI;
 using TMPro;
 using UnityEngine;
@@ -252,7 +253,11 @@ namespace PirateGame.Gameplay
 
             var focus = seat.Input.Focus;
             CombatTarget target = focus ? focus.GetComponent<CombatTarget>() : null;
-            if (seat.PreviousTarget && seat.PreviousTarget != target) seat.PreviousTarget.SetInteraction(false, false);
+            if (seat.PreviousTarget != target)
+            {
+                if (seat.PreviousTarget) seat.PreviousTarget.SetInteraction(false, false);
+                if (target) GameAudio.PlayTargetHighlight(target.IsShip, target.transform.position);
+            }
             if (target) target.SetInteraction(true, seat.Input.LargeHighlight);
             seat.PreviousTarget = target;
             var placement = seat.Input.Placement;
@@ -520,6 +525,7 @@ namespace PirateGame.Gameplay
         {
             seat.Gain.SetText("+{0}", amount);
             seat.GainUntil = Time.unscaledTime + .52f;
+            GameAudio.PlayCoinCollected();
         }
 
         static RectTransform Rect(string name, Transform parent, Vector2 size, Vector2 point)

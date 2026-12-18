@@ -1,6 +1,7 @@
 
 using System;
 using UnityEngine;
+using PirateGame.Audio;
 using PirateGame.Gameplay.Economy;
 using PirateGame.Gameplay.Territory;
 
@@ -48,7 +49,9 @@ namespace PirateGame.Gameplay.Buildings
 
         internal void PresentReplica(int level)
         {
-            currentLevel = Mathf.Clamp(level,1,MaxLevel);
+            int next = Mathf.Clamp(level,1,MaxLevel);
+            if (next > currentLevel) GameAudio.PlayStructureUpgraded(transform.position, next);
+            currentLevel = next;
         }
 
         public bool TryUpgrade(
@@ -83,12 +86,14 @@ namespace PirateGame.Gameplay.Buildings
                 playerOwner, next.upgradeCost))
             {
                 Debug.Log("[Upgrade] Not enough gold.");
+                GameAudio.PlayUiBuzzer();
                 return false;
             }
 
             int previousLevel = currentLevel;
 
             currentLevel++;
+            GameAudio.PlayStructureUpgraded(transform.position, currentLevel);
 
             LevelChanged?.Invoke(
                 previousLevel,

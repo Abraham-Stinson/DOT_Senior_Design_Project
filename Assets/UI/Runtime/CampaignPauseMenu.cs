@@ -1,4 +1,5 @@
 using System;
+using PirateGame.Audio;
 using PirateGame.Gameplay;
 using TMPro;
 using UnityEngine;
@@ -59,10 +60,11 @@ namespace PirateGame.UI
                 case State.Playing:
                     selected = 0;
                     hud.SetCampaignPaused(true);
+                    GameAudio.PlayUiSlide();
                     ShowPause();
                     break;
-                case State.Paused: RequestResume(); break;
-                case State.Confirming: CancelConfirmation(); break;
+                case State.Paused: GameAudio.PlayUiSlide(); RequestResume(); break;
+                case State.Confirming: GameAudio.PlayUiSlide(); CancelConfirmation(); break;
             }
         }
 

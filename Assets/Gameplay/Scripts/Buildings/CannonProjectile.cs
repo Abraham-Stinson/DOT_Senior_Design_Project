@@ -1,6 +1,7 @@
 
 using System.Collections.Generic;
 using UnityEngine;
+using PirateGame.Audio;
 using PirateGame.Gameplay.Territory;
 using PirateGame.Gameplay.Terrain;
 
@@ -107,9 +108,12 @@ namespace PirateGame.Gameplay.Buildings
         {
             if (view.Phase == BattleShotPhase.Retire)
             {
+                GameAudio.StopProjectile(transform);
                 if (!hasExploded) Destroy(gameObject);
                 return;
             }
+            bool firstReplicaPacket = !replicaShot;
+            int previousReplicaLevel = currentLevel;
             replicaShot = true;
             rb.simulated = false;
             transform.position = view.Position;
@@ -122,10 +126,24 @@ namespace PirateGame.Gameplay.Buildings
             if (view.Phase == BattleShotPhase.Impact)
             {
                 hasExploded = true;
+                GameAudio.StopProjectile(transform);
+                if (view.Effect <= directHitEffectDiameter + 0.01f)
+                    GameAudio.PlayCannonDirectHit(view.Position, Mathf.Max(1, view.Level));
+                else
+                    GameAudio.PlayCannonTerrainImpact(view.Position, Mathf.Max(1, view.Level));
                 ShowExplosion(view.Effect);
             }
             else
             {
+                if (firstReplicaPacket)
+                {
+                    GameAudio.PlayCannonFired(view.Position, Mathf.Max(1, view.Level));
+                    GameAudio.TrackProjectile(transform);
+                }
+                else if (view.Phase == BattleShotPhase.ShieldPause || (previousReplicaLevel > 0 && view.Level < previousReplicaLevel))
+                {
+                    GameAudio.PlayShieldAbsorbed(view.Position);
+                }
                 ApplyFlightSprite();
                 FaceFlight(replicaVelocity);
             }
@@ -153,6 +171,7 @@ namespace PirateGame.Gameplay.Buildings
 
         void OnDestroy()
         {
+            GameAudio.StopProjectile(transform);
             if (!replicaShot && online) online.ShotRemoved(this);
         }
 
@@ -227,6 +246,7 @@ namespace PirateGame.Gameplay.Buildings
             remainingLifetime = lifetime;
 
             launched = true;
+            GameAudio.TrackProjectile(transform);
         }
 
         private void FixedUpdate()
@@ -265,6 +285,7 @@ namespace PirateGame.Gameplay.Buildings
             {
                 if (online && impact.Layer) online.ShieldChanged(impact.Layer);
                 Debug.Log($"[Cannon Shield] {owner} L{before} -> L{currentLevel}");
+                GameAudio.PlayShieldAbsorbed(position);
                 if (currentLevel > 0) ApplyProjectileLevel();
             }
 
@@ -335,6 +356,7 @@ namespace PirateGame.Gameplay.Buildings
 
             hasExploded = true;
             launched = false;
+            GameAudio.StopProjectile(transform);
 
             rb.linearVelocity = Vector2.zero;
             rb.angularVelocity = 0f;
@@ -349,6 +371,7 @@ namespace PirateGame.Gameplay.Buildings
             if (impact.Layer != null)
             {
                 // A fully absorbed projectile must never damage terrain or a body.
+                GameAudio.PlayShieldAbsorbed(impact.Point);
                 ShowExplosion(directHitEffectDiameter);
                 return;
             }
@@ -359,6 +382,7 @@ namespace PirateGame.Gameplay.Buildings
             {
                 string targetName = impact.Health.gameObject.name;
                 impact.Health.ApplyDamage(damage);
+                GameAudio.PlayCannonDirectHit(impact.Point, Mathf.Max(1, sourceLevel));
                 Debug.Log($"[Cannon Direct Hit] {owner} -> {targetName} | Lv.{currentLevel} | Damage: {damage} | Removed: 0px");
                 ShowExplosion(directHitEffectDiameter);
                 return;
@@ -395,6 +419,7 @@ namespace PirateGame.Gameplay.Buildings
                 $"Radius: {explosionRadius:F2} | " +
                 $"Removed: {removedPixels}px");
 
+            GameAudio.PlayCannonTerrainImpact(impact.Point, Mathf.Max(1, currentLevel));
             ShowExplosion(explosionRadius * 2f);
         }
 

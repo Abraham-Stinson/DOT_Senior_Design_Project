@@ -1,3 +1,4 @@
+using PirateGame.Audio;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -51,15 +52,25 @@ namespace PirateGame.UI
                 Hovered ? theme.hover : Confirmed ? theme.confirmed : theme.normal;
             overlay.CrossFadeColor(color, immediate ? 0 : theme.transitionSeconds, true, true);
         }
-        public void OnSelect(BaseEventData e) { Focused = true; Paint(); }
+        public void OnSelect(BaseEventData e) { Focused = true; Paint(); if (button && button.IsInteractable()) GameAudio.PlayUiSelect(); }
         public void OnDeselect(BaseEventData e) { Focused = false; Paint(); }
-        public void OnPointerEnter(PointerEventData e) { Hovered = true; Paint(); }
+        public void OnPointerEnter(PointerEventData e) { bool wasHovered = Hovered; Hovered = true; Paint(); if (!wasHovered && !Focused && button && button.IsInteractable()) GameAudio.PlayUiSelect(); }
         public void OnPointerExit(PointerEventData e) { Hovered = false; Paint(); }
-        public void OnPointerDown(PointerEventData e) { if (e.button == PointerEventData.InputButton.Left) { held = true; Paint(); } }
+        public void OnPointerDown(PointerEventData e)
+        {
+            if (e.button == PointerEventData.InputButton.Left)
+            {
+                held = true;
+                Paint();
+                if (button && button.IsInteractable()) GameAudio.PlayUiClick();
+                else GameAudio.PlayUiBuzzer();
+            }
+        }
         public void OnPointerUp(PointerEventData e) { held = false; Paint(); }
         public void OnSubmit(BaseEventData e)
         {
             if (!isActiveAndEnabled || !button.IsInteractable()) return;
+            GameAudio.PlayUiClick();
             submittedUntil = Time.unscaledTime + Mathf.Max(theme.transitionSeconds, .08f);
             Paint();
         }

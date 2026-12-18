@@ -8,7 +8,8 @@
     "PirateGame.Networking",
     "PirateGame.Networking.Core",
     "FishNet.Runtime",
-    "PirateGame.UI.Presentation"
+    "PirateGame.UI.Presentation",
+    "PirateGame.Audio"
   ],
   "includePlatforms": [
     "Editor",

@@ -1,6 +1,7 @@
 
 using System.Collections.Generic;
 using UnityEngine;
+using PirateGame.Audio;
 using PirateGame.Gameplay.Territory;
 using PirateGame.Gameplay.Economy;
 
@@ -139,6 +140,7 @@ namespace PirateGame.Gameplay.Buildings
             // Reuse the same inverse aim mapping used by the authoring defaults.
             normalizedAim = Quaternion.Euler(0,0,angle) * Vector2.right * power;
             ApplyAim();
+            if (cooldownRemaining > 0f && cooldown <= 0f) GameAudio.PlayTowerCooldownReady(transform.position);
             cooldownRemaining = cooldown;
             CooldownDuration = duration;
             isOccupied = occupied;
@@ -273,9 +275,12 @@ namespace PirateGame.Gameplay.Buildings
         private void Update()
         {
             if (!BattleSessionBootstrap.CanSimulateGameplay(gameObject.scene)) return;
+            float previousCooldown = cooldownRemaining;
             cooldownRemaining = Mathf.Max(
                 0f,
                 cooldownRemaining - Time.deltaTime);
+            if (previousCooldown > 0f && cooldownRemaining <= 0f)
+                GameAudio.PlayTowerCooldownReady(transform.position);
         }
 
         private void LateUpdate()
@@ -394,10 +399,14 @@ namespace PirateGame.Gameplay.Buildings
                 adjustment *= 0.70710678f;
             }
 
+            Vector2 previousAim = normalizedAim;
             normalizedAim += adjustment * deltaTime;
 
             normalizedAim = Vector2.ClampMagnitude(
                 normalizedAim, 1f);
+
+            if ((normalizedAim - previousAim).sqrMagnitude > 0.000001f)
+                GameAudio.PlayAimAdjust(transform.position);
 
             ApplyAim();
         }
@@ -511,6 +520,7 @@ namespace PirateGame.Gameplay.Buildings
 
             BattleSessionBootstrap.OnlineFor(gameObject.scene)?.ShotCreated(projectile);
             cooldownRemaining = CooldownDuration = shotCooldown;
+            GameAudio.PlayCannonFired(activeMuzzle.position, shotLevel);
 
             Debug.Log(
                 $"[Cannon] {Owner} Lv.{shotLevel} fired. " +

@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using PirateGame.Audio;
 using PirateGame.Gameplay.Combat;
 using PirateGame.Gameplay.Territory;
 using PirateGame.Gameplay.Economy;
@@ -300,14 +301,21 @@ namespace PirateGame.Gameplay.Buildings
         {
             if (!online || online.Host || slot < 0 || slot >= ActiveSlots.Length) return;
             bool changed = shop != ShopOpen || slot != selectedSlot || carrying != isCarrying;
-            if (isCarrying && !carrying) ClearCarry();
+            if (isCarrying && !carrying)
+            {
+                ClearCarry();
+                GameAudio.PlayCargoCancelled(zeppelin.position);
+            }
+            if (ShopOpen && slot != selectedSlot) GameAudio.PlayUiSelect();
             selectedSlot = slot;
             if (carrying && !isCarrying && SelectedCard?.prefab)
             {
                 carriedSlot = SelectedCard;
                 isCarrying = true;
                 CreatePreview(carriedSlot.prefab.GetComponentsInChildren<SpriteRenderer>(true));
+                GameAudio.PlayBuildingPurchased(zeppelin.position);
             }
+            if (ShopOpen != shop) GameAudio.PlayUiSlide();
             ShopOpen = shop;
             if (changed) RefreshNodes();
         }
@@ -325,6 +333,7 @@ namespace PirateGame.Gameplay.Buildings
         internal TerritoryOwner Owner => owner;
         internal void OpenShop(bool open)
         {
+            if (ShopOpen != open) GameAudio.PlayUiSlide();
             ShopOpen = open;
             RefreshNodes();
         }
@@ -412,6 +421,7 @@ namespace PirateGame.Gameplay.Buildings
                 return;
             }
 
+            if (ShopOpen && selectedSlot != index) GameAudio.PlayUiSelect();
             selectedSlot = index;
 
             if (ShopOpen) RefreshNodes();
@@ -466,6 +476,7 @@ namespace PirateGame.Gameplay.Buildings
                 owner, slot.cost))
             {
                 Debug.Log("[Building] Not enough gold.");
+                GameAudio.PlayUiBuzzer();
                 return false;
             }
 
@@ -474,6 +485,7 @@ namespace PirateGame.Gameplay.Buildings
             isCarrying = true;
 
             CreatePreview(visuals);
+            GameAudio.PlayBuildingPurchased(zeppelin.position);
 
             RefreshNodes();
             FindCapturedNode();
@@ -1278,7 +1290,24 @@ namespace PirateGame.Gameplay.Buildings
                 building.AddComponent<BuildingConstruction>().Initialize(slot,paid,radius,saleRefundRatio);
             if (camp) camp.AttachFoundation(ropeSprite, footprint.GroundBaseVisual);
             building.SetActive(true);
+            PlayPlacementSfx(slot, position);
             return building;
+        }
+
+        private static void PlayPlacementSfx(BuildingSlot slot, Vector3 position)
+        {
+            switch (slot.placementMode)
+            {
+                case PlacementMode.Floating:
+                    GameAudio.PlayBalloonPlaced(position);
+                    break;
+                case PlacementMode.Deposit:
+                    GameAudio.PlayMinePlaced(position);
+                    break;
+                default:
+                    GameAudio.PlayGroundStructurePlaced(position);
+                    break;
+            }
         }
 
         private void LogDepositCommitFailure(GoldDeposit deposit, Vector3 position, string reason)
@@ -1303,6 +1332,7 @@ namespace PirateGame.Gameplay.Buildings
             goldEconomy.AddGold(
                 owner, paidCost);
 
+            GameAudio.PlayCargoCancelled(zeppelin.position);
             ClearCarry();
             RefreshNodes();
         }

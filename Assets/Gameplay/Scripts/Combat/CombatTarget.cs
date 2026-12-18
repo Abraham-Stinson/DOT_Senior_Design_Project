@@ -1,5 +1,6 @@
 using UnityEngine;
 using TMPro;
+using PirateGame.Audio;
 using PirateGame.Gameplay.Buildings;
 using PirateGame.Gameplay.Terrain;
 using PirateGame.UI;
@@ -132,7 +133,11 @@ namespace PirateGame.Gameplay.Combat
         private void OnHealthChanged(int current, int maximum)
         {
             if (Hitbox && current == 0) Hitbox.enabled = false;
-            if (current < previousHealth) revealUntil = Time.time + hitDisplaySeconds;
+            if (current < previousHealth)
+            {
+                revealUntil = Time.time + hitDisplaySeconds;
+                if (isShip) GameAudio.PlayHqDamaged(transform.position);
+            }
             previousHealth = current;
             RefreshBar();
         }
@@ -164,6 +169,7 @@ namespace PirateGame.Gameplay.Combat
 
             // Floating buildings have no terrain actor. Deactivation releases
             // territory, footprint, docking and mine claim immediately.
+            GameAudio.PlayStructureDestroyed(transform.position, waterDeath: false);
             gameObject.SetActive(false);
             Destroy(gameObject);
         }

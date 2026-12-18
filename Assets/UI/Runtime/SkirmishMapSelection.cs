@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using PirateGame.Audio;
 using PirateGame.Gameplay;
 using TMPro;
 using UnityEngine;
@@ -60,6 +61,7 @@ namespace PirateGame.UI
             bool next = keys.dKey.wasPressedThisFrame || keys.rightArrowKey.wasPressedThisFrame;
             if (previous == next) return;
             selection = (selection + (next ? 1 : -1) + OptionCount) % OptionCount;
+            GameAudio.PlayUiSelect();
             Present();
         }
 

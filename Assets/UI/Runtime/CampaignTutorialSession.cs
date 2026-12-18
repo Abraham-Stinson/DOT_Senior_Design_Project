@@ -1,4 +1,5 @@
 using System;
+using PirateGame.Audio;
 using PirateGame.Gameplay;
 using PirateGame.Gameplay.Territory;
 using UnityEngine;
@@ -57,6 +58,7 @@ namespace PirateGame.UI
             if (run.Step == TutorialStep.FreeCombat)
             {
                 completed = true;
+                GameAudio.PlayParchmentCheckmark();
                 recordCompletion();
                 run.Dispose();
                 view.Hide();
@@ -123,6 +125,7 @@ namespace PirateGame.UI
 
             if (shown != run.Step || shownNote != note || shownKeys != keys)
             {
+                if (shown.HasValue && shown != run.Step) GameAudio.PlayParchmentCheckmark();
                 shown = run.Step;
                 shownNote = note;
                 shownKeys = keys;

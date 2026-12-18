@@ -1,4 +1,5 @@
 using System;
+using PirateGame.Audio;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -127,6 +128,7 @@ namespace PirateGame.UI
             PresentNode(activeIndex);
             panel.Present(level, level.sequence == 1 ? firstVoyageThumbnail : null, EarnedMask(level));
             glowTime = 0f;
+            if (motion != null) GameAudio.PlayUiSlide();
         }
 
         private int EarnedMask(CampaignMapGeometry.Level level) =>
@@ -161,6 +163,8 @@ namespace PirateGame.UI
             entryStartDistance = motion.Distance;
             motion.MoveToEntryDistance(entryStartDistance, 0f);
             UpdateInteractionVisuals(0f);
+            GameAudio.PlayBattleFoghorn();
+            GameAudio.PlayUiWhoosh();
             return true;
         }
 

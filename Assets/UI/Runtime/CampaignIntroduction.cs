@@ -1,3 +1,4 @@
+using PirateGame.Audio;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -48,6 +49,9 @@ namespace PirateGame.UI
             PositionFleets(0f);
             versusText.alpha = 0f;
             SetCurtain(0f);
+            GameAudio.BeginBattleMusic(coastal: true, ducked: true);
+            GameAudio.PlayVersusDrumroll();
+            GameAudio.PlayUiWhoosh();
         }
 
         public void Tick(float deltaTime)
@@ -58,7 +62,7 @@ namespace PirateGame.UI
                 case Phase.Opening:
                     PositionFleets(0f);
                     SetCurtain(Mathf.SmoothStep(0f, 1f, elapsed / letterbox.OpenDuration));
-                    if (elapsed >= letterbox.OpenDuration) Enter(Phase.Entering);
+                    if (elapsed >= letterbox.OpenDuration) { GameAudio.PlayUiWhoosh(); Enter(Phase.Entering); }
                     break;
                 case Phase.Entering:
                     PositionFleets(Mathf.SmoothStep(0f, 1f, elapsed / versusEntranceDuration));
@@ -81,9 +85,12 @@ namespace PirateGame.UI
                     dialogueContainer.alpha = skipHint.alpha = Mathf.SmoothStep(0f, 1f, elapsed / dialogueFadeDuration);
                     if (!LineIsComplete)
                     {
+                        int before = dialogueLine.maxVisibleCharacters;
                         lineElapsed += deltaTime;
-                        dialogueLine.maxVisibleCharacters = Mathf.Min(characterCount,
+                        int next = Mathf.Min(characterCount,
                             Mathf.FloorToInt(lineElapsed * typewriterCharactersPerSecond));
+                        dialogueLine.maxVisibleCharacters = next;
+                        if (next > before) GameAudio.PlayDialogueTick();
                     }
                     break;
                 case Phase.Closing:
@@ -107,6 +114,7 @@ namespace PirateGame.UI
             characterCount = dialogueLine.textInfo.characterCount;
             lineElapsed = 0f;
             dialogueLine.maxVisibleCharacters = 0;
+            GameAudio.PlayDialogueBubble(withVoiceGrunt: true);
         }
 
         public void RevealLine() => dialogueLine.maxVisibleCharacters = characterCount;
@@ -117,6 +125,7 @@ namespace PirateGame.UI
             RevealLine();
             dialogueContainer.gameObject.SetActive(false);
             skipHint.gameObject.SetActive(false);
+            GameAudio.PlayUiSlide();
             Enter(Phase.Closing);
         }
 

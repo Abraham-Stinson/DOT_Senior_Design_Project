@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using PirateGame.Audio;
 using PirateGame.Gameplay.Territory;
 using PirateGame.Gameplay.Economy;
 using PirateGame.Gameplay.Combat;
@@ -132,7 +133,8 @@ namespace PirateGame.Gameplay.Buildings
             if (view.Dock != hidesPilot)
             {
                 hidesPilot = view.Dock;
-                if (hidesPilot) HideZeppelinVisuals(); else RestoreZeppelinVisuals();
+                if (hidesPilot) { HideZeppelinVisuals(); GameAudio.PlayDock(transform.position); }
+                else { RestoreZeppelinVisuals(); GameAudio.PlayUndock(transform.position); }
             }
             if (tenderArt) tenderArt.Face(view.FacingRight);
             SetShipDockPose(view.ShipDock);
@@ -352,7 +354,11 @@ namespace PirateGame.Gameplay.Buildings
                 int step = input.Has(BattleButtons.Right) ? 1 : input.Has(BattleButtons.Left) ? -1 : 0;
                 if (step != 0)
                     buildingPlacement.SelectSlot((buildingPlacement.SelectedSlot + step + BattleCards.SlotCount) % BattleCards.SlotCount);
-                else if (input.Has(BattleButtons.Action) && buildingPlacement.TryPurchaseBuilding()) LeaveShip();
+                else if (input.Has(BattleButtons.Action))
+                {
+                    if (buildingPlacement.TryPurchaseBuilding()) LeaveShip();
+                    else GameAudio.PlayUiBuzzer();
+                }
                 return;
             }
 
@@ -372,7 +378,7 @@ namespace PirateGame.Gameplay.Buildings
                 if (buildingPlacement.Captured) AddHint(actionKey, "BUILD");
                 AddHint(cancelKey, "CANCEL");
                 if (input.Has(BattleButtons.Cancel)) { buildingPlacement.CancelPurchase(); maySell = false; }
-                else if (input.Has(BattleButtons.Action)) buildingPlacement.TryPlaceBuilding();
+                else if (input.Has(BattleButtons.Action) && !buildingPlacement.TryPlaceBuilding()) GameAudio.PlayUiBuzzer();
                 if (!buildingPlacement.IsCarrying) ClearPrompt();
                 return;
             }
@@ -407,6 +413,7 @@ namespace PirateGame.Gameplay.Buildings
                 if (input.Has(BattleButtons.Cancel)) sellTarget = building;
                 if (sellTarget != building) { ResetSale(); maySell = false; return; }
                 sellHeld += Time.deltaTime;
+                GameAudio.PlaySellTick();
                 HintCount = 0;
                 AddHint(cancelKey, "SELLING");
                 if (sellHeld >= sellSeconds)
@@ -483,6 +490,7 @@ namespace PirateGame.Gameplay.Buildings
         {
             LockFlight();
             if (tenderArt) tenderArt.Face(owner == TerritoryOwner.Blue);
+            GameAudio.PlayUiWhoosh();
             BeginShipTransit(ShipTransit.Docking);
         }
 
@@ -510,6 +518,7 @@ namespace PirateGame.Gameplay.Buildings
             BeginShipTransit(ShipTransit.Departing);
             SetShipDockPose(false);
             buildingPlacement.OpenShop(false);
+            GameAudio.PlayUndock(transform.position);
         }
 
         private void BeginShipTransit(ShipTransit transit)
@@ -548,6 +557,7 @@ namespace PirateGame.Gameplay.Buildings
             if (docking)
             {
                 SetShipDockPose(true);
+                GameAudio.PlayDock(transform.position);
                 OpenShipShop();
                 return;
             }
@@ -649,6 +659,7 @@ namespace PirateGame.Gameplay.Buildings
             dockedTower = cannon; dockedShield = shield; isDocked = true;
             rb.position = DockPoint.position;
             HideZeppelinVisuals();
+            GameAudio.PlayDock(DockPoint.position);
             if (!UsesContext) ShowFocus(cannon != null ? cannon.gameObject : shield.gameObject, true);
             Debug.Log($"[Tower] {owner} docked to {(shield != null ? "Shield" : "Cannon")}.");
         }
@@ -673,6 +684,7 @@ namespace PirateGame.Gameplay.Buildings
         private void Undock()
         {
             if (!isDocked) return;
+            if (!BattleMatch.IsStopped(gameObject.scene)) GameAudio.PlayUndock(transform.position);
             if (dockedTower != null) dockedTower.Release();
             if (dockedShield != null) dockedShield.Release();
             dockedTower = null; dockedShield = null; isDocked = false;

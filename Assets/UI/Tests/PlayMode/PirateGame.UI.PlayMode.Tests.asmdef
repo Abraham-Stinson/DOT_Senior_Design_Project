@@ -9,7 +9,8 @@
     "UnityEngine.UI",
     "Unity.TextMeshPro",
     "Unity.InputSystem",
-    "PirateGame.UI.Presentation"
+    "PirateGame.UI.Presentation",
+    "PirateGame.Audio"
   ],
   "optionalUnityReferences": [
     "TestAssemblies"

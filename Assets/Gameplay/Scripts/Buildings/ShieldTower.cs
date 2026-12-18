@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using PirateGame.Audio;
 using PirateGame.Gameplay.Territory;
 using PirateGame.Gameplay.Economy;
 
@@ -84,11 +85,15 @@ namespace PirateGame.Gameplay.Buildings
         {
             aimAngle = aim;
             ApplyAim();
+            if (cooldownRemaining > 0f && cooldown <= 0f) GameAudio.PlayTowerCooldownReady(transform.position);
             cooldownRemaining = cooldown;
             CooldownDuration = duration;
             isOccupied = occupied;
+            bool deployedNow = false;
+            int previousIntact = remainingLayers;
             if (layerGeneration != generation)
             {
+                deployedNow = generation > layerGeneration && mask != 0;
                 layerGeneration = generation;
                 ClearLayers();
             }
@@ -101,6 +106,8 @@ namespace PirateGame.Gameplay.Buildings
                 }
             else foreach (var layer in layers) if (layer) layer.gameObject.SetActive(false);
             RefreshRemainingLayers();
+            if (deployedNow) GameAudio.PlayShieldDeployed(transform.position);
+            else if (remainingLayers < previousIntact) GameAudio.PlayShieldLayerBroken(transform.position);
         }
 
         public TerritoryOwner Owner => footprint != null ? footprint.Owner : TerritoryOwner.None;
@@ -154,7 +161,10 @@ namespace PirateGame.Gameplay.Buildings
         private void Update()
         {
             if (!registered || !BattleSessionBootstrap.CanSimulateGameplay(gameObject.scene)) return;
+            float previousCooldown = cooldownRemaining;
             cooldownRemaining = Mathf.Max(0f, cooldownRemaining - Time.deltaTime);
+            if (previousCooldown > 0f && cooldownRemaining <= 0f)
+                GameAudio.PlayTowerCooldownReady(transform.position);
             RefreshRemainingLayers();
         }
 
@@ -198,7 +208,9 @@ namespace PirateGame.Gameplay.Buildings
             float t = Mathf.Clamp01(holdTime / Mathf.Max(0.01f, accelerationTime));
             float speed = Mathf.Lerp(fineAimSpeed, Mathf.Max(fineAimSpeed, fastAimSpeed), t*t*(3f-2f*t));
             float target = Mathf.Atan2(input.y, input.x) * Mathf.Rad2Deg;
+            float previousAngle = aimAngle;
             aimAngle = Mathf.Repeat(Mathf.MoveTowardsAngle(aimAngle, target, speed * deltaTime), 360f);
+            if (!Mathf.Approximately(previousAngle, aimAngle)) GameAudio.PlayAimAdjust(transform.position);
             previousInput = input;
             holdTime += deltaTime;
             ApplyAim();
@@ -235,6 +247,7 @@ namespace PirateGame.Gameplay.Buildings
             ResetInput();
             if (preview != null) preview.gameObject.SetActive(false);
             BattleSessionBootstrap.OnlineFor(gameObject.scene)?.ShieldChanged(this);
+            GameAudio.PlayShieldDeployed(transform.position);
             Debug.Log($"[Shield] {Owner} Lv.{CurrentLevel} activated: {count} layers, angle {activeAngle:F1}.");
             return true;
         }

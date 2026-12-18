@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using PirateGame.Audio;
 using PirateGame.Gameplay;
 using TMPro;
 using UnityEngine;
@@ -82,6 +83,8 @@ namespace PirateGame.UI
 
             if (postMatchPresentationDelay > 0f) yield return new WaitForSecondsRealtime(postMatchPresentationDelay);
             yield return Ease(backgroundFadeDuration, t => backgroundDimmer.color = new Color(dim.r, dim.g, dim.b, dim.a * t));
+            GameAudio.PlayUiWhoosh();
+            if (won) GameAudio.PlayVictoryFirework();
             yield return Ease(resultTitleDuration, t =>
             {
                 title.alpha = t;
@@ -94,12 +97,16 @@ namespace PirateGame.UI
                 var star = stars[i];
                 Vector3 baseScale = star.rectTransform.localScale;
                 star.sprite = earnedStar;
+                GameAudio.PlayStarTwinkle(1f + i * 0.12f);
+                if (won) GameAudio.PlayVictoryFirework();
                 yield return Ease(starAwardDuration, t =>
                     star.rectTransform.localScale = baseScale * Mathf.Lerp(1f, starPeakScale, Mathf.Sin(Mathf.PI * t)));
             }
             yield return Ease(challengePanelFadeDuration, t => challengeReveal.alpha = t);
+            GameAudio.PlayUiSlide();
             yield return Ease(buttonGroupFadeDuration, t => buttonReveal.alpha = t);
             buttonReveal.interactable = true;
+            GameAudio.SuppressUiSelectThisFrame();
             replay.Select();
             readyFrame = Time.frameCount;
             inputReady = true;
