@@ -62,6 +62,13 @@ namespace PirateGame.Gameplay
         public const string DefaultMap = "Level_01";
         public const string CampaignMap = "Campaign_01";
         public const string CompetitiveMap = "Competitive_01";
+        public static bool IsCompetitiveScene(string scene)
+        {
+            const string prefix = "Competitive_";
+            return scene != null && scene.StartsWith(prefix, StringComparison.Ordinal) &&
+                int.TryParse(scene.AsSpan(prefix.Length), System.Globalization.NumberStyles.None,
+                    System.Globalization.CultureInfo.InvariantCulture, out int number) && number > 0;
+        }
         public readonly string MapId;
         public readonly BattleMode Mode;
         public readonly TerritoryOwner LocalTeam;
@@ -78,7 +85,8 @@ namespace PirateGame.Gameplay
             TerritoryOwner localTeam = TerritoryOwner.Blue, int campaignVictory = 0, CampaignChallengeRules campaignChallenges = null)
         {
             bool validMap = mapId == DefaultMap || mapId == CampaignMap && mode != BattleMode.OnlinePvP ||
-                mapId == CompetitiveMap && mode is BattleMode.LocalPvP or BattleMode.BattleVsAI;
+                IsCompetitiveScene(mapId) && (mode is BattleMode.LocalPvP or BattleMode.BattleVsAI) &&
+                UnityEngine.Application.CanStreamedLevelBeLoaded(mapId);
             if (!validMap || !Enum.IsDefined(typeof(BattleMode), mode)
                 || level != (mode == BattleMode.Campaign ? 1 : 0) || difficulty < 0 || difficulty > 2)
                 throw new ArgumentException("Invalid battle configuration.");

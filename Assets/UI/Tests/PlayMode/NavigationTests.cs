@@ -107,6 +107,8 @@ namespace PirateGame.UI.Tests
         [UnityTest] public IEnumerator LocalPlayersHaveIndependentSlotsAndMapHoldRestoresPanels()
         {
             Click("skirmish");Click("local");PageIs(Page.Map);
+            yield return KeyDown(Key.RightArrow); yield return Release();
+            LabelIs("mapName", "RANDOM MAP");
             Click("continue");PageIs(Page.Local);Assert.IsFalse(ui.SecondJoined);
             Click("joinSecond");Assert.IsTrue(ui.SecondJoined);
             Assert.IsFalse(ui.View.Item("p0slot0").GetComponent<Button>().IsInteractable());LabelIs("p0slot0name","Balloon");
@@ -143,7 +145,10 @@ namespace PirateGame.UI.Tests
             Assert.Positive(terrain.ApplyDestruction(200,100,20));
             Assert.AreNotEqual(original,terrain.Mask.Checksum());
             yield return LeaveField();
-            Click("skirmish");Action(Command.AI);Click("continue");
+            Click("skirmish");Action(Command.AI);
+            yield return KeyDown(Key.D); yield return Release();
+            LabelIs("mapName", "RANDOM MAP");
+            Click("continue");
             Action(Command.Difficulty);Click("fight");
             yield return Field(BattleMode.BattleVsAI);
             Assert.AreEqual(1,ui.launch.Context.AiDifficulty);
@@ -849,6 +854,90 @@ namespace PirateGame.UI.Tests
             Click("back"); PageIs(Page.MainMenu);
         }
 
+        [UnityTest] public IEnumerator SkirmishBattleTypesPreserveKeyboardRoutes()
+        {
+            var background = ui.View.GetComponentsInChildren<Image>().Single(image => image.name == "Main Menu Background").sprite;
+            yield return Navigate(Key.S, "skirmish");
+            yield return KeyDown(Key.Space);
+            yield return new WaitForSecondsRealtime(.22f);
+            yield return Release();
+            PageIs(Page.Skirmish);
+            AssertSelected("local");
+
+            var screen = ui.View;
+            var title = screen.transform.Find("Skirmish Title").GetComponent<TMP_Text>();
+            Assert.AreEqual("SKIRMISH", title.text);
+            Assert.AreEqual("Pirata One", title.font.faceInfo.familyName);
+            Assert.AreEqual(new Color32(25, 56, 76, 255), (Color32)title.color);
+            Assert.AreSame(background, screen.transform.Find("Main Menu Background").GetComponent<Image>().sprite);
+            Assert.AreEqual(2, screen.GetComponentsInChildren<MenuKitButton>().Length);
+            Assert.IsFalse(screen.GetComponentsInChildren<Graphic>().Any(graphic => graphic.raycastTarget));
+            Assert.AreEqual("UI_Button_Selected", Surface("local").sprite.name);
+            Assert.AreEqual("UI_Button_Normal", Surface("ai").sprite.name);
+            yield return Navigate(Key.S, "ai");
+            yield return Navigate(Key.W, "local");
+            yield return Navigate(Key.DownArrow, "ai");
+            yield return Navigate(Key.UpArrow, "local");
+
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Enter, Key.Space));
+            yield return null;
+            yield return null;
+            Assert.AreEqual("UI_Button_Pressed", Surface("local").sprite.name);
+            yield return new WaitForSecondsRealtime(.32f);
+            PageIs(Page.Map);
+            Assert.AreEqual(PreviewMode.Local, ui.Mode);
+            yield return Release();
+            LabelIs("mapName", "COMPETITIVE 01");
+            LabelIs("mapCounter", "1 / 2");
+            Assert.IsTrue(ui.View.transform.Find("Previous Map").gameObject.activeInHierarchy);
+            Assert.IsTrue(ui.View.transform.Find("Next Map").gameObject.activeInHierarchy);
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.D, Key.RightArrow));
+            yield return null;
+            yield return null;
+            yield return Release();
+            LabelIs("mapName", "RANDOM MAP");
+            LabelIs("mapCounter", "2 / 2");
+            Assert.IsTrue(ui.View.transform.Find("Map Preview Frame/Random Map Preview").gameObject.activeInHierarchy);
+            yield return KeyDown(Key.A); yield return Release();
+            LabelIs("mapName", "COMPETITIVE 01");
+            yield return KeyDown(Key.LeftArrow); yield return Release();
+            LabelIs("mapName", "RANDOM MAP");
+            yield return KeyDown(Key.Enter);
+            yield return new WaitForSecondsRealtime(.22f);
+            yield return Release();
+            PageIs(Page.Local);
+            Assert.IsFalse(ui.SecondJoined);
+
+            yield return Navigate(Key.Escape, "continue");
+            LabelIs("mapName", "RANDOM MAP");
+            yield return Navigate(Key.Escape, "local");
+            yield return Navigate(Key.DownArrow, "ai");
+            yield return KeyDown(Key.Enter);
+            yield return new WaitForSecondsRealtime(.22f);
+            yield return Release();
+            PageIs(Page.Map);
+            Assert.AreEqual(PreviewMode.AI, ui.Mode);
+            LabelIs("mapName", "COMPETITIVE 01");
+            yield return KeyDown(Key.Space);
+            yield return new WaitForSecondsRealtime(.22f);
+            yield return Release();
+            PageIs(Page.AI);
+            Assert.IsTrue(ui.View.Item("difficulty").activeInHierarchy);
+
+            yield return Navigate(Key.Escape, "continue");
+            yield return Navigate(Key.Escape, "ai");
+            yield return Navigate(Key.Escape, "skirmish");
+            PageIs(Page.MainMenu);
+            Assert.AreSame(background, ui.View.GetComponentsInChildren<Image>().Single(image => image.name == "Main Menu Background").sprite);
+            yield return Navigate(Key.UpArrow, "campaign");
+            yield return KeyDown(Key.Space);
+            yield return new WaitForSecondsRealtime(.22f);
+            yield return Release();
+            PageIs(Page.Campaign);
+
+            Image Surface(string key) => screen.Item(key).transform.Find("Visual/Surface").GetComponent<Image>();
+        }
+
         [UnityTest] public IEnumerator MainMenuAndWireframesIgnoreMouseMovementClickAndScroll()
         {
             var mouse = InputSystem.AddDevice<Mouse>();
@@ -880,6 +969,7 @@ namespace PirateGame.UI.Tests
                 Assert.AreEqual(Command.AI, EventSystem.current.currentSelectedGameObject.GetComponent<MenuCommand>().command);
                 yield return Release();
                 yield return KeyDown(Key.Space);
+                yield return new WaitForSecondsRealtime(.22f);
                 PageIs(Page.Map);
                 Assert.AreEqual(PreviewMode.AI,ui.Mode);
             }

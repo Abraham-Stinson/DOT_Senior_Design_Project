@@ -46,8 +46,6 @@ namespace PirateGame.UI.Tests
             yield return null;
             ui = Object.FindFirstObjectByType<ScreenRouter>();
             ui.network.Steam.Shutdown();
-            // These legacy fixtures exercise the coordinate-specific Level_01 test map.
-            typeof(ScreenRouter).GetField("skirmishMap", Private).SetValue(ui, BattleLaunchContext.DefaultMap);
         }
 
         [UnityTearDown] public IEnumerator Close()
@@ -148,6 +146,8 @@ namespace PirateGame.UI.Tests
                 if (mode==BattleMode.LocalPvP) Click("local");
                 else Click(Command.AI);
                 Click("continue");
+                // These legacy fixtures exercise the coordinate-specific Level_01 test map.
+                typeof(ScreenRouter).GetField("skirmishMap", Private).SetValue(ui, BattleLaunchContext.DefaultMap);
                 if (mode==BattleMode.LocalPvP)
                 {
                     Click("joinSecond");

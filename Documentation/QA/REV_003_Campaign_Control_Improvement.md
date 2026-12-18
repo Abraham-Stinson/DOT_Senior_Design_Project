@@ -36,7 +36,7 @@ T01 aynı **1,5 dünya birimi** kontrollü hareket eşiğini ve `ZeppelinMotor.C
 | `Assets/UI/Runtime/CampaignTutorialSession.cs` ve `Assets/UI/Runtime/TutorialHUD.cs` | İkinci hareket grubunu yalnızca T01’de gösterme. |
 | `Assets/UI/Editor/CampaignTutorialPreview.cs` | T01 editör önizlemesinde aynı gösterimi kullanma. |
 | `Assets/UI/Tests/PlayMode/OfflineMatchIntegrationTests.TutorialRuntime.cs` | Campaign, yerel PvP ve tutorial bağlamı kontrolleri. |
-| `Documentation/Development_Roadmap.md` | REV-003 ve REV-004-A/B sırası ile M4.8’in ötelenmesi. |
+| `Documentation/Development_Roadmap.md` | REV-003 ve REV-004-A/B sırası ile Enemy AI’nin ötelenmesi. |
 
 ## Odaklı doğrulama
 

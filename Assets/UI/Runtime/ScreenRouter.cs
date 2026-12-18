@@ -26,9 +26,12 @@ namespace PirateGame.UI
         [SerializeField] private TutorialHUD tutorialHudPrefab;
         [SerializeField] private TutorialReplayChoice tutorialChoicePrefab;
         [SerializeField] private TextAsset tutorialDefinition;
-        [SerializeField] private string skirmishMap = BattleLaunchContext.CompetitiveMap;
+        private string skirmishMap;
+        private SkirmishMapSelection skirmishSelection;
+        private ScreenView skirmishMapView;
+        private string skirmishFocus = "local";
         public Page Current { get; private set; }
-        public ScreenView View => screens[(int)Current];
+        public ScreenView View => Current == Page.Map && Mode != PreviewMode.Online ? skirmishMapView : screens[(int)Current];
         public PreviewMode Mode { get; private set; }
         public bool QuitOpen { get; private set; }
         public bool SecondJoined { get; private set; }
@@ -69,6 +72,8 @@ namespace PirateGame.UI
 
         void Awake()
         {
+            skirmishSelection = screens[(int)Page.Map].GetComponentInChildren<SkirmishMapSelection>(true);
+            skirmishMapView = skirmishSelection.GetComponent<ScreenView>();
             var look = GameplayPresentationTheme.Shared;
             if (look)
                 foreach (var screen in screens)
@@ -252,7 +257,7 @@ namespace PirateGame.UI
             {
                 Page.MainMenu => mainFocus, Page.Campaign => View.GetComponent<CampaignMapScreen>().CanFight ? "fight" : "back",
                 Page.Mission or Page.AI => "fight",
-                Page.Skirmish => "local", Page.Map or Page.Victory or Page.Defeat => "continue", Page.Lobby => ReadyPreview ? "edit" : "ready",
+                Page.Skirmish => skirmishFocus, Page.Map or Page.Victory or Page.Defeat => "continue", Page.Lobby => ReadyPreview ? "edit" : "ready",
                 Page.Local => SecondJoined ? "localFight" : "joinSecond", Page.Multiplayer => network.Steam.IsReady ? "create" : "retry",
                 Page.Dialogue => "advance", Page.Hud => "interact", Page.Shop => "shopslot0", Page.Pause => "resume",
                 Page.Settings => "tab0", Page.Credits => "back", _ => "start"
@@ -318,6 +323,7 @@ namespace PirateGame.UI
             var k = Keyboard.current;
             if (k?.escapeKey.wasPressedThisFrame == true) { Back(); return; }
             if (Current == Page.Campaign) { ReadCampaignNavigation(k); return; }
+            if (Current == Page.Map && Mode != PreviewMode.Online) skirmishSelection.ReadDirection(k);
             if (Prep(Current))
             {
                 bool down = k?.zKey.isPressed == true;
@@ -678,7 +684,7 @@ namespace PirateGame.UI
             {
                 case Command.Start: if (Current == Page.Title) Go(Page.MainMenu); break;
                 case Command.Campaign: Mode = PreviewMode.Campaign; Go(Page.Campaign); break;
-                case Command.Skirmish: Go(Page.Skirmish); break;
+                case Command.Skirmish: skirmishFocus = "local"; Go(Page.Skirmish); break;
                 case Command.Multiplayer: Go(online.LobbyId == 0 ? Page.Multiplayer : Page.Lobby); break;
                 case Command.Credits: Go(Page.Credits); break;
                 case Command.Quit: QuitOpen = true; Refresh(); Focus("cancel"); break;
@@ -694,9 +700,26 @@ namespace PirateGame.UI
                 case Command.Prepare:
                     if (Current == Page.Campaign) View.GetComponent<CampaignMapScreen>().TryBeginEntry();
                     break;
-                case Command.Local: Mode = PreviewMode.Local; SecondJoined = false; Go(Page.Map); break;
-                case Command.AI: Mode = PreviewMode.AI; Go(Page.Map); break;
-                case Command.ContinueMap: if (Mode == PreviewMode.Online) room.SelectMap(BattleLaunchContext.DefaultMap); Go(Mode == PreviewMode.Online ? Page.Lobby : Mode == PreviewMode.AI ? Page.AI : Page.Local); break;
+                case Command.Local:
+                    SecondJoined = false;
+                    OpenSkirmishMaps(PreviewMode.Local, "local");
+                    break;
+                case Command.AI:
+                    OpenSkirmishMaps(PreviewMode.AI, "ai");
+                    break;
+                case Command.ContinueMap:
+                    if (Current != Page.Map) break;
+                    if (Mode == PreviewMode.Online)
+                    {
+                        room.SelectMap(BattleLaunchContext.DefaultMap);
+                        Go(Page.Lobby);
+                    }
+                    else if (skirmishSelection.Resolve() is { } scene)
+                    {
+                        skirmishMap = scene;
+                        Go(Mode == PreviewMode.AI ? Page.AI : Page.Local);
+                    }
+                    break;
                 case Command.JoinSecond: SecondJoined = true; Refresh(); Focus("localFight"); break;
                 case Command.Difficulty: difficulty = (difficulty+1)%3; Refresh(); break;
                 case Command.Fight: if (OfflinePrep) ConfirmArmy(0); break;
@@ -767,6 +790,14 @@ namespace PirateGame.UI
                     break;
             }
         }
+        private void OpenSkirmishMaps(PreviewMode mode, string focus)
+        {
+            Mode = mode;
+            skirmishFocus = focus;
+            skirmishSelection.Begin(mode);
+            Go(Page.Map);
+        }
+
         void ExitLobby()
         {
             observedLobby = 0;
@@ -1046,9 +1077,12 @@ namespace PirateGame.UI
                     goto case Page.Multiplayer;
                 case Page.Multiplayer: online.Render(v); break;
                 case Page.Map:
-                    v.Show("hostPreview",Mode == PreviewMode.Online);
-                    v.Label("mapName", (Mode == PreviewMode.Online ? BattleLaunchContext.DefaultMap : skirmishMap)
-                        .Replace('_', ' ').ToUpperInvariant() + "  •  1 / 1");
+                    skirmishSelection.Show(Mode != PreviewMode.Online);
+                    if (Mode == PreviewMode.Online)
+                    {
+                        v.Show("hostPreview", true);
+                        v.Label("mapName", BattleLaunchContext.DefaultMap.Replace('_', ' ').ToUpperInvariant() + "  •  1 / 1");
+                    }
                     break;
                 case Page.Dialogue:
                     var line = catalog.dialogue[dialogue];

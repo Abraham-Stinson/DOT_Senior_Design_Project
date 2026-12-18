@@ -27,4 +27,4 @@ Kullanıcı, Campaign’de WASD ile erişilen her yön işlevinin karşılık ge
 
 Kapanışta mevcut test sonuçları kullanıldı. Shield Tower ve First Voyage’da atlanan Card Selection için R1’de kaynak kod incelemesi yapıldı. Ayrı Skirmish oturumu ve canlı iki bilgisayarlı Steam testi gerçekleştirilmedi. [R1 doğrulama kapsamı](REV_003_R1_Full_Campaign_Directional_Input_Parity.md)
 
-Sıradaki aşama **REV-004-A — Typography Font Comparison**. **M4.8 — Enemy AI**, REV-004 sonrası için planlı. REV-001, REV-002 ve Building Card Design açık geliştirme maddeleri arasında. [Geliştirme yol haritası](../Development_Roadmap.md)
+REV-004-A font karşılaştırması tamamlandı ve kullanıcı seçimi bekleniyor. **M4.13 — Enemy AI**, kalan arayüz ve kart tasarımlarından sonra planlı. REV-001, REV-002 ve Building Card Design açık geliştirme maddeleri arasında. [Geliştirme yol haritası](../Development_Roadmap.md)
