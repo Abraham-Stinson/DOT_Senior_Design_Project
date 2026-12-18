@@ -1,3 +1,4 @@
+using PirateGame.Gameplay.Territory;
 using UnityEngine;
 
 namespace PirateGame.Gameplay.Buildings
@@ -11,6 +12,14 @@ namespace PirateGame.Gameplay.Buildings
             public GameObject prefab;
             [Min(0)] public int cost;
             public Sprite icon;
+            public Sprite blueCardPortrait;
+            public Sprite redCardPortrait;
+
+            public Sprite PortraitFor(TerritoryOwner team)
+            {
+                var portrait = team == TerritoryOwner.Red ? redCardPortrait : blueCardPortrait;
+                return portrait ? portrait : icon;
+            }
         }
 
         [SerializeField] Card[] cards;

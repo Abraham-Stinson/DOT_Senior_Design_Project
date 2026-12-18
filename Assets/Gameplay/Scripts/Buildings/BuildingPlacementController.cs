@@ -35,6 +35,7 @@ namespace PirateGame.Gameplay.Buildings
                 new Vector2(0.3f, 0.3f);
             public float territoryRadius;
             [Min(.01f)] public float constructionSeconds = 1.5f;
+            internal BuildingCardCatalog.Card Definition;
         }
 
         private struct PlacementNode
@@ -283,9 +284,10 @@ namespace PirateGame.Gameplay.Buildings
         internal BuildingSlot SelectedCard => GetSlot(selectedSlot);
         internal int TutorialCarriedCard => isCarrying && carriedSlot != null ? System.Array.IndexOf(ActiveSlots, carriedSlot) : -1;
         internal bool CanAffordTutorialCard(int slot) => GetSlot(slot) is { } card && goldEconomy.GetGold(owner) >= card.cost;
-        internal bool CanBuy => SelectedCard?.prefab &&
-            (online && !online.Host ? ShopOpen && goldEconomy.GetGold(owner) >= SelectedCard.cost :
-                NearShip && goldEconomy.CanAfford(owner, SelectedCard.cost));
+        internal bool CanBuy => CanBuySlot(SelectedCard);
+        internal bool CanBuySlot(BuildingSlot slot) => slot?.prefab &&
+            (online && !online.Host ? ShopOpen && goldEconomy.GetGold(owner) >= slot.cost :
+                NearShip && goldEconomy.CanAfford(owner, slot.cost));
         OnlineBattle online;
         internal void BindPilot(OnlineBattle battle, Transform pilot)
         {
@@ -344,6 +346,7 @@ namespace PirateGame.Gameplay.Buildings
                     matchSlots[i] = definition == null ? authored : new BuildingSlot
                     {
                         buildingName = authored.buildingName, prefab = definition.prefab, cost = definition.cost, icon = definition.icon,
+                        Definition = definition,
                         placementMode = authored.placementMode, halfSize = authored.halfSize,
                         territoryRadius = authored.territoryRadius, constructionSeconds = authored.constructionSeconds
                     };

@@ -36,6 +36,9 @@ namespace PirateGame.UI
         public Color commandKeyInk = new Color32(25, 56, 76, 255);
         public Color commandProgressInk = new Color32(244, 202, 112, 255);
 
+        [Header("HQ Shop")]
+        public BuildingCardView compactShopCard;
+
         [Header("World health bars")]
         public TMP_FontAsset healthBarFont;
         public Color healthBarTrack = new Color32(25, 56, 76, 255);

@@ -49,10 +49,11 @@ namespace PirateGame.Gameplay
             public Rect Obstacle, CargoObstruction;
             public bool CueAbove;
             public Image Bar;
-            public readonly Image[] Icons = new Image[5], Tiles = new Image[5];
-            public readonly TMP_Text[] Prices = new TMP_Text[5];
+            public readonly BuildingCardView[] Cards = new BuildingCardView[BattleCards.SlotCount];
+            public BuildingCardView PurchaseFeedback;
+            public float FeedbackUntil;
             public float GainUntil, NextIncome;
-            public int PreviousGold = -1, LastSelection = -1;
+            public int PreviousGold = -1;
         }
 
         sealed class CueRow
@@ -114,7 +115,10 @@ namespace PirateGame.Gameplay
             if (area) area.gameObject.SetActive(!paused);
             if (paused)
                 foreach (var seat in seats)
+                {
                     if (seat?.PreviousTarget) seat.PreviousTarget.SetInteraction(false, false);
+                    if (seat?.PurchaseFeedback) seat.PurchaseFeedback.gameObject.SetActive(false);
+                }
         }
 
         internal void PresentResult(BattleMatchResult result)
@@ -130,8 +134,9 @@ namespace PirateGame.Gameplay
         public RectTransform VisibleTutorialCard(TerritoryOwner team, int slot)
         {
             foreach (var seat in seats)
-                if (seat?.Team == team && seat.Shop.gameObject.activeInHierarchy && slot >= 0 && slot < seat.Tiles.Length)
-                    return seat.Tiles[slot].rectTransform;
+                if (seat?.Team == team && seat.Shop.gameObject.activeInHierarchy &&
+                    slot >= 0 && slot < seat.Cards.Length && seat.Cards[slot])
+                    return (RectTransform)seat.Cards[slot].transform;
             return null;
         }
 
@@ -182,17 +187,21 @@ namespace PirateGame.Gameplay
             PresentCue(leave, new(input.StandardKeys ? "X" : "BACKSPACE", "LEAVE", -1, true));
             leave.Plate.rectTransform.anchoredPosition = new(77,-54);
             seat.Buy.Plate.rectTransform.localScale = leave.Plate.rectTransform.localScale = Vector3.one * .8f;
-            for (int i = 0; i < 5; i++)
+            var prefab = theme.compactShopCard ? theme.compactShopCard : GameplayPresentationTheme.Shared.compactShopCard;
+            if (prefab)
             {
-                float x = (i - 2) * 68;
-                seat.Tiles[i] = Skin("Card slot", seat.Shop, new(62, 70), new(x, 0), theme.parchment);
-                seat.Icons[i] = Image("Card icon", seat.Tiles[i].rectTransform, new(39, 42), new(0, 8), Color.white);
-                seat.Icons[i].preserveAspect = true;
-                seat.Prices[i] = Label("Price", seat.Tiles[i].rectTransform, 18, new(58, 20), new(0, -21));
-                var slot = input.Placement.GetSlot(i);
-                seat.Icons[i].sprite = slot?.prefab && slot.prefab.TryGetComponent<TeamBuildingArt>(out var balloon)
-                    ? balloon.IconFor(team) : slot?.icon;
-                seat.Icons[i].enabled = seat.Icons[i].sprite != null;
+                for (int i = 0; i < seat.Cards.Length; i++)
+                {
+                    var card = Instantiate(prefab, seat.Shop);
+                    card.name = "Card slot " + (i + 1);
+                    var rect = (RectTransform)card.transform;
+                    rect.sizeDelta = new(62, 70);
+                    rect.anchoredPosition = new((i - 2) * 68, 0);
+                    seat.Cards[i] = card;
+                }
+                seat.PurchaseFeedback = Instantiate(prefab, area);
+                seat.PurchaseFeedback.name = "HQ purchase feedback";
+                seat.PurchaseFeedback.gameObject.SetActive(false);
             }
             seat.Gain.gameObject.SetActive(false);
             seat.Shop.gameObject.SetActive(false);
@@ -230,12 +239,6 @@ namespace PirateGame.Gameplay
             {
                 seat.Balance.text = balance.ToString(CultureInfo.InvariantCulture);
                 seat.PreviousGold = balance;
-                for (int i = 0; i < 5; i++)
-                {
-                    var card = seat.Input.Placement.GetSlot(i);
-                    seat.Prices[i].text = card?.prefab ? card.cost + " G" : "—";
-                    seat.Prices[i].color = card?.cost > balance ? theme.unavailable : theme.ink;
-                }
             }
             if (Time.unscaledTime >= seat.NextIncome)
             {
@@ -258,27 +261,8 @@ namespace PirateGame.Gameplay
             bool building = seat.Input.HasBuildPrompt;
             bool prompt = !shop && focus && fieldCamera && seat.Input.HintCount > 0 &&
                 (carrying == placement.IsCarrying);
-            seat.Shop.gameObject.SetActive(shop);
+            PresentShop(seat, shop, balance);
             seat.Context.gameObject.SetActive(prompt);
-            if (shop)
-            {
-                int selected = placement.SelectedSlot;
-                if (selected != seat.LastSelection)
-                {
-                    seat.LastSelection = selected;
-                    seat.Caption.text = placement.SelectedCard?.buildingName ?? "Empty slot";
-                }
-                PresentCue(seat.Buy, new(seat.Input.StandardKeys ? "SPACE" : "ENTER", "BUY", -1, placement.CanBuy));
-                for (int i = 0; i < 5; i++)
-                {
-                    float scale = i == selected ? 1.08f : .94f;
-                    var tile = seat.Tiles[i];
-                    tile.rectTransform.localScale = Vector3.Lerp(tile.rectTransform.localScale, Vector3.one * scale, .2f);
-                    tile.color = i == selected ? Color.white : new(.71f,.66f,.60f);
-                    tile.sprite = i == selected ? theme.keycap : theme.parchment;
-                }
-                Place(seat.Shop, seat.Input.Focus.position, 108);
-            }
             if (prompt)
             {
                 seat.CueAbove = carrying;
@@ -293,6 +277,58 @@ namespace PirateGame.Gameplay
                 LayoutCues(seat, building && roomAbove < stackedHeight);
                 PlaceCues(seat, default);
             }
+        }
+
+        void PresentShop(Seat seat, bool open, int balance)
+        {
+            var placement = seat.Input.Placement;
+            int selected = placement.SelectedSlot;
+            bool wasOpen = seat.Shop.gameObject.activeSelf;
+            if (seat.PurchaseFeedback)
+            {
+                // A purchase closes the panel in the input frame. Keep only the pressed card briefly visible.
+                if (!open && wasOpen && placement.IsCarrying && seat.Cards[selected])
+                {
+                    var source = (RectTransform)seat.Cards[selected].transform;
+                    var feedback = (RectTransform)seat.PurchaseFeedback.transform;
+                    feedback.position = source.position;
+                    feedback.sizeDelta = source.sizeDelta;
+                    feedback.localScale = source.localScale;
+                    seat.PurchaseFeedback.gameObject.SetActive(true);
+                    ShowShopCard(seat.PurchaseFeedback, placement.SelectedCard, seat.Team, BuildingCardState.Pressed);
+                    seat.FeedbackUntil = Time.unscaledTime + BuildingCardView.PressDuration;
+                }
+                else if (open || !placement.IsCarrying || Time.unscaledTime >= seat.FeedbackUntil)
+                    seat.PurchaseFeedback.gameObject.SetActive(false);
+            }
+
+            seat.Shop.gameObject.SetActive(open);
+            if (!open) return;
+            seat.Caption.text = placement.SelectedCard?.buildingName ?? "Empty slot";
+            PresentCue(seat.Buy, new(seat.Input.StandardKeys ? "SPACE" : "ENTER", "BUY", -1, placement.CanBuy));
+            for (int i = 0; i < seat.Cards.Length; i++)
+            {
+                var card = seat.Cards[i];
+                if (!card) continue;
+                var slot = placement.GetSlot(i);
+                var state = i == selected ? BuildingCardState.Focused : BuildingCardState.Normal;
+                if (!slot?.prefab) state |= BuildingCardState.EmptySlot;
+                else if (slot.cost > balance) state |= BuildingCardState.Unaffordable;
+                else if (!placement.CanBuySlot(slot)) state |= BuildingCardState.Disabled;
+                ShowShopCard(card, slot, seat.Team, state);
+                var target = Vector3.one * (i == selected ? 1.08f : .94f);
+                card.transform.localScale = wasOpen ? Vector3.Lerp(card.transform.localScale, target, .2f) : target;
+            }
+            Place(seat.Shop, seat.Input.Focus.position, 108);
+        }
+
+        static void ShowShopCard(BuildingCardView card, BuildingPlacementController.BuildingSlot slot,
+            TerritoryOwner team, BuildingCardState state)
+        {
+            var portrait = slot?.Definition?.PortraitFor(team);
+            if (!portrait && slot?.prefab)
+                portrait = slot.prefab.TryGetComponent<TeamBuildingArt>(out var art) ? art.IconFor(team) : slot.icon;
+            card.Show(portrait, slot?.prefab ? slot.cost : null, BuildingCardContext.HqShop, state);
         }
 
         CueRow MakeCue(Transform parent)

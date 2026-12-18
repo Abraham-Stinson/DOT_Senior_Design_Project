@@ -1,6 +1,6 @@
 # Geliştirme yol haritası
 
-M4.7 Campaign_01 Tutorial ve REV-003 Campaign Controls manuel kabulü geçti. Sıradaki aşama **REV-004-A — Typography Font Comparison**. **M4.8 — Enemy AI**, REV-004 tamamlanana kadar ertelendi. [REV-003 kapanış kaydı](QA/REV_003_Final_Acceptance.md) · [M4.7 kapanış kaydı](QA/M4_7_Final_Acceptance.md) · [M4.6 kapanış kaydı](QA/M4_6_Final_Acceptance.md)
+M4.12 Building Card Design tamamlandı ve canlı HQ Shop manuel kabulü geçti. Sıradaki aşama **M4.8-C — Skirmish Battle Preparation & Card Selection UI**. Enemy AI, kalan UI işlerinden sonra **M4.13** kapsamında ele alınacak. REV-004 font seçimi kullanıcı geri bildirimini bekliyor. [M4.12 kapanış kaydı](QA/M4_12_F_Final_Acceptance.md) · [REV-003 kapanış kaydı](QA/REV_003_Final_Acceptance.md) · [M4.7 kapanış kaydı](QA/M4_7_Final_Acceptance.md) · [M4.6 kapanış kaydı](QA/M4_6_Final_Acceptance.md)
 
 | Sıra | Aşama | Durum ve kapsam |
 |---|---|---|
@@ -37,16 +37,42 @@ M4.7 Campaign_01 Tutorial ve REV-003 Campaign Controls manuel kabulü geçti. S�
 | 32 | M4.7-F — Milestone Closure | **Tamamlandı.** M4.7 kapanışı E/F kapsamında kaydedildi. [Kapanış raporu](QA/M4_7_Final_Acceptance.md) |
 | 33 | REV-003 — Campaign Control Improvement | **Tamamlandı.** Uçuş ve bağlamsal kontrol eşdeğerliği, R1 ile birlikte manuel kabulü geçti. [Kapanış raporu](QA/REV_003_Final_Acceptance.md) |
 | 34 | REV-003-R1 — Full Campaign Directional Input Parity | **Tamamlandı.** İlk kabulde bulunan bağlamsal eksikler giderildi ve REV-003 kapsamında kapatıldı. [Teknik rapor](QA/REV_003_R1_Full_Campaign_Directional_Input_Parity.md) |
-| 35 | REV-004-A — Typography Font Comparison | **Sıradaki aşama.** Tipografi seçeneklerinin karşılaştırılması. |
-| 36 | REV-004-B — Global Typography Replacement | Açık. Kabul edilen tipografinin uygulanması. |
-| 37 | M4.8 — Enemy AI | **Ertelendi.** REV-004 sonrasında rakip karar ve kontrol davranışları mevcut aktivasyon iznine bağlanacak. |
-| 38 | M4.9 — Gameplay & Challenge Balancing | Campaign_01 ekonomisi, eğitim sırasında biriken altının Speed ve serbest savaş üzerindeki etkisi, savaş dengesi ve geçici challenge eşikleri. |
-| 39 | M4.10 — Campaign Progression & Save System | Kalıcı bölüm, yıldız ve tutorial tamamlanma kayıtları. |
-| 40 | Skirmish UI Design | Açık. Nihai Pause Menu ve sonuç ekranı entegrasyonları bekliyor. |
-| 41 | Multiplayer UI ve kalan UI tasarımları | Açık. Multiplayer Pause ve sonuç ekranı, canlı yerel menü ve simülasyon doğrulaması, Settings ve Credits nihai tasarımları bekliyor. |
-| 42 | İlk oynanabilir sürüm | Nihai QA ve Windows build. |
+| 35 | REV-004-A — Typography Font Comparison | Karşılaştırma tamamlandı. Kullanıcı font seçimi bekleniyor. |
+| 36 | REV-004-B — Global Typography Replacement | Ertelendi. Uygulama kullanıcı font seçimini bekliyor. |
+| 37 | REV-004-C — Final Validation & Acceptance | Ertelendi. Seçilen fontun bütünleşik doğrulaması ve manuel kabulü. |
+| 38 | M4.8-A/B — Skirmish UI | **Tamamlandı.** Battle Type Selection, Map Selection ve Random Map kullanıcı manuel kabulü geçti. |
+| 39 | M4.12 — Building Card Design | **Tamamlandı.** Envanter, ortak PSD, artwork, kart durumları ve canlı HQ entegrasyonu kabul edildi. [Kapanış raporu](QA/M4_12_F_Final_Acceptance.md) |
+| 40 | M4.8-C–G — Skirmish UI | Sıradaki aşama M4.8-C. |
+| 41 | M4.9 — Multiplayer UI | Lobby, Multiplayer Pause ve sonuç ekranı, canlı yerel menü ve simülasyon doğrulaması. |
+| 42 | M4.10 — Settings UI | Settings ekranının nihai tasarımı. |
+| 43 | M4.11 — Credits UI | Credits ekranının nihai tasarımı. |
+| 44 | M4.13 — Enemy AI | **Ertelendi.** Kart tasarımı ve M4.8–M4.11 UI çalışmaları sonrasında rakip karar ve kontrol davranışları mevcut aktivasyon iznine bağlanacak. |
+| 45 | M4.14 — Gameplay & Challenge Balancing | Campaign_01 ekonomisi, eğitim sırasında biriken altının Speed ve serbest savaş üzerindeki etkisi, savaş dengesi ve geçici challenge eşikleri. |
+| 46 | M4.15 — Campaign Progression & Save System | Kalıcı bölüm, yıldız ve tutorial tamamlanma kayıtları. |
+| 47 | İlk oynanabilir sürüm | Nihai QA ve Windows build. |
 
-**Building Card Design** kart görselleri, çerçeveler ve kart tasarımıyla birlikte M4.4 sonrasına ertelenmiş ayrı bir backlog maddesidir.
+### M4.12 — Building Card Design uygulama sırası
+
+| Aşama | Kapsam |
+| --- | --- |
+| M4.12-A — Building & Card Inventory | İnceleme ve teknik teslim tamamlandı. [Envanter](Design/M4_12_A_Building_Card_Inventory.md) · [Teknik spesifikasyon](Design/M4_12_A_Card_Technical_Specification.md) · [Art Handoff](Design/M4_12_A_Art_Handoff.md) |
+| M4.12-B — Building Card Master PSD | Ortak PSD ve kompakt türev kullanıcı görsel kabulünü geçti. |
+| M4.12-C — Building Card Artwork Production | Sekiz Level 1 takım portresi kullanıcı görsel kabulünü geçti. |
+| M4.12-D — Building Card Prefabs & Dynamic State System | Kullanıcı manuel kabulü tamamlandı. [Teknik rapor](QA/M4_12_D_Building_Card_Prefabs_State_System.md) |
+| M4.12-E — Gameplay HQ Shop Card Integration | Mevcut gemi takipli beş slotlu mağazada kompakt kartlar. Kullanıcı manuel kabulü tamamlandı. [Teknik rapor](QA/M4_12_E_HQ_Shop_Card_Integration.md) |
+| M4.12-F — Final Validation & Acceptance | **Tamamlandı.** [Nihai kabul ve regresyon raporu](QA/M4_12_F_Final_Acceptance.md) |
+
+### M4.8 — Skirmish alt aşamaları
+
+| Aşama | Kapsam |
+| --- | --- |
+| M4.8-A — Battle Type Selection | **Tamamlandı.** Kullanıcı manuel testte sorun bildirmedi. |
+| M4.8-B — Map Selection | **Tamamlandı.** Competitive_01 önizlemesi ve Random Map manuel kabulü geçti. Kullanıcı sorun bildirmedi. |
+| M4.8-C — Skirmish Battle Preparation & Card Selection UI | **Sıradaki aşama.** Hazır Standard kart prefabının Battle Preparation’a entegrasyonu, iki oyunculu focus ve hazır durumu. |
+| M4.8-D — Battle Introduction | Skirmish girişinin ortak Versus bileşenine bağlanması. |
+| M4.8-E — Gameplay HUD & Pause Menu | Mevcut ortak HUD, yerel maç duraklatma ve menü davranışları. |
+| M4.8-F — Battle Result | Ortak sonuç görünümü, Draw ve mevcut Replay/Return akışı. |
+| M4.8-G — Skirmish Final Acceptance | Gerçek yerel akış, ortak UI ve manuel kabul. |
 
 Campaign_01 temel arayüzü ve tutorial akışı tamamlandı. **Main Menu → Campaign World Map → First Voyage → Level Entry Transition → Card Selection Bypass → Versus Introduction → Story Dialogue → Level Objective & Challenges → Tutorial veya Skip Tutorial → Free Combat → Victory / Defeat → Replay / Return to Campaign / Main Menu**.
 

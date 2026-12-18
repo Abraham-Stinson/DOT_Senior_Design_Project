@@ -13,4 +13,6 @@ M4.2 Campaign Level Selection Menu tamamlandı ve manuel kabulü geçti. Dünya 
 
 **M4.7 Campaign_01 Tutorial tamamlandı ve manuel kabulü geçti.** Eğitim ilk First Voyage denemesinde zorunlu. Tamamlandıktan sonra aynı oturumda tekrar oynanabiliyor veya atlanabiliyor. [M4.7 kapanış raporu](Documentation/QA/M4_7_Final_Acceptance.md)
 
-**REV-003 Campaign Controls tamamlandı ve manuel kabulü geçti.** Campaign’de WASD ve yön tuşları hareket, kart seçimi, gemiden ayrılma ve nişan alma bağlamlarında eşdeğer. Sıradaki aşama **REV-004-A — Typography Font Comparison**. **M4.8 — Enemy AI**, tipografi revizyonu tamamlanana kadar ertelendi. [REV-003 kapanış raporu](Documentation/QA/REV_003_Final_Acceptance.md)
+**REV-003 Campaign Controls tamamlandı ve manuel kabulü geçti.** Campaign’de WASD ve yön tuşları hareket, kart seçimi, gemiden ayrılma ve nişan alma bağlamlarında eşdeğer. [REV-003 kapanış raporu](Documentation/QA/REV_003_Final_Acceptance.md)
+
+**M4.12 Building Card Design tamamlandı.** Compact kartlar canlı HQ Shop'ta manuel kabulü geçti. Standard prefab hazır. Battle Preparation entegrasyonu sıradaki **M4.8-C — Skirmish Battle Preparation & Card Selection UI** kapsamında. REV-004 font seçimi kullanıcı geri bildirimini bekliyor. [M4.12 kapanış raporu](Documentation/QA/M4_12_F_Final_Acceptance.md) · [Geliştirme yol haritası](Documentation/Development_Roadmap.md)

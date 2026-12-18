@@ -40,6 +40,7 @@ MonoBehaviour:
   commandInk: {r: 1, g: 0.95686275, b: 0.87058824, a: 1}
   commandKeyInk: {r: 0.09803922, g: 0.21960784, b: 0.29803923, a: 1}
   commandProgressInk: {r: 0.95686275, g: 0.79215686, b: 0.43921569, a: 1}
+  compactShopCard: {fileID: 181127520033130799, guid: a40e985952c666945a5ca97fc0f00f09, type: 3}
   healthBarFont: {fileID: 11400000, guid: ef83107e5122aa64aaa1ff6db0996863, type: 2}
   healthBarTrack: {r: 0.09803922, g: 0.21960784, b: 0.29803923, a: 1}
   healthBarFilled: {r: 0.4745098, g: 0.8392157, b: 0.41960784, a: 1}

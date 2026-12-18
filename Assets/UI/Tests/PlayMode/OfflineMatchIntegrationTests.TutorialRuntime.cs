@@ -41,6 +41,7 @@ namespace PirateGame.UI.Tests
             yield return DockAtShip();
             yield return TutorialText("Purchase a Territory Balloon.");
             AssertDirectionKeycaps(2);
+            yield return CheckHqView("04_Campaign_Tutorial_Card_Highlight");
             yield return KeyPress(Key.RightArrow);
             Assert.AreEqual(1, placement.SelectedSlot);
             yield return KeyPress(Key.LeftArrow);
@@ -100,6 +101,12 @@ namespace PirateGame.UI.Tests
 
             IEnumerator PurchaseAndPlace(int slot, Vector2 node = default)
             {
+                var indicator = UnityEngine.Object.FindFirstObjectByType<TutorialTargetIndicator>();
+                RectTransform card = null;
+                yield return Until(() => card = HqCard(TutorialsBlue, slot), "Compact card is visible after docking");
+                Assert.IsNotNull(card.GetComponent<BuildingCardView>());
+                yield return Until(() => Read<RectTransform>(indicator, "cardTarget") == card,
+                    "Tutorial tracks the live compact shop card");
                 for (int i = 0; i < slot; i++) yield return KeyPress(Key.RightArrow);
                 Assert.AreEqual(slot, placement.SelectedSlot);
                 yield return KeyPress(Key.Space);
