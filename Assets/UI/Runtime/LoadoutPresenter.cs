@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 using PirateGame.Gameplay.Buildings;
@@ -12,9 +14,10 @@ namespace PirateGame.UI
         private readonly PreviewCatalog catalog;
         private readonly PreviewLoadout[] players = { new(), new() };
         private readonly int[] detail = { 2, 2 }, preferred = { -1, -1 };
+        private readonly System.Random randomBuilding = new();
         public LoadoutPresenter(PreviewCatalog catalog) { this.catalog = catalog; }
         public bool IsAvailable(int card, int victory) =>
-            card >= 0 && card < (catalog.gameplayCards ? catalog.gameplayCards.Count : 4) &&
+            card >= 0 && card < catalog.cards.Length && card < (catalog.gameplayCards ? catalog.gameplayCards.Count : 4) &&
             victory >= catalog.cards[card].requiredVictory;
 
         public bool CanConfirm(int player, int victory)
@@ -56,6 +59,26 @@ namespace PirateGame.UI
         }
 
         public int Equipped(int player, int slot) => players[player][slot];
+        public int EquippedSlot(int player, int card) => players[player].SlotOf(card);
+        public bool HasEmptySlot(int player) => players[player].Contains(-1);
+        public bool HasRandomChoice(int player, int victory) =>
+            HasEmptySlot(player) && RandomCandidates(player,victory).Any();
+
+        public bool TryRandomChoice(int player, int victory)
+        {
+            if (!HasEmptySlot(player)) return false;
+            var candidates = RandomCandidates(player,victory).ToArray();
+            return candidates.Length > 0 && Choice(player,candidates[randomBuilding.Next(candidates.Length)],victory,out _);
+        }
+
+        IEnumerable<int> RandomCandidates(int player, int victory)
+        {
+            if (!catalog.gameplayCards) yield break;
+            for (int card = 1; card < catalog.cards.Length; card++)
+                if (IsAvailable(card,victory) && !players[player].Contains(card) &&
+                    catalog.gameplayCards.Get(card)?.prefab)
+                    yield return card;
+        }
         public void Inspect(int player, int card) { detail[player] = card; }
         public void Slot(int player, int slot)
         {

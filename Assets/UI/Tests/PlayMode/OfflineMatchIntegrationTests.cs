@@ -28,6 +28,7 @@ namespace PirateGame.UI.Tests
         InputSettings.BackgroundBehavior background;
         InputSettings.EditorInputBehaviorInPlayMode routing;
         bool previousDebug;
+        bool previousSharedKeyboard;
         float previousTimeScale;
         static readonly BattleMode[] soloModes = { BattleMode.Campaign, BattleMode.BattleVsAI };
         static readonly Key[] cutsceneSkipKeys = { Key.LeftShift, Key.RightShift };
@@ -36,6 +37,8 @@ namespace PirateGame.UI.Tests
         {
             previousDebug = GameplayDebugTools.Enabled;
             GameplayDebugTools.Enabled = false;
+            previousSharedKeyboard = LocalPvpDevices.AllowSharedKeyboard;
+            LocalPvpDevices.AllowSharedKeyboard = true;
             previousTimeScale = Time.timeScale;
             background = InputSystem.settings.backgroundBehavior;
             routing = InputSystem.settings.editorInputBehaviorInPlayMode;
@@ -52,6 +55,7 @@ namespace PirateGame.UI.Tests
         {
             Time.timeScale = previousTimeScale;
             GameplayDebugTools.Enabled = previousDebug;
+            LocalPvpDevices.AllowSharedKeyboard = previousSharedKeyboard;
             InputSystem.RemoveDevice(keyboard);
             InputSystem.settings.backgroundBehavior = background;
             InputSystem.settings.editorInputBehaviorInPlayMode = routing;
@@ -150,23 +154,32 @@ namespace PirateGame.UI.Tests
                 typeof(ScreenRouter).GetField("skirmishMap", Private).SetValue(ui, BattleLaunchContext.DefaultMap);
                 if (mode==BattleMode.LocalPvP)
                 {
-                    Click("joinSecond");
+                    yield return KeyPress(Key.Enter);
                     if (unlockedShield)
                     {
                         var progress=Read<CampaignPreviewProgress>(ui,"progress");
                         Assert.IsTrue(progress.RecordResult(new BattleMatchResult(MatchWinner.Blue,BattleMode.Campaign,TerritoryOwner.Blue,1,true)));
                         Assert.IsTrue(progress.RecordResult(new BattleMatchResult(MatchWinner.Blue,BattleMode.Campaign,TerritoryOwner.Blue,2,true)));
                         ui.Inspect(Command.Choice,3);
-                        Click("p0choice2");
+                        ui.Execute(Command.Choice,3);
                         ui.Inspect(Command.Choice,13);
-                        Click("p1choice2");
+                        ui.Execute(Command.Choice,13);
+                        yield return KeyPress(Key.X);
+                        yield return KeyPress(Key.Backspace);
                     }
+                    yield return KeyPress(Key.Space);
                     yield return KeyPress(Key.Space);
                     Assert.IsTrue(ui.IsArmyReady(0));
                     Assert.IsFalse(ui.launch.Busy);
                     yield return KeyPress(Key.Enter);
+                    yield return KeyPress(Key.Enter);
                 }
-                else { Click(Command.Difficulty); yield return KeyPress(Key.Space); }
+                else
+                {
+                    yield return KeyPress(Key.LeftShift);
+                    yield return KeyPress(Key.Space);
+                    yield return KeyPress(Key.Space);
+                }
             }
             yield return Until(()=>ui.launch.IsActive,"Additive battle did not load");
             yield return null;

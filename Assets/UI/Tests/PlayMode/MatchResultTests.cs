@@ -13,6 +13,7 @@ using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
@@ -22,6 +23,7 @@ namespace PirateGame.UI.Tests
     public class MatchResultTests
     {
         bool debug;
+        Gamepad localBluePad, localRedPad;
         [SetUp] public void Setup()
         {
             debug = GameplayDebugTools.Enabled;
@@ -37,6 +39,8 @@ namespace PirateGame.UI.Tests
                 if (launch.network.Steam) launch.network.Steam.Shutdown();
             }
             GameplayDebugTools.Enabled = debug;
+            if (localBluePad is { added: true }) InputSystem.RemoveDevice(localBluePad);
+            if (localRedPad is { added: true }) InputSystem.RemoveDevice(localRedPad);
             yield return Load("Assets/Scenes/SampleScene.unity");
         }
 
@@ -145,8 +149,17 @@ namespace PirateGame.UI.Tests
             yield return Load("Assets/Scenes/MainMenu.unity");
             yield return null;
             var router=Object.FindFirstObjectByType<ScreenRouter>();
+            LocalPvpDevices devices = null;
+            if (mode == BattleMode.LocalPvP)
+            {
+                localBluePad = InputSystem.AddDevice<Gamepad>();
+                localRedPad = InputSystem.AddDevice<Gamepad>();
+                devices = new LocalPvpDevices();
+                Assert.IsTrue(devices.TryAssign(0, localBluePad));
+                Assert.IsTrue(devices.TryAssign(1, localRedPad));
+            }
             var context=new BattleLaunchContext(mode,mode==BattleMode.Campaign?1:0,2,
-                BattleCards.Starters,1);
+                BattleCards.Starters,1,localDevices:devices);
             router.launch.LaunchOffline(context);
             yield return Until(()=>router.launch.IsActive);
             yield return null;

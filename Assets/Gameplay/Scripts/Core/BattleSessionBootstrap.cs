@@ -60,8 +60,8 @@ namespace PirateGame.Gameplay
             fields.TryGetValue(scene.handle,out var field) && (field.IsRunning && field.HumanSeat(owner) ||
                 field.Online && field.Online.Simulating && field.Online.HasSeat(owner));
 
-        internal static bool CampaignControlsSuspended(Scene scene) =>
-            fields.TryGetValue(scene.handle, out var field) && field.gameMode == BattleMode.Campaign &&
+        internal static bool OfflineControlsSuspended(Scene scene) =>
+            fields.TryGetValue(scene.handle, out var field) && !field.IsOnline &&
             (field.paused || field.resumedFrame == Time.frameCount) && !BattleMatch.IsStopped(scene);
 
         // Existing online terrain journals and authoritative building support have their own guards.
@@ -175,6 +175,9 @@ namespace PirateGame.Gameplay
 
                 case BattleMode.LocalPvP:
 
+                    var devices = context?.LocalDevices ?? (standalone ? LocalPvpDevices.EditorKeyboardPair() : null);
+                    player1Input.BindLocalDevice(devices, 0);
+                    player2Input.BindLocalDevice(devices, 1);
                     player1Motor.enabled = true;
                     player2Motor.enabled = true;
 

@@ -10,13 +10,15 @@ namespace PirateGame.Gameplay
 
         [MenuItem(MenuPath, true)]
         private static bool CanLaunch() => EditorApplication.isPlaying &&
+            LocalPvpDevices.EditorKeyboardPair()?.Complete == true &&
             Object.FindFirstObjectByType<BattleLaunchService>() is { Busy: false };
 
         [MenuItem(MenuPath)]
         private static void Launch()
         {
             var launch = Object.FindFirstObjectByType<BattleLaunchService>();
-            if (!EditorApplication.isPlaying || !launch || launch.Busy) return;
+            if (!EditorApplication.isPlaying || !launch || launch.Busy ||
+                LocalPvpDevices.EditorKeyboardPair()?.Complete != true) return;
 
             // Give both test seats the same hand without changing Campaign progress or the Editor unlock setting.
             ushort hand = (ushort)(BattleCards.Starters | BattleCards.EncodeSlot(BattleCards.Shield, 3, true));

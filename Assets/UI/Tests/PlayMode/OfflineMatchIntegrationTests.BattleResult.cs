@@ -166,7 +166,7 @@ namespace PirateGame.UI.Tests
             Assert.AreEqual(1f, Time.timeScale);
         }
 
-        [UnityTest] public IEnumerator CompetitiveBattleResultDrawKeepsLegacyMenu()
+        [UnityTest] public IEnumerator CompetitiveBattleResultDrawUsesSharedOverlay()
         {
             yield return OpenCompetitive();
             Assert.IsTrue(Ship(TerritoryOwner.Red).ApplyDamage(30));
@@ -174,10 +174,14 @@ namespace PirateGame.UI.Tests
             yield return Until(() => ui.launch.Result.HasValue, "Competitive draw is resolved by the authoritative match");
             Assert.AreEqual(MatchWinner.Draw, ui.launch.Result.Value.Winner);
             Assert.IsFalse(ui.CampaignResult);
-            Assert.IsTrue(ui.View.gameObject.activeInHierarchy);
-            Assert.AreEqual("DRAW", ui.View.Item("resultTitle").GetComponent<TMP_Text>().text);
-            Click("continue");
-            yield return Until(() => !ui.launch.Busy && ui.Current == Page.Skirmish, "Competitive legacy Continue still works");
+            Assert.IsFalse(ui.View.gameObject.activeInHierarchy);
+            Assert.AreEqual("DRAW", ui.SkirmishResult.transform.Find("ResultContent/ResultTitle").GetComponent<TMP_Text>().text);
+            yield return Until(() => ui.SkirmishResult.InputReady,"Shared draw menu animates");
+            yield return null;
+            yield return null;
+            yield return KeyPress(Key.S);
+            yield return KeyPress(Key.Space);
+            yield return Until(() => !ui.launch.Busy && ui.Current == Page.Skirmish, "Competitive result returns to Skirmish");
         }
 
         private static string ResultStat(BattleResultOverlay overlay, string challenge) =>

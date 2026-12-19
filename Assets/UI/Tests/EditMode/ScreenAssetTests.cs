@@ -2,6 +2,8 @@ using System;
 using System.Collections;
 using System.Linq;
 using NUnit.Framework;
+using PirateGame.Gameplay;
+using PirateGame.Gameplay.Territory;
 using TMPro;
 using UnityEditor;
 using UnityEngine;
@@ -11,6 +13,36 @@ namespace PirateGame.UI.Tests
 {
     public sealed class ScreenAssetTests
     {
+        [TestCase(BattleMode.LocalPvP, MatchWinner.Blue, TerritoryOwner.Blue, "PLAYER 1 WINS", "19 / 30 HP", "4 / 30 HP")]
+        [TestCase(BattleMode.LocalPvP, MatchWinner.Red, TerritoryOwner.Blue, "PLAYER 2 WINS", "19 / 30 HP", "4 / 30 HP")]
+        [TestCase(BattleMode.LocalPvP, MatchWinner.Draw, TerritoryOwner.Blue, "DRAW", "19 / 30 HP", "4 / 30 HP")]
+        [TestCase(BattleMode.BattleVsAI, MatchWinner.Red, TerritoryOwner.Red, "VICTORY", "4 / 30 HP", "19 / 30 HP")]
+        public void SkirmishResultUsesSharedPrefabAndSnapshot(BattleMode mode, MatchWinner winner, TerritoryOwner team,
+            string expectedTitle, string playerHealth, string opponentHealth)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/UI/Components/BattleResultOverlay.prefab");
+            var instance = UnityEngine.Object.Instantiate(prefab);
+            try
+            {
+                var overlay = instance.GetComponent<BattleResultOverlay>();
+                var snapshot = new SkirmishMatchMetrics(73.9, 19, 30, 4, 30);
+                var result = new BattleMatchResult(winner, mode, team, 0, false, skirmishMetrics: snapshot);
+                typeof(BattleResultOverlay).GetMethod("PresentSkirmish",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(overlay, new object[] { result });
+                var content = instance.transform.Find("ResultContent");
+                Assert.AreEqual(expectedTitle, content.Find("ResultTitle").GetComponent<TMP_Text>().text);
+                Assert.IsFalse(content.Find("StarGroup").gameObject.activeSelf);
+                Assert.AreEqual("01:13", Value("Victory"));
+                Assert.AreEqual(playerHealth, Value("Speed"));
+                Assert.AreEqual(opponentHealth, Value("Survival"));
+                Assert.AreEqual("Rematch", overlay.ReplayButton.GetComponentInChildren<TMP_Text>().text);
+                Assert.AreEqual("Return to Skirmish", overlay.ReturnToCampaignButton.GetComponentInChildren<TMP_Text>().text);
+
+                string Value(string row) => content.Find("ChallengeResultsPanel/" + row + "Row/Value").GetComponent<TMP_Text>().text;
+            }
+            finally { UnityEngine.Object.DestroyImmediate(instance); }
+        }
+
         static string[] Screens() => AssetDatabase.FindAssets("t:Prefab",new[]{"Assets/UI/Screens"})
             .Select(AssetDatabase.GUIDToAssetPath).OrderBy(p=>p).ToArray();
 

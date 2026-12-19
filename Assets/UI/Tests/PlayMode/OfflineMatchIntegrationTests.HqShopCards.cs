@@ -97,12 +97,16 @@ namespace PirateGame.UI.Tests
             progress.RecordResult(new BattleMatchResult(MatchWinner.Blue, BattleMode.Campaign, TerritoryOwner.Blue, 1, true));
             progress.RecordResult(new BattleMatchResult(MatchWinner.Blue, BattleMode.Campaign, TerritoryOwner.Blue, 2, true));
             yield return EnterCompetitivePreparation(BattleMode.LocalPvP);
-            Click("joinSecond");
+            yield return KeyPress(Key.Enter);
             ui.Inspect(Command.Choice, 3);
-            Click("p0choice2");
+            ui.Execute(Command.Choice,3);
             ui.Inspect(Command.Choice, 13);
-            Click("p1choice2");
+            ui.Execute(Command.Choice,13);
+            yield return KeyPress(Key.X);
+            yield return KeyPress(Key.Backspace);
             yield return KeyPress(Key.Space);
+            yield return KeyPress(Key.Space);
+            yield return KeyPress(Key.Enter);
             yield return KeyPress(Key.Enter);
             yield return Until(() => ui.launch.IsActive, "Competitive_01 local battle");
             Assert.AreEqual(BattleLaunchContext.CompetitiveMap, SceneManager.GetActiveScene().name);
@@ -137,7 +141,8 @@ namespace PirateGame.UI.Tests
         public IEnumerator CompetitiveAiRouteUsesThePlayerCompactShop()
         {
             yield return EnterCompetitivePreparation(BattleMode.BattleVsAI);
-            Click(Command.Difficulty);
+            yield return KeyPress(Key.LeftShift);
+            yield return KeyPress(Key.Space);
             yield return KeyPress(Key.Space);
             yield return Until(() => ui.launch.IsActive, "Competitive_01 Battle vs AI");
             Assert.AreEqual(BattleLaunchContext.CompetitiveMap, SceneManager.GetActiveScene().name);
@@ -154,8 +159,7 @@ namespace PirateGame.UI.Tests
             if (mode == BattleMode.LocalPvP) Click("local");
             else Click(Command.AI);
             Click("continue");
-            // The shop fixture targets Competitive_01 independently of the menu's default map.
-            typeof(ScreenRouter).GetField("skirmishMap", Private).SetValue(ui, BattleLaunchContext.CompetitiveMap);
+            Assert.AreEqual(BattleLaunchContext.CompetitiveMap,ui.SkirmishMap);
             yield return null;
         }
 

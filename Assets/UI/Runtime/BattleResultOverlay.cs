@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using PirateGame.Gameplay;
+using PirateGame.Gameplay.Territory;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -40,6 +41,7 @@ namespace PirateGame.UI
         private bool begun, inputReady, keysReleased, submitting;
         private int readyFrame;
         private Button[] options;
+        private BattleLaunchContext skirmish;
 
         public Button ReplayButton => replay;
         public Button ReturnToCampaignButton => returnToCampaign;
@@ -53,7 +55,60 @@ namespace PirateGame.UI
             var metrics = result.CampaignMetrics;
             var earned = result.EarnedChallenges ?? CampaignChallenge.None;
             Present(result.Won, earned, metrics?.SpeedSeconds, metrics is { ShipMaxHealth: > 0 } health ? health.HealthRatio : null);
+            BindButtons(() => { onReplay(); return true; },onCampaign,onMainMenu);
+            StartCoroutine(Animate(result.Won, result.Won ? earned : CampaignChallenge.None));
+        }
 
+        internal void BeginSkirmish(BattleMatchResult result, BattleLaunchContext context, Func<bool> onRematch,
+            Action onSkirmish, Action onMainMenu)
+        {
+            if (begun) return;
+            begun = true;
+            skirmish = context;
+            PresentSkirmish(result);
+            BindButtons(onRematch,onSkirmish,onMainMenu);
+            StartCoroutine(Animate(result.Winner != MatchWinner.Draw &&
+                (result.Mode == BattleMode.LocalPvP || result.Won),CampaignChallenge.None));
+        }
+
+        internal void PresentSkirmish(BattleMatchResult result)
+        {
+            bool local = result.Mode == BattleMode.LocalPvP;
+            bool draw = result.Winner == MatchWinner.Draw;
+            title.text = draw ? "DRAW" : local
+                ? result.Winner == MatchWinner.Blue ? "PLAYER 1 WINS" : "PLAYER 2 WINS"
+                : result.Won ? "VICTORY" : "DEFEAT";
+            title.color = draw ? normalInk : local
+                ? result.Winner == MatchWinner.Blue ? new Color32(119,203,255,255) : defeatInk
+                : result.Won ? victoryInk : defeatInk;
+            starGroup.SetActive(false);
+            challengePanel.SetActive(true);
+            title.rectTransform.anchoredPosition = new Vector2(0,198);
+            ((RectTransform)challengePanel.transform).anchoredPosition = new Vector2(0,58);
+            ((RectTransform)buttonReveal.transform).anchoredPosition = new Vector2(0,-132);
+            replay.GetComponentInChildren<TMP_Text>().text = "Rematch";
+            returnToCampaign.GetComponentInChildren<TMP_Text>().text = "Return to Skirmish";
+            var metrics = result.SkirmishMetrics;
+            bool humanRed = result.LocalTeam == TerritoryOwner.Red;
+            SetStatistic(0,"Match time",FormatTime(metrics?.ActiveSeconds));
+            SetStatistic(1,"Player 1 HQ",metrics is { } value ? FormatHitPoints(
+                !local && humanRed ? value.RedHealth : value.BlueHealth,!local && humanRed ? value.RedMaximum : value.BlueMaximum) : "—");
+            SetStatistic(2,local ? "Player 2 HQ" : "AI HQ",metrics is { } opponent ? FormatHitPoints(
+                !local && humanRed ? opponent.BlueHealth : opponent.RedHealth,!local && humanRed ? opponent.BlueMaximum : opponent.RedMaximum) : "—");
+        }
+
+        private void SetStatistic(int index,string name,string value)
+        {
+            challengeNames[index].text = name;
+            challengeNames[index].color = normalInk;
+            challengeValues[index].text = value;
+            challengeValues[index].color = normalInk;
+        }
+
+        private static string FormatHitPoints(float current,float maximum) => FormattableString.Invariant($"{current:0.##} / {maximum:0.##} HP");
+
+        private void BindButtons(Func<bool> onReplay, Action onBack, Action onMainMenu)
+        {
             options = new[] { replay, returnToCampaign, mainMenu };
             for (int i = 0; i < options.Length; i++)
             {
@@ -66,9 +121,8 @@ namespace PirateGame.UI
                 };
             }
             replay.onClick.AddListener(() => CommitAction(onReplay));
-            returnToCampaign.onClick.AddListener(() => CommitAction(onCampaign));
-            mainMenu.onClick.AddListener(() => CommitAction(onMainMenu));
-            StartCoroutine(Animate(result.Won, result.Won ? earned : CampaignChallenge.None));
+            returnToCampaign.onClick.AddListener(() => CommitAction(() => { onBack(); return true; }));
+            mainMenu.onClick.AddListener(() => CommitAction(() => { onMainMenu(); return true; }));
         }
 
         private IEnumerator Animate(bool won, CampaignChallenge earned)
@@ -87,20 +141,24 @@ namespace PirateGame.UI
                 title.alpha = t;
                 if (won) title.rectTransform.localScale = Vector3.one * Mathf.Lerp(.90f, 1f, t);
             });
-            yield return Ease(emptyStarsRevealDuration, t => starReveal.alpha = t);
-            for (int i = 0; i < stars.Length; i++)
+            if (skirmish == null)
             {
-                if ((earned & ChallengeOrder[i]) == 0) continue;
-                var star = stars[i];
-                Vector3 baseScale = star.rectTransform.localScale;
-                star.sprite = earnedStar;
-                yield return Ease(starAwardDuration, t =>
-                    star.rectTransform.localScale = baseScale * Mathf.Lerp(1f, starPeakScale, Mathf.Sin(Mathf.PI * t)));
+                yield return Ease(emptyStarsRevealDuration, t => starReveal.alpha = t);
+                for (int i = 0; i < stars.Length; i++)
+                {
+                    if ((earned & ChallengeOrder[i]) == 0) continue;
+                    var star = stars[i];
+                    Vector3 baseScale = star.rectTransform.localScale;
+                    star.sprite = earnedStar;
+                    yield return Ease(starAwardDuration, t =>
+                        star.rectTransform.localScale = baseScale * Mathf.Lerp(1f, starPeakScale, Mathf.Sin(Mathf.PI * t)));
+                }
             }
             yield return Ease(challengePanelFadeDuration, t => challengeReveal.alpha = t);
             yield return Ease(buttonGroupFadeDuration, t => buttonReveal.alpha = t);
             buttonReveal.interactable = true;
-            replay.Select();
+            UpdateRematchAvailability();
+            (replay.IsInteractable() ? replay : returnToCampaign).Select();
             readyFrame = Time.frameCount;
             inputReady = true;
         }
@@ -155,13 +213,83 @@ namespace PirateGame.UI
             ExecuteEvents.Execute(events.currentSelectedGameObject, new BaseEventData(events), ExecuteEvents.submitHandler);
         }
 
-        private void CommitAction(Action action)
+        internal void ReadSkirmishInput()
         {
-            if (!inputReady || !replay.IsInteractable()) return;
+            var events = EventSystem.current;
+            if (!events) return;
+            events.sendNavigationEvents = false;
+            UpdateRematchAvailability();
+            if (!inputReady || Time.frameCount == readyFrame || submitting) return;
+            bool local = skirmish.Mode == BattleMode.LocalPvP;
+            var blue = ReadSeat(local ? skirmish.AssignedLocalDevice(0) : Keyboard.current,false,!local);
+            var red = ReadSeat(local ? skirmish.AssignedLocalDevice(1) : null,skirmish.UsesSharedKeyboard,false);
+            if (local && skirmish.AssignedLocalDevice(0) == null && skirmish.AssignedLocalDevice(1) == null)
+                blue = ReadSeat(Keyboard.current,false,true);
+            if (!keysReleased)
+            {
+                keysReleased = !blue.held && !red.held;
+                return;
+            }
+            var input = blue.step != 0 || blue.confirm ? blue : red;
+            int index = Array.FindIndex(options, button => button.gameObject == events.currentSelectedGameObject && button.IsInteractable());
+            if (index < 0)
+            {
+                index = replay.IsInteractable() ? 0 : 1;
+                options[index].Select();
+            }
+            if (input.step != 0)
+            {
+                for (int next = index + input.step; next >= 0 && next < options.Length; next += input.step)
+                {
+                    if (!options[next].IsInteractable()) continue;
+                    options[next].Select();
+                    break;
+                }
+                return;
+            }
+            if (!input.confirm) return;
+            submitting = true;
+            ExecuteEvents.Execute(events.currentSelectedGameObject, new BaseEventData(events), ExecuteEvents.submitHandler);
+        }
+
+        private static (int step,bool confirm,bool held) ReadSeat(InputDevice device,bool arrows,bool both)
+        {
+            if (device is Gamepad pad)
+                return ((LocalPvpDevices.Down(pad) ? 1 : 0) - (LocalPvpDevices.Up(pad) ? 1 : 0),
+                    pad.buttonSouth.wasPressedThisFrame, pad.buttonSouth.isPressed || LocalPvpDevices.Movement(pad) != Vector2.zero);
+            if (device is not Keyboard keys) return default;
+            bool letters = !arrows || both;
+            arrows |= both;
+            bool up = letters && keys.wKey.wasPressedThisFrame || arrows && keys.upArrowKey.wasPressedThisFrame;
+            bool down = letters && keys.sKey.wasPressedThisFrame || arrows && keys.downArrowKey.wasPressedThisFrame;
+            return ((down ? 1 : 0) - (up ? 1 : 0),
+                letters && keys.spaceKey.wasPressedThisFrame || arrows && keys.enterKey.wasPressedThisFrame,
+                letters && (keys.spaceKey.isPressed || keys.wKey.isPressed || keys.sKey.isPressed) ||
+                arrows && (keys.enterKey.isPressed || keys.upArrowKey.isPressed || keys.downArrowKey.isPressed));
+        }
+
+        private void UpdateRematchAvailability()
+        {
+            if (skirmish?.Mode != BattleMode.LocalPvP) return;
+            replay.interactable = skirmish.LocalRosterComplete;
+            if (!replay.interactable && inputReady && EventSystem.current?.currentSelectedGameObject == replay.gameObject)
+            {
+                submitting = false;
+                returnToCampaign.Select();
+            }
+        }
+
+        private void CommitAction(Func<bool> action)
+        {
+            if (!inputReady || skirmish != null && !keysReleased) return;
             inputReady = false;
             buttonReveal.interactable = false;
             if (EventSystem.current) EventSystem.current.SetSelectedGameObject(null);
-            action();
+            if (action()) return;
+            inputReady = true;
+            submitting = keysReleased = false;
+            buttonReveal.interactable = true;
+            UpdateRematchAvailability();
         }
 
         public void Present(bool won, CampaignChallenge earned, double? activeSeconds, float? headquartersHealth,

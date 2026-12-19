@@ -69,6 +69,9 @@ namespace PirateGame.UI
             return available[IsRandom ? UnityEngine.Random.Range(0, available.Count) : selection].scene;
         }
 
+        public MapEntry FindMap(string scene) => Array.Find(maps,entry => entry != null &&
+            string.Equals(entry.scene,scene,StringComparison.Ordinal));
+
         private void Present()
         {
             var entry = OptionCount > 0 && !IsRandom ? available[selection] : null;

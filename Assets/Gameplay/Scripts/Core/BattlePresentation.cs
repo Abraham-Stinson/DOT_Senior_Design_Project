@@ -93,7 +93,7 @@ namespace PirateGame.Gameplay
                 int index = context.Mode == BattleMode.LocalPvP && team == TerritoryOwner.Red ? 1 : 0;
                 seats[index] = CreateSeat(input, team, index == 1);
             }
-            if (context.CampaignChallenges != null && seats[0] != null &&
+            if (context.Mode == BattleMode.Campaign && context.CampaignChallenges != null && seats[0] != null &&
                 BattleSessionBootstrap.TryGetField(gameObject.scene, out var field) && field.TryGetComponent<BattleMatch>(out var match))
             {
                 var walletOffset = seats[0].Wallet.anchoredPosition;
@@ -184,7 +184,7 @@ namespace PirateGame.Gameplay
             seat.Buy = MakeCue(seat.Shop);
             seat.Buy.Plate.rectTransform.anchoredPosition = new(-77,-54);
             var leave = MakeCue(seat.Shop);
-            PresentCue(leave, new(input.StandardKeys ? "X" : "BACKSPACE", "LEAVE", -1, true));
+            PresentCue(leave, new(input.CancelKeyLabel, "LEAVE", -1, true));
             leave.Plate.rectTransform.anchoredPosition = new(77,-54);
             seat.Buy.Plate.rectTransform.localScale = leave.Plate.rectTransform.localScale = Vector3.one * .8f;
             var prefab = theme.compactShopCard ? theme.compactShopCard : GameplayPresentationTheme.Shared.compactShopCard;
@@ -305,7 +305,7 @@ namespace PirateGame.Gameplay
             seat.Shop.gameObject.SetActive(open);
             if (!open) return;
             seat.Caption.text = placement.SelectedCard?.buildingName ?? "Empty slot";
-            PresentCue(seat.Buy, new(seat.Input.StandardKeys ? "SPACE" : "ENTER", "BUY", -1, placement.CanBuy));
+            PresentCue(seat.Buy, new(seat.Input.ActionKeyLabel, "BUY", -1, placement.CanBuy));
             for (int i = 0; i < seat.Cards.Length; i++)
             {
                 var card = seat.Cards[i];

@@ -2551,6 +2551,8 @@ MonoBehaviour:
   playerGroup: {fileID: 2524672244475207862}
   enemyGroup: {fileID: 8727582758582160450}
   versusText: {fileID: 9031419463870987004}
+  playerName: {fileID: 6218561233830093416}
+  enemyName: {fileID: 3034038236555789729}
   dialogueSpeaker: {fileID: 3236036486178689128}
   dialogueLine: {fileID: 586031742021249084}
   versusGroup: {fileID: 4664376596767353242}

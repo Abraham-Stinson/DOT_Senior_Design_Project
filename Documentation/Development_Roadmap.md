@@ -1,6 +1,6 @@
 # Geliştirme yol haritası
 
-M4.12 Building Card Design tamamlandı ve canlı HQ Shop manuel kabulü geçti. Sıradaki aşama **M4.8-C — Skirmish Battle Preparation & Card Selection UI**. Enemy AI, kalan UI işlerinden sonra **M4.13** kapsamında ele alınacak. REV-004 font seçimi kullanıcı geri bildirimini bekliyor. [M4.12 kapanış kaydı](QA/M4_12_F_Final_Acceptance.md) · [REV-003 kapanış kaydı](QA/REV_003_Final_Acceptance.md) · [M4.7 kapanış kaydı](QA/M4_7_Final_Acceptance.md) · [M4.6 kapanış kaydı](QA/M4_6_Final_Acceptance.md)
+**M4.8 — Skirmish UI tamamlandı.** Local PvP ve Battle vs AI menü ve gameplay arayüz döngüleri kapatıldı. M4.8-F kullanıcı manuel kabulü geçti. Battle Preparation geçici kabul aldı. Nihai görsel ve etkileşim kabulü ilk sürüm öncesi zorunlu **REV-005** kapsamında açık. Sıradaki aşama **M4.9 — Multiplayer UI Design**. Enemy AI ve Easy, Normal, Hard davranış farkları **M4.13** kapsamında ele alınacak. REV-004 font seçimi kullanıcı kararını bekliyor. [M4.8 kapanış raporu](QA/M4_8_G_Skirmish_Final_Acceptance.md) · [M4.12 kapanış kaydı](QA/M4_12_F_Final_Acceptance.md) · [REV-003 kapanış kaydı](QA/REV_003_Final_Acceptance.md) · [M4.7 kapanış kaydı](QA/M4_7_Final_Acceptance.md) · [M4.6 kapanış kaydı](QA/M4_6_Final_Acceptance.md)
 
 | Sıra | Aşama | Durum ve kapsam |
 |---|---|---|
@@ -42,8 +42,8 @@ M4.12 Building Card Design tamamlandı ve canlı HQ Shop manuel kabulü geçti. 
 | 37 | REV-004-C — Final Validation & Acceptance | Ertelendi. Seçilen fontun bütünleşik doğrulaması ve manuel kabulü. |
 | 38 | M4.8-A/B — Skirmish UI | **Tamamlandı.** Battle Type Selection, Map Selection ve Random Map kullanıcı manuel kabulü geçti. |
 | 39 | M4.12 — Building Card Design | **Tamamlandı.** Envanter, ortak PSD, artwork, kart durumları ve canlı HQ entegrasyonu kabul edildi. [Kapanış raporu](QA/M4_12_F_Final_Acceptance.md) |
-| 40 | M4.8-C–G — Skirmish UI | Sıradaki aşama M4.8-C. |
-| 41 | M4.9 — Multiplayer UI | Lobby, Multiplayer Pause ve sonuç ekranı, canlı yerel menü ve simülasyon doğrulaması. |
+| 40 | M4.8-C–G — Skirmish UI | **M4.8 tamamlandı.** M4.8-C geçici kabulle kapatıldı. M4.8-D–F kullanıcı manuel kabulü geçti. Battle Preparation nihai görsel kabulü REV-005 kapsamında açık. [Kapanış raporu](QA/M4_8_G_Skirmish_Final_Acceptance.md) |
+| 41 | M4.9 — Multiplayer UI Design | **Sıradaki aşama.** Lobby, Multiplayer Pause ve sonuç ekranı, canlı yerel menü ve simülasyon doğrulaması. |
 | 42 | M4.10 — Settings UI | Settings ekranının nihai tasarımı. |
 | 43 | M4.11 — Credits UI | Credits ekranının nihai tasarımı. |
 | 44 | M4.13 — Enemy AI | **Ertelendi.** Kart tasarımı ve M4.8–M4.11 UI çalışmaları sonrasında rakip karar ve kontrol davranışları mevcut aktivasyon iznine bağlanacak. |
@@ -68,11 +68,16 @@ M4.12 Building Card Design tamamlandı ve canlı HQ Shop manuel kabulü geçti. 
 | --- | --- |
 | M4.8-A — Battle Type Selection | **Tamamlandı.** Kullanıcı manuel testte sorun bildirmedi. |
 | M4.8-B — Map Selection | **Tamamlandı.** Competitive_01 önizlemesi ve Random Map manuel kabulü geçti. Kullanıcı sorun bildirmedi. |
-| M4.8-C — Skirmish Battle Preparation & Card Selection UI | **Sıradaki aşama.** Hazır Standard kart prefabının Battle Preparation’a entegrasyonu, iki oyunculu focus ve hazır durumu. |
-| M4.8-D — Battle Introduction | Skirmish girişinin ortak Versus bileşenine bağlanması. |
-| M4.8-E — Gameplay HUD & Pause Menu | Mevcut ortak HUD, yerel maç duraklatma ve menü davranışları. |
-| M4.8-F — Battle Result | Ortak sonuç görünümü, Draw ve mevcut Replay/Return akışı. |
-| M4.8-G — Skirmish Final Acceptance | Gerçek yerel akış, ortak UI ve manuel kabul. |
+| M4.8-C1 — Local PvP Input Device Separation & Development Test Mode | Kullanıcı manuel kabulü tamamlandı. Fiziksel gamepad QA açık. [Teknik rapor](QA/M4_8_C1_Local_PvP_Input_Device_Separation.md) |
+| M4.8-C2 — Battle Preparation Visual Design | İlk görsel tasarım kabul edilmedi. [İlk tasarım](QA/M4_8_C2_Battle_Preparation_Visual_Design.md) |
+| M4.8-C2-R1 — Battle Preparation Visual & Interaction Revision | Kullanıcı görsel kabulü tamamlandı. [Revizyon raporu](QA/M4_8_C2_R1_Battle_Preparation_Visual_Revision.md) |
+| M4.8-C3 — Battle Preparation Runtime Integration | Canlı hazırlık entegrasyonu C3-R1 ile birlikte geçici kabul kapsamına alındı. [Teknik rapor](QA/M4_8_C3_Battle_Preparation_Runtime_Integration.md) |
+| M4.8-C3-R1 — Battle Preparation Interaction & AI Layout Revision | **Kullanıcı geçici kabulü verildi.** İki aşamalı READY, pasif Selected, Random Building ve AI zorluk paneli canlı akışta. Nihai görsel kabul REV-005 kapsamında açık. [Revizyon raporu](QA/M4_8_C3_R1_Battle_Preparation_Interaction_Revision.md) |
+| M4.8-C4 — Battle Preparation Provisional Acceptance | **M4.8-C geçici kabulle kapatıldı.** [Kapanış raporu](QA/M4_8_C4_Battle_Preparation_Provisional_Acceptance.md) |
+| M4.8-D — Skirmish Versus Introduction | Local PvP ve Battle vs AI, ortak Versus prefabı ve gameplay başlangıç kilidiyle çalışıyor. **Kullanıcı manuel kabulü geçti.** [Teknik rapor](QA/M4_8_D_Skirmish_Versus_Introduction.md) |
+| M4.8-E — Gameplay HUD & Pause Menu | Ortak HUD, cihaz sahibiyle kontrol edilen yerel Pause Menu ve onaylı sahne geçişleri. **Kullanıcı manuel kabulü geçti.** [Teknik rapor](QA/M4_8_E_Skirmish_HUD_Pause_Menu.md) |
+| M4.8-F — Battle Result | Ortak sonuç görünümü, kesin maç istatistikleri, Draw ve Versus ile başlayan Rematch. **Kullanıcı manuel kabulü geçti.** [Teknik rapor](QA/M4_8_F_Skirmish_Battle_Result.md) |
+| M4.8-G — Skirmish Final Acceptance | **Tamamlandı.** Önceki teknik doğrulamalar ve kullanıcı kabulleri birleştirildi. [Kapanış raporu](QA/M4_8_G_Skirmish_Final_Acceptance.md) |
 
 Campaign_01 temel arayüzü ve tutorial akışı tamamlandı. **Main Menu → Campaign World Map → First Voyage → Level Entry Transition → Card Selection Bypass → Versus Introduction → Story Dialogue → Level Objective & Challenges → Tutorial veya Skip Tutorial → Free Combat → Victory / Defeat → Replay / Return to Campaign / Main Menu**.
 
@@ -81,3 +86,9 @@ Campaign_01 temel arayüzü ve tutorial akışı tamamlandı. **Main Menu → Ca
 Campaign_02–10 gameplay haritaları ertelendi. Kalıcı Campaign ilerleme kaydı ve ilerlemeye göre bölüm açma açık. Mevcut menü ilerlemesi oturumluk zafer kayıtlarından okunuyor. Campaign_01 Speed ve Survival eşikleri, Enemy AI ve bölüm dengesi tamamlandığında yeniden değerlendirilecek. Çevre animasyonları, hareketli bulutlar, dinamik dalgalar ve parallax ilk oynanabilir sürümün kapsamı dışında.
 
 REV-001 ve REV-002 ertelendi ve ilk sürüm teslimi öncesinde zorunlu kalem olarak açık kaldı. Gerçek iki bilgisayarlı Steam kabulü bekliyor. [Zorunlu revizyonlar](QA/M3_4_Required_Revisions.md) · [Bekleyen Steam kabulü](QA/PendingMultiplayerAcceptance.md)
+
+**REV-005 — Battle Preparation Visual & Interaction Revision** ilk sürüm öncesi zorunlu ve açık. Local PvP ve Battle vs AI hazırlık ekranlarının görsel tasarımı ve etkileşimleri yeniden ele alınacak. Kapanış için yeniden görsel ve etkileşim kabulü alınacak. [Geçici kabul ve açık kapsam](QA/M4_8_C4_Battle_Preparation_Provisional_Acceptance.md)
+
+Local PvP için fiziksel klavye + gamepad ve iki ayrı fiziksel gamepad kabulü bekliyor. Katılım, ayırma, çıkarma ve yeniden bağlama kontrolleri bu QA maddesine dahil.
+
+Campaign sonuç/Replay zaman aşımı ayrı bir QA bulgusu olarak açık. M4.8-C1 sırasında değişiklik öncesi kopyada da yeniden üretildi. [Cihaz ayrımı doğrulaması](QA/M4_8_C1_Local_PvP_Input_Device_Separation.md)

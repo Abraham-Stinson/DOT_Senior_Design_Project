@@ -12,6 +12,7 @@ namespace PirateGame.UI
         [SerializeField] private Image backgroundDimmer;
         [SerializeField] private RectTransform versusScreen, playerGroup, enemyGroup;
         [SerializeField] private TMP_Text versusText, dialogueSpeaker, dialogueLine;
+        [SerializeField] private TMP_Text playerName, enemyName;
         [SerializeField] private CanvasGroup versusGroup, dialogueContainer, skipHint;
         [SerializeField, Range(0f, 1f)] private float backgroundDimAlpha = .60f;
         [SerializeField, Min(.01f)] private float versusEntranceDuration = .45f;
@@ -29,6 +30,7 @@ namespace PirateGame.UI
         private float elapsed;
         private float lineElapsed;
         private int characterCount;
+        private bool versusOnly;
         public Phase CurrentPhase { get; private set; }
         public bool LineIsComplete => dialogueLine.maxVisibleCharacters >= characterCount;
         public bool Ready => letterbox && letterbox.Ready && backgroundDimmer && versusScreen && playerGroup &&
@@ -48,6 +50,16 @@ namespace PirateGame.UI
             PositionFleets(0f);
             versusText.alpha = 0f;
             SetCurtain(0f);
+        }
+
+        public bool VersusReady => Ready && playerName && enemyName;
+
+        public void BeginVersus(string blueName, string redName)
+        {
+            versusOnly = true;
+            playerName.text = blueName;
+            enemyName.text = redName;
+            Begin();
         }
 
         public void Tick(float deltaTime)
@@ -74,7 +86,7 @@ namespace PirateGame.UI
                     if (elapsed >= versusExitDuration)
                     {
                         versusScreen.gameObject.SetActive(false);
-                        Enter(Phase.Dialogue);
+                        Enter(versusOnly ? Phase.Closing : Phase.Dialogue);
                     }
                     break;
                 case Phase.Dialogue:

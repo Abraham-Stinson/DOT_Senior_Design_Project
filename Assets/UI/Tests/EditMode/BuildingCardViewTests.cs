@@ -44,6 +44,62 @@ namespace PirateGame.UI.Tests
                 Is.EqualTo(new Vector2(93, 105)));
         }
 
+        [Test]
+        public void RandomChoiceDoesNotRepresentInventoryOrHaveAPrice()
+        {
+            standard.ShowChoiceAction("Random", BuildingCardState.Disabled | BuildingCardState.Focused);
+            Assert.That(Text(standard,"Building name").text,Is.EqualTo("Random"));
+            Assert.That(Text(standard,"Price row/Gold cost").gameObject.activeSelf,Is.False);
+            Assert.That(Image(standard,"Focus or pressed").enabled,Is.True);
+            Assert.That(Find(standard,"Empty slot").gameObject.activeSelf,Is.False);
+            standard.Show(catalog,-1,TerritoryOwner.Blue,BuildingCardContext.Selected,BuildingCardState.EmptySlot);
+            Assert.That(Find(standard,"Empty slot").gameObject.activeSelf,Is.True);
+        }
+
+        [Test]
+        public void RandomChoiceRejectsAnEmptyPoolAndAFullDeck()
+        {
+            var production = new LoadoutPresenter(catalog);
+            Assert.That(production.HasRandomChoice(0,0),Is.False);
+            Assert.That(production.TryRandomChoice(0,0),Is.False);
+            int victory = catalog.cards[3].requiredVictory;
+            Assert.That(production.TryRandomChoice(0,victory),Is.True);
+            Assert.That(production.Equipped(0,3),Is.EqualTo(3));
+            Assert.That(production.TryRandomChoice(0,victory),Is.False);
+            Assert.That(production.Equipped(1,3),Is.EqualTo(-1));
+
+            var fixture = Object.Instantiate(catalog);
+            var cards = Object.Instantiate(catalog.gameplayCards);
+            try
+            {
+                fixture.gameplayCards = cards;
+                fixture.cards = (PreviewCard[])catalog.cards.Clone();
+                var serialized = new SerializedObject(cards);
+                var entries = serialized.FindProperty("cards");
+                entries.arraySize = 6;
+                for (int id = 4; id <= 5; id++)
+                {
+                    fixture.cards[id] = new PreviewCard { title = $"Fixture {id}" };
+                    entries.GetArrayElementAtIndex(id).FindPropertyRelative("prefab").objectReferenceValue =
+                        catalog.gameplayCards.Get(3).prefab;
+                }
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                var loadout = new LoadoutPresenter(fixture);
+                Assert.That(loadout.Choice(0,3,victory,out _),Is.True);
+                Assert.That(loadout.Choice(0,4,victory,out _),Is.True);
+                Assert.That(loadout.IsAvailable(5,victory),Is.True);
+                Assert.That(loadout.HasRandomChoice(0,victory),Is.False);
+                Assert.That(loadout.TryRandomChoice(0,victory),Is.False);
+                Assert.That(loadout.Equipped(0,0),Is.Zero);
+                Assert.That(loadout.EquippedSlot(0,5),Is.EqualTo(-1));
+            }
+            finally
+            {
+                Object.DestroyImmediate(cards);
+                Object.DestroyImmediate(fixture);
+            }
+        }
+
         [TestCase(0, "TerritoryBalloon_Lv1", 66)]
         [TestCase(1, "MiningCamp", 98)]
         [TestCase(2, "CannonTower_Lv1", 60)]

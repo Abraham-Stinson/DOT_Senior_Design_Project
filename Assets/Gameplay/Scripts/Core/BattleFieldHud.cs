@@ -20,9 +20,11 @@ namespace PirateGame.Gameplay
         private bool originalNavigation;
         private bool onlinePresentation;
         private bool ready;
-        private bool campaignPaused;
+        private bool offlinePaused;
         private float previousTimeScale;
-        public event System.Action CampaignPauseRequested;
+        public event System.Action OfflinePauseRequested;
+        public event System.Action SkirmishPausePoll;
+        public bool Ready => ready;
         private IEnumerator Start()
         {
             session = FindFirstObjectByType<BattleLaunchService>();
@@ -92,30 +94,31 @@ namespace PirateGame.Gameplay
             }
             if (Keyboard.current?.escapeKey.wasPressedThisFrame == true)
             {
-                if (CampaignPauseRequested != null) CampaignPauseRequested.Invoke();
-                else Pause(!pausePanel.activeSelf);
+                if (session.Context.Mode == BattleMode.Campaign) OfflinePauseRequested?.Invoke();
+                else if (session.Context.Mode == BattleMode.OnlinePvP) Pause(!pausePanel.activeSelf);
             }
+            if (session.IsActive && !session.Result.HasValue) SkirmishPausePoll?.Invoke();
         }
 
-        public void SetCampaignPaused(bool paused)
+        public void SetOfflinePaused(bool paused)
         {
-            if (!ready || !session.IsActive || session.Context.Mode != BattleMode.Campaign || campaignPaused == paused) return;
+            if (!ready || !session.IsActive || session.Context.Mode == BattleMode.OnlinePvP || offlinePaused == paused) return;
             field.SetOfflinePaused(paused);
             presentation.SetPaused(paused);
             SetOfflineNavigation(false);
             if (paused)
             {
                 previousTimeScale = Time.timeScale;
-                campaignPaused = true;
+                offlinePaused = true;
                 Time.timeScale = 0f;
             }
-            else RestoreCampaignClock();
+            else RestoreOfflineClock();
         }
 
-        void RestoreCampaignClock()
+        void RestoreOfflineClock()
         {
-            if (!campaignPaused) return;
-            campaignPaused = false;
+            if (!offlinePaused) return;
+            offlinePaused = false;
             Time.timeScale = previousTimeScale;
         }
         void Pause(bool open)
@@ -151,18 +154,18 @@ namespace PirateGame.Gameplay
         }
         void EndMatch(BattleMatchResult result)
         {
-            RestoreCampaignClock();
+            RestoreOfflineClock();
             if (presentation)
             {
                 presentation.PresentResult(result);
-                if (result.Mode == BattleMode.Campaign) presentation.SetPaused(true);
+                if (result.Mode != BattleMode.OnlinePvP) presentation.SetPaused(true);
             }
             SetOfflineNavigation(true);
             gameObject.SetActive(false);
         }
         void OnDestroy()
         {
-            RestoreCampaignClock();
+            RestoreOfflineClock();
             SetOfflineNavigation(true);
             if (session) session.MatchFinished -= EndMatch;
             if (hud) hud.Requested -= Request;

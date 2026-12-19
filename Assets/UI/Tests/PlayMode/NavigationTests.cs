@@ -27,11 +27,14 @@ namespace PirateGame.UI.Tests
         bool previousDebugTools;
         InputSettings.BackgroundBehavior originalBackground;
         InputSettings.EditorInputBehaviorInPlayMode originalEditorRouting;
+        bool previousSharedKeyboard;
 
         [UnitySetUp] public IEnumerator Open()
         {
             previousDebugTools = GameplayDebugTools.Enabled;
             GameplayDebugTools.Enabled = false;
+            previousSharedKeyboard = LocalPvpDevices.AllowSharedKeyboard;
+            LocalPvpDevices.AllowSharedKeyboard = true;
             originalBackground = InputSystem.settings.backgroundBehavior;
             originalEditorRouting = InputSystem.settings.editorInputBehaviorInPlayMode;
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
@@ -48,12 +51,14 @@ namespace PirateGame.UI.Tests
         [UnityTearDown] public IEnumerator Close()
         {
             GameplayDebugTools.Enabled = previousDebugTools;
+            LocalPvpDevices.AllowSharedKeyboard = previousSharedKeyboard;
             AudioListener.volume = volume;
             InputSystem.RemoveDevice(keyboard);
             InputSystem.settings.backgroundBehavior = originalBackground;
             InputSystem.settings.editorInputBehaviorInPlayMode = originalEditorRouting;
             if (ui) { ui.network.ShutdownSession(); ui.network.Steam.Shutdown(); }
-            yield return SceneManager.LoadSceneAsync("SampleScene");
+            yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
+                "Assets/Scenes/SampleScene.unity", new LoadSceneParameters(LoadSceneMode.Single));
         }
 
         IEnumerator KeyDown(Key key)
@@ -110,18 +115,68 @@ namespace PirateGame.UI.Tests
             yield return KeyDown(Key.RightArrow); yield return Release();
             LabelIs("mapName", "RANDOM MAP");
             Click("continue");PageIs(Page.Local);Assert.IsFalse(ui.SecondJoined);
-            Click("joinSecond");Assert.IsTrue(ui.SecondJoined);
-            Assert.IsFalse(ui.View.Item("p0slot0").GetComponent<Button>().IsInteractable());LabelIs("p0slot0name","Balloon");
+            Assert.AreEqual(BattleLaunchContext.CompetitiveMap,ui.SkirmishMap);
+            yield return KeyDown(Key.Enter); yield return Release();
+            Assert.IsTrue(ui.SecondJoined);
+            Assert.IsFalse(ui.IsArmyReady(1));
+            Assert.IsFalse(ui.View.Item("panels").activeInHierarchy);
+            yield return KeyDown(Key.W); yield return Release();
+            Assert.AreEqual("Random",PreparationPanel(1).Find("Building details/Building name").GetComponent<TMP_Text>().text);
+            yield return KeyDown(Key.Space); yield return Release();
+            Assert.IsNull(PreparationPanel(1).Find("Selected tray/Shield Tower"));
+            yield return KeyDown(Key.D); yield return Release();
+            yield return KeyDown(Key.W); yield return Release();
+            var bluePanel = PreparationPanel(1);
+            Assert.AreEqual("UNPICK",bluePanel.Find("Choices tray/UNPICK cue/Contextual command").GetComponent<TMP_Text>().text);
+            Assert.IsNotNull(bluePanel.Find("Selected tray/Territory Balloon"));
+            Assert.IsFalse(bluePanel.Find("Selected tray").GetComponentsInChildren<BuildingCardView>()
+                .Any(card => card.transform.Find("Visual/Focus or pressed").GetComponent<Image>().enabled));
+            Action(Command.Slot,1);
+            Assert.IsNotNull(PreparationPanel(1).Find("Selected tray/Mining Camp"));
+            Assert.IsTrue(bluePanel.Find("Selected tray/Mining Camp").GetComponentsInChildren<Image>().Any(image =>
+                image.sprite && image.sprite.name.Contains("Blue")));
+            Assert.IsTrue(PreparationPanel(2).Find("Selected tray/Mining Camp").GetComponentsInChildren<Image>().Any(image =>
+                image.sprite && image.sprite.name.Contains("Red")));
+            yield return KeyDown(Key.Space); yield return Release();
+            Assert.IsFalse(ui.IsArmyReady(0));
+            Assert.IsNull(PreparationPanel(1).Find("Selected tray/Mining Camp"));
+            Assert.IsNotNull(PreparationPanel(2).Find("Selected tray/Mining Camp"));
+            yield return KeyDown(Key.D); yield return Release();
+            yield return KeyDown(Key.D); yield return Release();
+            Assert.AreEqual("WIN CAMPAIGN LEVEL 2",PreparationPanel(1).Find("Building details/Unlock condition").GetComponent<TMP_Text>().text);
+            yield return KeyDown(Key.Space); yield return Release();
+            Assert.IsNull(PreparationPanel(1).Find("Selected tray/Shield Tower"));
+            yield return KeyDown(Key.A); yield return Release();
+            yield return KeyDown(Key.A); yield return Release();
+            yield return KeyDown(Key.Z);
+            Assert.IsFalse(PreparationPanel(1).gameObject.activeInHierarchy);
+            Assert.IsTrue(ui.MapVisible);
+            yield return Release(); yield return null;
+            Assert.IsTrue(PreparationPanel(1).gameObject.activeInHierarchy);
+            Assert.IsNotNull(PreparationPanel(1).Find("Choices tray/PICK cue"));
+            yield return KeyDown(Key.Space); yield return Release();
+            Assert.IsFalse(ui.IsArmyReady(0));
+            Assert.IsNotNull(PreparationPanel(1).Find("Selected tray/Mining Camp"));
             yield return KeyDown(Key.X); yield return Release();
-            Click("p0slot1");LabelIs("p0slot1name","");LabelIs("p1slot1name","Mine");
-            Assert.IsFalse(ui.View.Item("p0choice2").GetComponent<Button>().IsInteractable());ui.Inspect(Command.Choice,3);LabelIs("p0slot1name","");LabelIs("p0rule","Win campaign level 2");
-            Click("p0choice0");Assert.IsFalse(ui.View.Item("p0choice0").GetComponent<Button>().IsInteractable());LabelIs("p0slot1name","Mine");LabelIs("p0slot3name","");
-            yield return KeyDown(Key.Z);Assert.IsFalse(ui.View.Item("panels").activeInHierarchy);
-            yield return Release();yield return null;Assert.IsTrue(ui.View.Item("panels").activeInHierarchy);
-            Click("peek");Assert.IsTrue(ui.MapVisible);Click("peek");Assert.IsFalse(ui.MapVisible);
-            Click("localFight");
+            yield return KeyDown(Key.Space);
+            Assert.IsFalse(ui.IsArmyReady(0));
+            Assert.IsNotNull(PreparationPanel(1).Find("Ready confirmation"));
+            yield return new WaitForSecondsRealtime(.12f);
+            Assert.IsFalse(ui.IsArmyReady(0),"A held confirm does not confirm READY");
+            yield return Release();
+            yield return KeyDown(Key.UpArrow); yield return Release();
+            yield return KeyDown(Key.RightArrow); yield return Release();
+            Assert.IsNotNull(PreparationPanel(2).Find("Choices tray/UNPICK cue"));
+            yield return KeyDown(Key.X); yield return Release();
+            Assert.IsNull(PreparationPanel(1).Find("Ready confirmation"));
+            Assert.IsNotNull(PreparationPanel(1).Find("Choices tray/UNPICK cue"));
+            yield return KeyDown(Key.X); yield return Release();
+            yield return KeyDown(Key.Space); yield return Release();
+            yield return KeyDown(Key.Space); yield return Release();
             Assert.IsTrue(ui.IsArmyReady(0));
             Assert.IsFalse(ui.launch.Busy);
+            yield return KeyDown(Key.Backspace); yield return Release();
+            yield return KeyDown(Key.Enter); yield return Release();
             yield return KeyDown(Key.Enter); yield return Release();
             yield return Field(BattleMode.LocalPvP);
             var field = Object.FindFirstObjectByType<BattleSessionBootstrap>();
@@ -149,11 +204,78 @@ namespace PirateGame.UI.Tests
             yield return KeyDown(Key.D); yield return Release();
             LabelIs("mapName", "RANDOM MAP");
             Click("continue");
-            Action(Command.Difficulty);Click("fight");
+            Assert.AreEqual("EASY",AiDifficultyLabel().text);
+            yield return KeyDown(Key.LeftShift); yield return Release();
+            Assert.AreEqual("NORMAL",AiDifficultyLabel().text);
+            yield return KeyDown(Key.RightShift); yield return Release();
+            Assert.AreEqual("HARD",AiDifficultyLabel().text);
+            yield return KeyDown(Key.Space); yield return Release();
+            Assert.IsNotNull(PreparationPanel(1).Find("Ready confirmation"));
+            yield return KeyDown(Key.LeftShift); yield return Release();
+            Assert.AreEqual("HARD",AiDifficultyLabel().text);
+            yield return KeyDown(Key.Space); yield return Release();
             yield return Field(BattleMode.BattleVsAI);
-            Assert.AreEqual(1,ui.launch.Context.AiDifficulty);
+            Assert.AreEqual(2,ui.launch.Context.AiDifficulty);
             var fresh = System.Array.Find(Object.FindObjectsByType<PirateGame.Gameplay.Terrain.DestructibleTerrain>(FindObjectsSortMode.None), f => f.TerrainId == id);
             Assert.AreEqual(original, fresh.Mask.Checksum());
+            yield return LeaveField();
+        }
+
+        Transform PreparationPanel(int player) => ui.View.transform
+            .Find($"Battle Preparation/Reference layout/Preparation panels/Seat {player}/Player {player}");
+
+        TMP_Text AiDifficultyLabel() => ui.View.transform
+            .Find("Battle Preparation/Reference layout/Preparation panels/AI Seat/Player 2/Difficulty inset/Difficulty card/Difficulty value")
+            .GetComponent<TMP_Text>();
+
+        [UnityTest] public IEnumerator RandomBuildingPicksOnlyRealAvailableCardsPerSeat()
+        {
+            var field = typeof(ScreenRouter).GetField("progress",System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            var progress = (CampaignPreviewProgress)field.GetValue(ui);
+            Assert.IsTrue(progress.RecordResult(new BattleMatchResult(MatchWinner.Blue,BattleMode.Campaign,TerritoryOwner.Blue,1,true)));
+            Assert.IsTrue(progress.RecordResult(new BattleMatchResult(MatchWinner.Blue,BattleMode.Campaign,TerritoryOwner.Blue,2,true)));
+            Click("skirmish"); Click("local"); Click("continue");
+            yield return KeyDown(Key.Enter); yield return Release();
+            Assert.IsNotNull(PreparationPanel(1).Find("Choices tray/PICK cue"));
+            Assert.IsNull(PreparationPanel(1).Find("Building details/Catalog cost"));
+            yield return KeyDown(Key.Space); yield return Release();
+            Assert.IsNotNull(PreparationPanel(1).Find("Selected tray/Shield Tower"));
+            Assert.IsNull(PreparationPanel(2).Find("Selected tray/Shield Tower"));
+            Assert.IsNull(PreparationPanel(1).Find("Choices tray/PICK cue"));
+            yield return KeyDown(Key.Space); yield return Release();
+            Assert.AreEqual(1,PreparationPanel(1).Find("Selected tray").GetComponentsInChildren<BuildingCardView>()
+                .Count(card => card.name == "Shield Tower"));
+            yield return KeyDown(Key.Enter); yield return Release();
+            Assert.IsNotNull(PreparationPanel(2).Find("Selected tray/Shield Tower"));
+            yield return KeyDown(Key.X); yield return Release();
+            yield return KeyDown(Key.Backspace); yield return Release();
+            yield return KeyDown(Key.Space); yield return Release();
+            yield return KeyDown(Key.Enter); yield return Release();
+            Assert.IsFalse(ui.launch.Busy);
+            int matchLoads = 0;
+            void CountMatchLoad(Scene scene, LoadSceneMode mode)
+            {
+                if (scene.name == BattleLaunchContext.CompetitiveMap && mode == LoadSceneMode.Additive) matchLoads++;
+            }
+            SceneManager.sceneLoaded += CountMatchLoad;
+            try
+            {
+                yield return KeyDown(Key.Space); yield return Release();
+                yield return KeyDown(Key.Enter); yield return Release();
+                yield return KeyDown(Key.Enter); yield return Release();
+                yield return Field(BattleMode.LocalPvP);
+                Assert.AreEqual(1,matchLoads);
+            }
+            finally
+            {
+                SceneManager.sceneLoaded -= CountMatchLoad;
+            }
+            for (int i = 0; i < 2; i++)
+            {
+                ushort hand = i == 0 ? ui.launch.Context.BlueLoadout : ui.launch.Context.RedLoadout;
+                Assert.AreEqual(BattleCards.Shield,BattleCards.Card(hand,3));
+                Assert.AreEqual(-1,BattleCards.Card(hand,4));
+            }
             yield return LeaveField();
         }
 
@@ -922,7 +1044,9 @@ namespace PirateGame.UI.Tests
             yield return new WaitForSecondsRealtime(.22f);
             yield return Release();
             PageIs(Page.AI);
-            Assert.IsTrue(ui.View.Item("difficulty").activeInHierarchy);
+            Assert.IsTrue(PreparationPanel(1).gameObject.activeInHierarchy);
+            Assert.IsNull(PreparationPanel(2));
+            Assert.IsFalse(ui.View.GetComponentsInChildren<Graphic>().Any(graphic => graphic.raycastTarget));
 
             yield return Navigate(Key.Escape, "continue");
             yield return Navigate(Key.Escape, "ai");

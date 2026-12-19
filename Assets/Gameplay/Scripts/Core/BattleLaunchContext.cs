@@ -71,6 +71,10 @@ namespace PirateGame.Gameplay
         }
         public readonly string MapId;
         public readonly BattleMode Mode;
+        internal readonly LocalPvpDevices LocalDevices;
+        public UnityEngine.InputSystem.InputDevice AssignedLocalDevice(int seat) => LocalDevices?.Device(seat);
+        public bool LocalRosterComplete => LocalDevices?.Complete == true;
+        public bool UsesSharedKeyboard => LocalDevices?.ArrowKeys(1) == true;
         public readonly TerritoryOwner LocalTeam;
         public readonly int CampaignLevelId, AiDifficulty;
         public readonly ushort BlueLoadout, RedLoadout;
@@ -82,7 +86,8 @@ namespace PirateGame.Gameplay
         public readonly CampaignChallengeRules CampaignChallenges;
         public BattleLaunchContext(BattleMode mode, int level, int difficulty, ushort blue, ushort red,
             ulong lobby = 0, string match = "", int blueId = 0, int redId = 1, string mapId = DefaultMap,
-            TerritoryOwner localTeam = TerritoryOwner.Blue, int campaignVictory = 0, CampaignChallengeRules campaignChallenges = null)
+            TerritoryOwner localTeam = TerritoryOwner.Blue, int campaignVictory = 0, CampaignChallengeRules campaignChallenges = null,
+            LocalPvpDevices localDevices = null)
         {
             bool validMap = mapId == DefaultMap || mapId == CampaignMap && mode != BattleMode.OnlinePvP ||
                 IsCompetitiveScene(mapId) && (mode is BattleMode.LocalPvP or BattleMode.BattleVsAI) &&
@@ -107,6 +112,8 @@ namespace PirateGame.Gameplay
                 : BattleCards.ValidOffline(blue,shieldAvailable) && BattleCards.ValidOffline(red,shieldAvailable);
             if (!valid) throw new ArgumentException("Invalid battle loadout.");
             LocalTeam = localTeam;
+            LocalDevices = mode == BattleMode.LocalPvP
+                ? (localDevices ?? LocalPvpDevices.EditorKeyboardPair())?.Snapshot() : null;
             MapId = mapId; Mode = mode; CampaignLevelId = level; AiDifficulty = difficulty;
             CampaignChallenges = mode == BattleMode.Campaign ? campaignChallenges : null;
             BlueLoadout = blue; RedLoadout = red; LobbyId = lobby; MatchId = match;

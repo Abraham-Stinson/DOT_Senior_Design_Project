@@ -39,14 +39,21 @@ namespace PirateGame.UI
         int shownThreshold;
         BuildingCardContext shownContext;
         BuildingCardState shownState;
-        bool rendered;
+        bool rendered, shownChoiceAction;
 
         public void Show(Sprite artwork, int? cost, BuildingCardContext context,
-            BuildingCardState state, string displayName = null, int requiredVictory = 0)
+            BuildingCardState state, string displayName = null, int requiredVictory = 0) =>
+            Render(artwork,cost,context,state,displayName,requiredVictory,false);
+
+        public void ShowChoiceAction(string displayName, BuildingCardState state) =>
+            Render(null,null,BuildingCardContext.Choices,state,displayName,0,true);
+
+        void Render(Sprite artwork, int? cost, BuildingCardContext context, BuildingCardState state,
+            string displayName, int requiredVictory, bool choiceAction)
         {
             bool locked = (state & BuildingCardState.Locked) != 0;
             bool empty = (state & BuildingCardState.EmptySlot) != 0 ||
-                (!cost.HasValue && !(locked && !string.IsNullOrEmpty(displayName)));
+                (!cost.HasValue && !choiceAction && !(locked && !string.IsNullOrEmpty(displayName)));
             bool disabledCard = (state & BuildingCardState.Disabled) != 0;
             bool unaffordable = context == BuildingCardContext.HqShop &&
                 (state & BuildingCardState.Unaffordable) != 0;
@@ -55,7 +62,7 @@ namespace PirateGame.UI
                 (state & BuildingCardState.Pressed) != 0;
             if (!pressed) state &= ~BuildingCardState.Pressed;
             bool newCard = shownArtwork != artwork || shownCost != cost || shownName != displayName ||
-                shownThreshold != requiredVictory || shownContext != context;
+                shownThreshold != requiredVictory || shownContext != context || shownChoiceAction != choiceAction;
             if (rendered && !newCard && state == shownState) return;
             if (newCard || !pressed) StopPress();
             if (pressed && (newCard || (shownState & BuildingCardState.Pressed) == 0) &&
@@ -68,6 +75,7 @@ namespace PirateGame.UI
             shownThreshold = requiredVictory;
             shownContext = context;
             shownState = state;
+            shownChoiceAction = choiceAction;
             rendered = true;
             portrait.sprite = empty ? null : artwork;
             portrait.enabled = portrait.sprite != null;

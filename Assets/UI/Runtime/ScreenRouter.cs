@@ -26,15 +26,28 @@ namespace PirateGame.UI
         [SerializeField] private TutorialHUD tutorialHudPrefab;
         [SerializeField] private TutorialReplayChoice tutorialChoicePrefab;
         [SerializeField] private TextAsset tutorialDefinition;
+        [SerializeField] private BattlePreparationView.Artwork preparationArtwork;
         private string skirmishMap;
         private SkirmishMapSelection skirmishSelection;
         private ScreenView skirmishMapView;
         private string skirmishFocus = "local";
+        public string SkirmishMap => skirmishMap;
+        readonly BattlePreparationView[] preparations = new BattlePreparationView[2];
+        BattlePreparationView Preparation => preparations[Current == Page.Local ? 0 : 1];
+        bool SkirmishPrep => Current is Page.Local or Page.AI;
+        bool presentedSharedKeyboard;
+        readonly BattlePreparationView.ReadyPhase[] preparationPhase = new BattlePreparationView.ReadyPhase[2];
+        readonly bool[] readyFocus = new bool[2], confirmationArmed = new bool[2];
+        float fightAt;
+        const float FightPresentationSeconds = .65f;
         public Page Current { get; private set; }
         public ScreenView View => Current == Page.Map && Mode != PreviewMode.Online ? skirmishMapView : screens[(int)Current];
         public PreviewMode Mode { get; private set; }
         public bool QuitOpen { get; private set; }
-        public bool SecondJoined { get; private set; }
+        public bool SecondJoined => localDevices.Device(1) != null;
+        LocalPvpDevices localDevices = new();
+        bool localDevicesChanged;
+        int readingLocalArmy = -1;
         public int SelectedLevel { get; private set; } = 1;
         private readonly CampaignPreviewProgress progress = new();
         public int UnlockedLevel => progress.AccessibleLevel;
@@ -59,11 +72,14 @@ namespace PirateGame.UI
         private CampaignTutorialDefinition tutorialData;
         private TutorialReplayChoice tutorialChoice;
         private bool playTutorial;
-        public BattleResultOverlay CampaignResult { get; private set; }
+        private BattleResultOverlay battleResult;
+        public BattleResultOverlay CampaignResult => Mode == PreviewMode.Campaign ? battleResult : null;
+        public BattleResultOverlay SkirmishResult => Mode is PreviewMode.Local or PreviewMode.AI ? battleResult : null;
         readonly bool[] armyReady = new bool[2], editingArmy = new bool[2];
         readonly int[] armyCursor = { 5, 5 };
         readonly System.Collections.Generic.Dictionary<GameObject, TMP_Text> armyConfirmations = new();
         readonly System.Collections.Generic.Dictionary<GameObject, TMP_Text> armyReadyKeys = new();
+        readonly System.Collections.Generic.Dictionary<GameObject, TMP_Text> armyBackKeys = new();
         TMP_Text enemyArmy;
         bool OfflinePrep => Current is Page.Local or Page.AI or Page.Mission;
         int CardAccess => (OfflinePrep || Current == Page.Dialogue && Mode == PreviewMode.Campaign) && BattleCards.EditorUnlockEnabled
@@ -77,7 +93,7 @@ namespace PirateGame.UI
             var look = GameplayPresentationTheme.Shared;
             if (look)
                 foreach (var screen in screens)
-                    if (screen.page is Page.Local or Page.AI or Page.Mission or Page.Lobby or Page.Victory or Page.Defeat or Page.Pause)
+                    if (screen.page is Page.Mission or Page.Lobby or Page.Victory or Page.Defeat or Page.Pause)
                         look.StyleMenu(screen.transform);
             online = new LobbyPresenter(network,room);
             launch.Returned += BattleClosed;
@@ -122,18 +138,29 @@ namespace PirateGame.UI
         {
             var mode = Mode == PreviewMode.Campaign ? BattleMode.Campaign :
                 Mode == PreviewMode.AI ? BattleMode.BattleVsAI : BattleMode.LocalPvP;
+            if (mode == BattleMode.LocalPvP && !localDevices.Complete) return;
+            bool skirmish = mode is BattleMode.LocalPvP or BattleMode.BattleVsAI;
+            if (skirmish && (!campaignIntroductionPrefab || !campaignIntroductionPrefab.VersusReady))
+            {
+                Debug.LogError("Skirmish Versus is missing the Battle Introduction prefab or its name labels.");
+                return;
+            }
             if (EventSystem.current) EventSystem.current.sendNavigationEvents = true;
             launch.LaunchOffline(new BattleLaunchContext(mode,mode == BattleMode.Campaign ? SelectedLevel : 0,
                 difficulty,Hand(0),Hand(1),mapId:mode == BattleMode.Campaign ? BattleLaunchContext.CampaignMap :
                     skirmishMap,campaignVictory:progress.LastVictory,
-                campaignChallenges: mode == BattleMode.Campaign ? ChallengeRules(SelectedLevel) : null));
+                campaignChallenges: mode == BattleMode.Campaign ? ChallengeRules(SelectedLevel) : null,
+                localDevices: mode == BattleMode.LocalPvP ? localDevices : null),
+                playSkirmishIntroduction: skirmish);
         }
         void BattleClosed()
         {
+            campaignPause?.Dispose();
+            campaignPause = null;
             ClearTutorial();
             ClearCampaignIntroduction();
             ClearLevelObjective();
-            ClearCampaignResult();
+            ClearBattleResult();
             observedLobby = 0; ReadyPreview = false;
             if (!string.IsNullOrEmpty(launch.OnlineExitNotice)) online.Lost(launch.OnlineExitNotice);
             if (resultMainMenu)
@@ -161,17 +188,26 @@ namespace PirateGame.UI
                 _ => PreviewMode.Local
             };
             if (result.CampaignLevel > 0) SelectedLevel = result.CampaignLevel;
-            showReward = progress.RecordResult(result, ChallengeRules(result.CampaignLevel)) && result.CampaignLevel == 2;
+            showReward = result.Mode == BattleMode.Campaign &&
+                progress.RecordResult(result, ChallengeRules(result.CampaignLevel)) && result.CampaignLevel == 2;
             var page = result.Winner == MatchWinner.Draw || result.Won || result.Mode == BattleMode.LocalPvP
                 ? Page.Victory : Page.Defeat;
-            if (result.Mode == BattleMode.Campaign && result.Winner != MatchWinner.Draw && battleResultPrefab)
+            bool campaignOverlay = result.Mode == BattleMode.Campaign && result.Winner != MatchWinner.Draw;
+            bool skirmishOverlay = (result.Mode is BattleMode.LocalPvP or BattleMode.BattleVsAI) &&
+                result.SkirmishMetrics.HasValue && BattleLaunchContext.IsCompetitiveScene(launch.Context.MapId);
+            if (battleResultPrefab && (campaignOverlay || skirmishOverlay))
             {
+                if (battleResult) return;
                 campaignPause?.Dispose();
                 campaignPause = null;
                 Go(page, showPage: false);
-                CampaignResult = Instantiate(battleResultPrefab, GetComponentInParent<Canvas>().rootCanvas.transform, false);
-                CampaignResult.name = battleResultPrefab.name;
-                CampaignResult.Begin(result, ReplayCampaignResult, () => LeaveCampaignBattle(true), () => LeaveCampaignBattle(false));
+                battleResult = Instantiate(battleResultPrefab, GetComponentInParent<Canvas>().rootCanvas.transform, false);
+                battleResult.name = battleResultPrefab.name;
+                if (campaignOverlay)
+                    battleResult.Begin(result, ReplayCampaignResult, () => LeaveOfflineBattle(true), () => LeaveOfflineBattle(false));
+                else
+                    battleResult.BeginSkirmish(result, launch.Context, RematchSkirmishResult,
+                        () => LeaveOfflineBattle(true), () => LeaveOfflineBattle(false));
                 return;
             }
             Go(page);
@@ -182,7 +218,7 @@ namespace PirateGame.UI
         {
             ClearTutorial();
             campaignPause?.Dispose();
-            ClearCampaignResult();
+            ClearBattleResult();
             launch.Returned -= BattleClosed;
             launch.MatchFinished -= ShowMatchResult;
             room.Changed -= RoomChanged;
@@ -204,6 +240,7 @@ namespace PirateGame.UI
         {
             previousCursorVisibility = Cursor.visible;
             Cursor.visible = false;
+            InputSystem.onDeviceChange += LocalDeviceChanged;
             if (showTitleOnBoot)
                 anyButton = InputSystem.onAnyButtonPress.Call(_ => { if (Current == Page.Title) titlePressed = true; });
         }
@@ -211,6 +248,7 @@ namespace PirateGame.UI
         {
             Cursor.visible = previousCursorVisibility;
             anyButton?.Dispose();
+            InputSystem.onDeviceChange -= LocalDeviceChanged;
             titlePressed = false;
         }
         static bool Prep(Page p) => p == Page.Local || p == Page.AI || p == Page.Mission || p == Page.Lobby;
@@ -219,7 +257,7 @@ namespace PirateGame.UI
         RectTransform Rect(Page page, string key) => screens[(int)page].Item(key).GetComponent<RectTransform>();
         void Focus(string key)
         {
-            if (!EventSystem.current) return;
+            if (!EventSystem.current || SkirmishPrep) return;
             var item = View.Item(key);
             if (item && item.activeInHierarchy && item.TryGetComponent<Selectable>(out var selectable) && selectable.IsInteractable())
             {
@@ -244,6 +282,14 @@ namespace PirateGame.UI
             {
                 Array.Clear(armyReady, 0, armyReady.Length);
                 Array.Clear(editingArmy, 0, editingArmy.Length);
+                if (SkirmishPrep)
+                {
+                    armyCursor[0] = armyCursor[1] = 0;
+                    ResetSkirmishReady(0);
+                    ResetSkirmishReady(1);
+                    readyFocus[0] = loadouts.CanConfirm(0,CardAccess);
+                    readyFocus[1] = loadouts.CanConfirm(1,CardAccess);
+                }
             }
             switchedFrame = Time.frameCount;
             held = peeking = false;
@@ -302,20 +348,38 @@ namespace PirateGame.UI
                 campaignPause?.Dispose();
                 campaignPause = null;
             }
-            if (launch.IntroductionPending) { UpdateCampaignIntroduction(); return; }
-            if (CampaignResult)
+            if (launch.IntroductionPending)
             {
-                CampaignResult.ReadKeyboard(Keyboard.current);
+                if (launch.Context.Mode == BattleMode.Campaign) UpdateCampaignIntroduction();
+                else UpdateSkirmishIntroduction();
                 return;
             }
-            if (launch.IsActive && !launch.Result.HasValue && launch.Context.Mode == BattleMode.Campaign)
+            if (battleResult)
+            {
+                if (CampaignResult) battleResult.ReadKeyboard(Keyboard.current);
+                else battleResult.ReadSkirmishInput();
+                return;
+            }
+            if (launch.IsActive && !launch.Result.HasValue && launch.Context.Mode != BattleMode.OnlinePvP)
             {
                 if (campaignPause == null && campaignPausePrefab && confirmationDialogPrefab &&
-                    FindFirstObjectByType<BattleFieldHud>() is { } hud && hud)
+                    FindFirstObjectByType<BattleFieldHud>() is { Ready: true } hud && hud)
+                {
+                    bool campaign = launch.Context.Mode == BattleMode.Campaign;
                     campaignPause = new CampaignPauseMenu(hud, campaignPausePrefab, confirmationDialogPrefab,
-                        OpenPausedSettings, RestartPausedCampaign, () => LeaveCampaignBattle(true), () => LeaveCampaignBattle(false));
-                campaignPause?.Tick(Keyboard.current);
-                tutorial?.Tick();
+                        OpenPausedSettings, campaign ? RestartPausedCampaign : RestartPausedSkirmish,
+                        () => LeaveOfflineBattle(true), () => LeaveOfflineBattle(false), campaign ? null : launch.Context);
+                }
+                if (launch.Context.Mode == BattleMode.Campaign)
+                {
+                    campaignPause?.Tick(Keyboard.current);
+                    tutorial?.Tick();
+                }
+                else
+                {
+                    campaignPause?.TickSkirmish(ClosePausedSettings);
+                    return;
+                }
             }
             if (launch.Busy && !ViewingResult && !InBattleSettings) return;
             if (Current == Page.Title && titlePressed) { titlePressed = false; Execute(Command.Start); return; }
@@ -324,6 +388,11 @@ namespace PirateGame.UI
             if (k?.escapeKey.wasPressedThisFrame == true) { Back(); return; }
             if (Current == Page.Campaign) { ReadCampaignNavigation(k); return; }
             if (Current == Page.Map && Mode != PreviewMode.Online) skirmishSelection.ReadDirection(k);
+            if (SkirmishPrep)
+            {
+                ReadSkirmishPreparation(k);
+                return;
+            }
             if (Prep(Current))
             {
                 bool down = k?.zKey.isPressed == true;
@@ -367,6 +436,8 @@ namespace PirateGame.UI
         {
             launch.menuScreens.SetActive(true);
             OpenSettings();
+            if (launch.Context.Mode != BattleMode.Campaign && EventSystem.current)
+                EventSystem.current.sendNavigationEvents = false;
         }
 
         private void ClosePausedSettings()
@@ -384,28 +455,40 @@ namespace PirateGame.UI
             launch.RestartCampaign();
         }
 
+        private void RestartPausedSkirmish()
+        {
+            if (!launch.RestartSkirmish()) campaignPause.ShowPause();
+        }
+
         private void ReplayCampaignResult()
         {
             dialogue = 0;
             campaignSubmitArmed = false;
-            ClearCampaignResult();
+            ClearBattleResult();
             launch.Replay();
         }
 
-        private void ClearCampaignResult()
+        private bool RematchSkirmishResult()
         {
-            if (!CampaignResult) return;
-            CampaignResult.gameObject.SetActive(false);
-            Destroy(CampaignResult.gameObject);
-            CampaignResult = null;
+            if (!launch.RematchSkirmish()) return false;
+            ClearBattleResult();
+            return true;
         }
 
-        private void LeaveCampaignBattle(bool campaign)
+        private void ClearBattleResult()
+        {
+            if (!battleResult) return;
+            battleResult.gameObject.SetActive(false);
+            Destroy(battleResult.gameObject);
+            battleResult = null;
+        }
+
+        private void LeaveOfflineBattle(bool returnToMode)
         {
             ClearTutorial();
-            ClearCampaignResult();
-            resultContinue = campaign;
-            resultMainMenu = !campaign;
+            ClearBattleResult();
+            resultContinue = returnToMode;
+            resultMainMenu = !returnToMode;
             launch.Leave();
         }
 
@@ -473,6 +556,19 @@ namespace PirateGame.UI
                 mapId: BattleLaunchContext.CampaignMap, campaignVictory: progress.LastVictory,
                 campaignChallenges: challengeRules), playCampaignIntroduction: true);
             return launch.IntroductionPending;
+        }
+
+        void UpdateSkirmishIntroduction()
+        {
+            if (!launch.IsSceneReady) return;
+            if (!introduction)
+            {
+                introduction = Instantiate(campaignIntroductionPrefab, GetComponentInParent<Canvas>().rootCanvas.transform, false);
+                introduction.BeginVersus("Player 1", launch.Context.Mode == BattleMode.LocalPvP ? "Player 2" : "AI");
+            }
+            introduction.Tick(Time.unscaledDeltaTime);
+            if (introduction.CurrentPhase == CampaignIntroduction.Phase.Complete && launch.CompleteSkirmishIntroduction())
+                ClearCampaignIntroduction();
         }
 
         void UpdateCampaignIntroduction()
@@ -646,6 +742,15 @@ namespace PirateGame.UI
             if (!Prep(Current) || ReadyPreview && Current == Page.Lobby) return;
             int player = arg / 10;
             if (command != Command.Slot && command != Command.Choice) return;
+            if (!CanEditLocalArmy(player)) return;
+            if (SkirmishPrep)
+            {
+                if (command != Command.Choice || preparationPhase[player] != BattlePreparationView.ReadyPhase.Selecting) return;
+                armyCursor[player] = Mathf.Clamp(arg % 10,0,catalog.cards.Length - 1);
+                readyFocus[player] = false;
+                Refresh();
+                return;
+            }
             if (OfflinePrep) armyCursor[player] = command == Command.Slot ? arg % 10 : 4 + arg % 10;
             loadouts.Inspect(player, command == Command.Slot ? loadouts.Equipped(player,arg%10) : arg%10);
             loadouts.Render(View,player,CardAccess,!OfflinePrep || editingArmy[player] || !loadouts.CanConfirm(player,CardAccess));
@@ -680,6 +785,7 @@ namespace PirateGame.UI
             }
             if (InBattleSettings && command is not (Command.Back or Command.Tab or Command.Fullscreen or Command.ResetSettings or Command.ApplySettings)) return;
             if (QuitOpen && command != Command.CancelQuit && command != Command.ConfirmQuit && command != Command.Back) return;
+            if (SkirmishPrep && MapVisible && command is Command.Slot or Command.Choice or Command.Fight or Command.JoinSecond) return;
             switch (command)
             {
                 case Command.Start: if (Current == Page.Title) Go(Page.MainMenu); break;
@@ -701,7 +807,7 @@ namespace PirateGame.UI
                     if (Current == Page.Campaign) View.GetComponent<CampaignMapScreen>().TryBeginEntry();
                     break;
                 case Command.Local:
-                    SecondJoined = false;
+                    localDevices = new LocalPvpDevices();
                     OpenSkirmishMaps(PreviewMode.Local, "local");
                     break;
                 case Command.AI:
@@ -720,14 +826,30 @@ namespace PirateGame.UI
                         Go(Mode == PreviewMode.AI ? Page.AI : Page.Local);
                     }
                     break;
-                case Command.JoinSecond: SecondJoined = true; Refresh(); Focus("localFight"); break;
-                case Command.Difficulty: difficulty = (difficulty+1)%3; Refresh(); break;
-                case Command.Fight: if (OfflinePrep) ConfirmArmy(0); break;
+                case Command.JoinSecond:
+                    if (Current == Page.Local && LocalPvpDevices.AllowSharedKeyboard && Keyboard.current is { } keyboard)
+                    {
+                        localDevices.TryAssign(0, keyboard);
+                        if (localDevices.TryAssign(1, keyboard)) Refresh();
+                    }
+                    break;
+                case Command.Difficulty:
+                    if (Current == Page.AI && !MapVisible &&
+                        preparationPhase[0] == BattlePreparationView.ReadyPhase.Selecting)
+                    {
+                        difficulty = (difficulty + 1) % 3;
+                        Refresh();
+                    }
+                    break;
+                case Command.Fight:
+                    if (Current == Page.Mission) ConfirmArmy(0);
+                    break;
                 case Command.Peek: peeking = !peeking; SetPanelsVisible(); Focus("peek"); break;
                 case Command.Slot:
+                    if (SkirmishPrep) break;
                     if (OfflinePrep)
                     {
-                        if (armyReady[arg/10]) break;
+                        if (armyReady[arg/10] || !CanEditLocalArmy(arg/10)) break;
                         editingArmy[arg/10] = true;
                     }
                     loadouts.Slot(arg/10,arg%10);
@@ -736,7 +858,13 @@ namespace PirateGame.UI
                     break;
                 case Command.Choice:
                     int player = arg / 10;
-                    if (OfflinePrep && armyReady[player]) break;
+                    if (SkirmishPrep)
+                    {
+                        if (CanEditLocalArmy(player) && preparationPhase[player] == BattlePreparationView.ReadyPhase.Selecting)
+                            ApplySkirmishChoice(player,arg % 10);
+                        break;
+                    }
+                    if (OfflinePrep && (armyReady[player] || !CanEditLocalArmy(player))) break;
                     if (loadouts.Choice(player, arg % 10, CardAccess, out int slot))
                     {
                         if (OfflinePrep) editingArmy[player] = false;
@@ -793,6 +921,7 @@ namespace PirateGame.UI
         private void OpenSkirmishMaps(PreviewMode mode, string focus)
         {
             Mode = mode;
+            if (mode == PreviewMode.AI) difficulty = 0;
             skirmishFocus = focus;
             skirmishSelection.Begin(mode);
             Go(Page.Map);
@@ -807,34 +936,134 @@ namespace PirateGame.UI
         }
         void SetPanelsVisible()
         {
+            if (SkirmishPrep)
+            {
+                Preparation?.ShowMap(MapVisible);
+                return;
+            }
             View.Show("panels", !MapVisible);
             if (Current == Page.Lobby) View.Show("onlinePreview", false);
         }
         bool ArmyEditable(int player) => !armyReady[player] && (editingArmy[player] || !loadouts.CanConfirm(player,CardAccess));
 
-        void ReadArmies(Keyboard keys)
+        void ReadSkirmishPreparation(Keyboard keys)
         {
-            if (keys == null) return;
-            if (Current == Page.AI && keys.qKey.wasPressedThisFrame) Execute(Command.Difficulty);
-            bool solo = Current != Page.Local;
-            ReadArmy(0, keys.aKey.wasPressedThisFrame || solo && keys.leftArrowKey.wasPressedThisFrame,
-                keys.dKey.wasPressedThisFrame || solo && keys.rightArrowKey.wasPressedThisFrame,
-                keys.wKey.wasPressedThisFrame || solo && keys.upArrowKey.wasPressedThisFrame,
-                keys.sKey.wasPressedThisFrame || solo && keys.downArrowKey.wasPressedThisFrame,
-                keys.spaceKey.wasPressedThisFrame || solo && keys.enterKey.wasPressedThisFrame, keys.xKey.wasPressedThisFrame);
-            if (Current != Page.Local || launch.Busy) return;
-            if (!SecondJoined)
+            if (Current == Page.Local)
             {
-                if (keys.enterKey.wasPressedThisFrame) Execute(Command.JoinSecond);
+                ClearLocalReadiness(localDevices.RemoveUnavailable());
+                if (localDevicesChanged || presentedSharedKeyboard != LocalPvpDevices.AllowSharedKeyboard)
+                {
+                    localDevicesChanged = false;
+                    Refresh();
+                }
+            }
+            bool showMap = Current == Page.AI ? keys?.zKey.isPressed == true :
+                IsMapHeld(localDevices.Device(0)) || IsMapHeld(localDevices.Device(1));
+            if (held != showMap)
+            {
+                held = showMap;
+                SetPanelsVisible();
                 return;
             }
-            ReadArmy(1, keys.leftArrowKey.wasPressedThisFrame, keys.rightArrowKey.wasPressedThisFrame,
-                keys.upArrowKey.wasPressedThisFrame, keys.downArrowKey.wasPressedThisFrame,
-                keys.enterKey.wasPressedThisFrame, keys.backspaceKey.wasPressedThisFrame);
+            if (MapVisible) return;
+            if (presentedAccess != CardAccess)
+            {
+                ResetSkirmishReady(0);
+                ResetSkirmishReady(1);
+                Refresh();
+            }
+            ReadArmies(keys);
+            if (!SkirmishPrep || launch.Busy) return;
+            if (CanFightSkirmish && fightAt > 0 && Time.unscaledTime >= fightAt)
+            {
+                fightAt = 0;
+                BeginPreview();
+            }
         }
 
-        void ReadArmy(int player, bool left, bool right, bool up, bool down, bool action, bool back)
+        static bool IsMapHeld(InputDevice device) => device is Keyboard keyboard && keyboard.zKey.isPressed ||
+            device is Gamepad pad && pad.leftShoulder.isPressed;
+
+        void ReadArmies(Keyboard keys)
         {
+            if (Current == Page.Local) { ReadLocalArmies(keys); return; }
+            if (keys == null) return;
+            if (Current == Page.AI && (keys.leftShiftKey.wasPressedThisFrame || keys.rightShiftKey.wasPressedThisFrame))
+            {
+                Execute(Command.Difficulty);
+                return;
+            }
+            ReadArmy(0, keys.aKey.wasPressedThisFrame || keys.leftArrowKey.wasPressedThisFrame,
+                keys.dKey.wasPressedThisFrame || keys.rightArrowKey.wasPressedThisFrame,
+                keys.wKey.wasPressedThisFrame || keys.upArrowKey.wasPressedThisFrame,
+                keys.sKey.wasPressedThisFrame || keys.downArrowKey.wasPressedThisFrame,
+                keys.spaceKey.wasPressedThisFrame || keys.enterKey.wasPressedThisFrame, keys.xKey.wasPressedThisFrame,
+                keys.spaceKey.isPressed || keys.enterKey.isPressed);
+        }
+
+        bool CanEditLocalArmy(int player) => Current != Page.Local || readingLocalArmy == player || localDevices.ArrowKeys(1);
+
+        void LocalDeviceChanged(InputDevice device, InputDeviceChange change)
+        {
+            if (Current == Page.Local && change is InputDeviceChange.Disconnected or InputDeviceChange.Removed or InputDeviceChange.Disabled)
+                ClearLocalReadiness(localDevices.Remove(device));
+        }
+
+        void ClearLocalReadiness(int removed)
+        {
+            if (removed == 0) return;
+            for (int i = 0; i < armyReady.Length; i++)
+                if ((removed & (1 << i)) != 0) ResetSkirmishReady(i);
+            localDevicesChanged = true;
+        }
+
+        void ReadLocalArmies(Keyboard keys)
+        {
+            if (LocalPvpDevices.AllowSharedKeyboard && keys != null && localDevices.Device(0) == null &&
+                localDevices.TryAssign(0, keys)) Refresh();
+
+            if (keys?.enterKey.wasPressedThisFrame == true && LocalPvpDevices.AllowSharedKeyboard &&
+                localDevices.TryAssign(1, keys)) { Refresh(); return; }
+            if (keys?.spaceKey.wasPressedThisFrame == true && localDevices.TryAssign(0, keys))
+            {
+                Refresh();
+                return;
+            }
+            int firstVacancy = localDevices.Device(0) == null ? 0 : 1;
+            foreach (var pad in Gamepad.all)
+            {
+                if (!pad.buttonSouth.wasPressedThisFrame || !localDevices.TryAssign(firstVacancy, pad)) continue;
+                Refresh();
+                return;
+            }
+            for (int player = 0; player < 2 && !launch.Busy; player++)
+            {
+                readingLocalArmy = player;
+                if (localDevices.Device(player) is Gamepad pad)
+                    ReadArmy(player, LocalPvpDevices.Left(pad), LocalPvpDevices.Right(pad),
+                        LocalPvpDevices.Up(pad), LocalPvpDevices.Down(pad), pad.buttonSouth.wasPressedThisFrame, pad.buttonEast.wasPressedThisFrame, pad.buttonSouth.isPressed);
+                else if (localDevices.Device(player) is Keyboard assigned)
+                {
+                    bool arrows = localDevices.ArrowKeys(player);
+                    ReadArmy(player, (arrows ? assigned.leftArrowKey : assigned.aKey).wasPressedThisFrame,
+                        (arrows ? assigned.rightArrowKey : assigned.dKey).wasPressedThisFrame,
+                        (arrows ? assigned.upArrowKey : assigned.wKey).wasPressedThisFrame,
+                        (arrows ? assigned.downArrowKey : assigned.sKey).wasPressedThisFrame,
+                        (arrows ? assigned.enterKey : assigned.spaceKey).wasPressedThisFrame,
+                        (arrows ? assigned.backspaceKey : assigned.xKey).wasPressedThisFrame,
+                        (arrows ? assigned.enterKey : assigned.spaceKey).isPressed);
+                }
+                readingLocalArmy = -1;
+            }
+        }
+
+        void ReadArmy(int player, bool left, bool right, bool up, bool down, bool action, bool back, bool confirmHeld)
+        {
+            if (SkirmishPrep)
+            {
+                ReadSkirmishSeat(player,left,right,up,down,action,back,confirmHeld);
+                return;
+            }
             if (back)
             {
                 if (armyReady[player] || !editingArmy[player])
@@ -872,14 +1101,151 @@ namespace PirateGame.UI
             else Execute(Command.Choice,player * 10 + position - 4);
         }
 
-        public bool IsArmyReady(int player) => armyReady[player];
+        public bool IsArmyReady(int player) => SkirmishPrep
+            ? preparationPhase[player] == BattlePreparationView.ReadyPhase.Ready : armyReady[player];
+
+        bool CanFightSkirmish => IsArmyReady(0) && loadouts.CanConfirm(0,CardAccess) &&
+            (Current != Page.Local || IsArmyReady(1) && localDevices.Complete && loadouts.CanConfirm(1,CardAccess));
+
+        void ResetSkirmishReady(int player)
+        {
+            preparationPhase[player] = BattlePreparationView.ReadyPhase.Selecting;
+            confirmationArmed[player] = false;
+            fightAt = 0;
+        }
+
+        void ReadSkirmishSeat(int player, bool left, bool right, bool up, bool down, bool action, bool back, bool confirmHeld)
+        {
+            var phase = preparationPhase[player];
+            bool canReady = loadouts.CanConfirm(player,CardAccess);
+            if (phase != BattlePreparationView.ReadyPhase.Selecting)
+            {
+                if (back)
+                {
+                    ResetSkirmishReady(player);
+                    readyFocus[player] = false;
+                    Refresh();
+                }
+                else if (phase == BattlePreparationView.ReadyPhase.Confirmation)
+                {
+                    if (!confirmHeld && !action) confirmationArmed[player] = true;
+                    if (!action || !confirmationArmed[player] || !canReady) return;
+                    preparationPhase[player] = BattlePreparationView.ReadyPhase.Ready;
+                    confirmationArmed[player] = false;
+                    if (CanFightSkirmish) fightAt = Time.unscaledTime + FightPresentationSeconds;
+                    Refresh();
+                }
+                return;
+            }
+
+            if (readyFocus[player] && canReady)
+            {
+                if (up || back)
+                {
+                    readyFocus[player] = false;
+                    Refresh();
+                }
+                else if (action)
+                {
+                    preparationPhase[player] = BattlePreparationView.ReadyPhase.Confirmation;
+                    confirmationArmed[player] = false;
+                    Refresh();
+                }
+                return;
+            }
+
+            int position = armyCursor[player];
+            int columns = BattlePreparationView.ChoiceColumns;
+            int last = catalog.cards.Length - 1;
+            int rowStart = position - position % columns;
+            bool bottomRow = rowStart + columns > last;
+            if (canReady && (down && bottomRow || back))
+            {
+                readyFocus[player] = true;
+                Refresh();
+                return;
+            }
+            int target = position;
+            if (up && rowStart > 0) target -= columns;
+            else if (down && !bottomRow) target = Mathf.Min(last,position + columns);
+            else if (left != right) target = Mathf.Clamp(position + (right ? 1 : -1),rowStart,Mathf.Min(last,rowStart + columns - 1));
+            if (target != position)
+            {
+                armyCursor[player] = target;
+                Refresh();
+                return;
+            }
+            if (action && !back) ApplySkirmishChoice(player,position);
+        }
+
+        BattlePreparationView.ActionHint SkirmishChoiceHint(int player, int choice)
+        {
+            if (choice == 0) return loadouts.HasRandomChoice(player,CardAccess)
+                ? BattlePreparationView.ActionHint.Pick : BattlePreparationView.ActionHint.None;
+            if (loadouts.EquippedSlot(player,choice) > 0) return BattlePreparationView.ActionHint.Unpick;
+            return loadouts.IsAvailable(choice,CardAccess) && loadouts.HasEmptySlot(player)
+                ? BattlePreparationView.ActionHint.Pick : BattlePreparationView.ActionHint.None;
+        }
+
+        void ApplySkirmishChoice(int player, int choice)
+        {
+            switch (SkirmishChoiceHint(player,choice))
+            {
+                case BattlePreparationView.ActionHint.Unpick:
+                    loadouts.Slot(player,loadouts.EquippedSlot(player,choice));
+                    break;
+                case BattlePreparationView.ActionHint.Pick:
+                    if (choice == 0) loadouts.TryRandomChoice(player,CardAccess);
+                    else loadouts.Choice(player,choice,CardAccess,out _);
+                    break;
+                default:
+                    return;
+            }
+            readyFocus[player] = false;
+            Refresh();
+        }
+
+        void RefreshSkirmishPreparation()
+        {
+            if (Preparation == null)
+            {
+                foreach (Transform legacy in View.transform) legacy.gameObject.SetActive(false);
+                preparations[Current == Page.Local ? 0 : 1] = new BattlePreparationView(
+                    View.transform,preparationArtwork,catalog,loadouts,Current == Page.AI,this);
+            }
+            Preparation.SetMap(skirmishSelection.FindMap(skirmishMap));
+            presentedSharedKeyboard = Current == Page.Local && LocalPvpDevices.AllowSharedKeyboard;
+            Preparation.Present(PreparationSeat(0),Current == Page.Local ? PreparationSeat(1) : default,
+                CardAccess,presentedSharedKeyboard,CanFightSkirmish,difficulty,
+                preparationPhase[0] == BattlePreparationView.ReadyPhase.Selecting);
+            Preparation.ShowMap(MapVisible);
+        }
+
+        BattlePreparationView.Seat PreparationSeat(int player)
+        {
+            var device = localDevices.Device(player);
+            bool joined = Current == Page.AI || device != null;
+            bool gamepad = Current == Page.Local && device is Gamepad;
+            bool sharedKeys = Current == Page.Local && localDevices.ArrowKeys(player);
+            string back = gamepad ? "B" : sharedKeys ? "BACKSPACE" : "X";
+            bool canReady = loadouts.CanConfirm(player,CardAccess);
+            var phase = preparationPhase[player];
+            int hand = 0;
+            for (int slot = 0; slot < BattleCards.SlotCount; slot++)
+                hand = hand * (catalog.cards.Length + 1) + loadouts.Equipped(player,slot) + 1;
+            return new BattlePreparationView.Seat(armyCursor[player],joined,phase,readyFocus[player] && canReady,canReady,
+                gamepad ? "CONTROLLER" : joined ? "KEYBOARD" : "",
+                gamepad ? "A" : sharedKeys ? "ENTER" : "SPACE",back,gamepad ? "LB" : joined ? "Z" : "",
+                joined ? SkirmishChoiceHint(player,armyCursor[player]) : BattlePreparationView.ActionHint.None,
+                loadouts.HasRandomChoice(player,CardAccess),hand);
+        }
 
         void ConfirmArmy(int player)
         {
-            if (!loadouts.CanConfirm(player,CardAccess) || player == 1 && !SecondJoined) return;
+            if (!loadouts.CanConfirm(player,CardAccess) || Current == Page.Local && localDevices.Device(player) == null) return;
             armyReady[player] = true;
             editingArmy[player] = false;
-            if (armyReady[0] && (Current != Page.Local || SecondJoined && armyReady[1]))
+            if (armyReady[0] && (Current != Page.Local || localDevices.Complete && armyReady[1]))
             {
                 BeginPreview();
                 return;
@@ -916,12 +1282,18 @@ namespace PirateGame.UI
                 banner.raycastTarget = false;
                 armyConfirmations.Add(panel,banner);
                 armyReadyKeys.Add(panel, CreateArmyKey(go.transform, player == 0 ? "SPACE" : "ENTER", 24));
-                CreateArmyKey(go.transform, player == 0 ? "X" : "BACKSPACE", -24);
+                armyBackKeys.Add(panel, CreateArmyKey(go.transform, player == 0 ? "X" : "BACKSPACE", -24));
             }
+            bool pad = Current == Page.Local && localDevices.Device(player) is Gamepad;
+            armyReadyKeys[panel].text = pad ? "A" : player == 0 ? "SPACE" : "ENTER";
+            armyBackKeys[panel].text = pad ? "B" : player == 0 ? "X" : "BACKSPACE";
             bool confirming = loadouts.CanConfirm(player,CardAccess) && !editingArmy[player];
-            banner.transform.parent.gameObject.SetActive(confirming);
-            armyReadyKeys[panel].transform.parent.gameObject.SetActive(!armyReady[player]);
-            banner.text = armyReady[player] ? "READY\nWAITING  ·  BACK" : "READY?\nBACK";
+            bool waitingDevice = Current == Page.Local && localDevices.Device(player) == null;
+            banner.transform.parent.gameObject.SetActive(confirming || waitingDevice);
+            armyReadyKeys[panel].transform.parent.gameObject.SetActive(!waitingDevice && !armyReady[player]);
+            armyBackKeys[panel].transform.parent.gameObject.SetActive(!waitingDevice);
+            banner.text = waitingDevice ? "SELECT INPUT\nSPACE / GAMEPAD A" :
+                armyReady[player] ? "READY\nWAITING  ·  BACK" : "READY?\nBACK";
             banner.color = GameplayPresentationTheme.Shared.lightInk;
         }
 
@@ -1030,6 +1402,7 @@ namespace PirateGame.UI
         {
             var v=View;
             presentedAccess = CardAccess;
+            if (SkirmishPrep) { RefreshSkirmishPreparation(); return; }
             if (Prep(Current))
             {
                 v.Show("panels",!MapVisible);
@@ -1040,16 +1413,6 @@ namespace PirateGame.UI
                     RefreshArmyBanner(0);
                 }
                 if (Current == Page.Mission) ShowCampaignEnemyArmy();
-                if (Current == Page.Local)
-                {
-                    v.Show("right",!SecondJoined); v.Show("p1panel",SecondJoined); v.Show("localFight",SecondJoined);
-                    if (SecondJoined)
-                    {
-                        loadouts.Render(v,1,CardAccess,ArmyEditable(1));
-                        loadouts.Highlight(v,1,armyCursor[1],ArmyEditable(1));
-                        RefreshArmyBanner(1);
-                    }
-                }
             }
             switch (Current)
             {
@@ -1068,7 +1431,6 @@ namespace PirateGame.UI
                     v.Label("stagePreview", stage.previewCaption);
                     for (int i = 0; i < stage.objectives.Length; i++) v.Label("goal" + i, stage.objectives[i]);
                     break;
-                case Page.AI: v.Label("difficulty","AI — "+new[]{"EASY","NORMAL","HARD"}[difficulty]); break;
                 case Page.Lobby:
                     v.Show("onlinePreview", false);
                     v.Item("confirmed").GetComponent<ButtonFeedback>().SetConfirmed(ReadyPreview);

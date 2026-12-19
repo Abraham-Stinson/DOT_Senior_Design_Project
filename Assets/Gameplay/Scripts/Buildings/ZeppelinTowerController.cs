@@ -85,6 +85,8 @@ namespace PirateGame.Gameplay.Buildings
         bool replica;
         bool hidesPilot;
         internal bool StandardKeys => online || owner == TerritoryOwner.Blue;
+        internal string ActionKeyLabel => localInput && localInput.AssignedGamepad ? "A" : StandardKeys ? "SPACE" : "ENTER";
+        internal string CancelKeyLabel => localInput && localInput.AssignedGamepad ? "B" : StandardKeys ? "X" : "BACKSPACE";
         bool UsesContext => online || BattleSessionBootstrap.IsOfflineMatch(gameObject.scene);
         bool CampaignDirections => localInput && localInput.CampaignDirectionalInput;
         internal bool PilotHidden => isDocked || hidesPilot;
@@ -191,7 +193,7 @@ namespace PirateGame.Gameplay.Buildings
                 }
                 return;
             }
-            if (BattleSessionBootstrap.CampaignControlsSuspended(gameObject.scene))
+            if (BattleSessionBootstrap.OfflineControlsSuspended(gameObject.scene))
             {
                 if (CampaignDirections) SuppressHeldDirections();
                 ResetSale();
@@ -214,7 +216,8 @@ namespace PirateGame.Gameplay.Buildings
             if (UsesContext)
             {
                 UpdateContext(online ? online.Take(owner) : CampaignDirections
-                    ? ReadCampaignContext(Keyboard.current) : ReadContext(Keyboard.current, StandardKeys));
+                    ? ReadCampaignContext(Keyboard.current) : localInput && localInput.UsesLocalDevice
+                    ? ReadAssignedContext() : ReadContext(Keyboard.current, StandardKeys));
                 return;
             }
             if (Time.timeScale <= 0f) return;
@@ -267,6 +270,20 @@ namespace PirateGame.Gameplay.Buildings
                 ZeppelinLocalInput.ReadDirections(keys, !standard, pressedThisFrame: true));
         }
 
+        private BattleControls ReadAssignedContext()
+        {
+            if (localInput.AssignedDevice is Keyboard keys)
+                return ReadContext(keys, !localInput.AssignedArrows);
+            if (localInput.AssignedDevice is not Gamepad pad) return default;
+            var result = new BattleControls { Aim = LocalPvpDevices.Movement(pad), CancelHeld = pad.buttonEast.isPressed };
+            if (pad.buttonEast.wasPressedThisFrame) result.Pressed |= BattleButtons.Cancel;
+            if (pad.buttonNorth.wasPressedThisFrame) result.Pressed |= BattleButtons.Upgrade;
+            if (pad.buttonSouth.wasPressedThisFrame) result.Pressed |= BattleButtons.Action;
+            if (LocalPvpDevices.Left(pad)) result.Pressed |= BattleButtons.Left;
+            if (LocalPvpDevices.Right(pad)) result.Pressed |= BattleButtons.Right;
+            return result;
+        }
+
         private BattleControls ReadCampaignContext(Keyboard keys)
         {
             if (keys == null) return default;
@@ -308,8 +325,8 @@ namespace PirateGame.Gameplay.Buildings
 
         private void UpdateContext(BattleControls input)
         {
-            string actionKey = StandardKeys ? "SPACE" : "ENTER";
-            string cancelKey = StandardKeys ? "X" : "BACKSPACE";
+            string actionKey = ActionKeyLabel;
+            string cancelKey = CancelKeyLabel;
             HintCount = 0;
             if (!input.CancelHeld) { ResetSale(); maySell = true; }
             if (IsShipTransitioning || transitCompletedFrame == Time.frameCount) return;
@@ -452,7 +469,7 @@ namespace PirateGame.Gameplay.Buildings
         {
             if (!target.TryGetComponent<BuildingUpgrade>(out var upgrade) || upgrade.IsMaxLevel) return;
             int price = upgrade.NextUpgradeCost;
-            string key = StandardKeys ? "LSHIFT" : "RSHIFT";
+            string key = localInput && localInput.AssignedGamepad ? "Y" : StandardKeys ? "LSHIFT" : "RSHIFT";
             AddHint(key, "UPGRADE", price, goldEconomy.CanAfford(owner, price));
         }
 

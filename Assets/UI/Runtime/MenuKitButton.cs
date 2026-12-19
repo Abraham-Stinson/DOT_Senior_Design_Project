@@ -16,6 +16,12 @@ namespace PirateGame.UI
         [SerializeField] private bool emphasized;
         private Coroutine submit;
 
+        internal void SetEmphasized(bool value)
+        {
+            emphasized = value;
+            DoStateTransition(currentSelectionState,true);
+        }
+
         protected override void DoStateTransition(SelectionState state, bool instant)
         {
             if (!style || !visual || !surface || !label) return;

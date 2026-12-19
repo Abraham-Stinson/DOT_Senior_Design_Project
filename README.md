@@ -15,4 +15,6 @@ M4.2 Campaign Level Selection Menu tamamlandı ve manuel kabulü geçti. Dünya 
 
 **REV-003 Campaign Controls tamamlandı ve manuel kabulü geçti.** Campaign’de WASD ve yön tuşları hareket, kart seçimi, gemiden ayrılma ve nişan alma bağlamlarında eşdeğer. [REV-003 kapanış raporu](Documentation/QA/REV_003_Final_Acceptance.md)
 
-**M4.12 Building Card Design tamamlandı.** Compact kartlar canlı HQ Shop'ta manuel kabulü geçti. Standard prefab hazır. Battle Preparation entegrasyonu sıradaki **M4.8-C — Skirmish Battle Preparation & Card Selection UI** kapsamında. REV-004 font seçimi kullanıcı geri bildirimini bekliyor. [M4.12 kapanış raporu](Documentation/QA/M4_12_F_Final_Acceptance.md) · [Geliştirme yol haritası](Documentation/Development_Roadmap.md)
+**M4.12 Building Card Design tamamlandı.** Compact kartlar canlı HQ Shop'ta manuel kabulü geçti. Standard kartlar canlı Battle Preparation akışında kullanılıyor. REV-004 font seçimi kullanıcı geri bildirimini bekliyor. [M4.12 kapanış raporu](Documentation/QA/M4_12_F_Final_Acceptance.md)
+
+**M4.8 Skirmish UI tamamlandı.** Local PvP ve Battle vs AI, harita seçiminden maç sonucuna ve Rematch'e kadar tamamlanmış menü ve gameplay arayüz döngülerine sahip. Battle Preparation geçici kabul aldı. Nihai görsel ve etkileşim kabulü ilk sürüm öncesi zorunlu **REV-005** kapsamında açık. Enemy AI ve zorluk davranışları **M4.13** kapsamında. Sıradaki aşama **M4.9 — Multiplayer UI Design**. [M4.8 kapanış raporu](Documentation/QA/M4_8_G_Skirmish_Final_Acceptance.md) · [Geliştirme yol haritası](Documentation/Development_Roadmap.md)

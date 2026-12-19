@@ -12,6 +12,16 @@ namespace PirateGame.Gameplay
 {
     public enum MatchWinner { Blue, Red, Draw }
 
+    public readonly struct SkirmishMatchMetrics
+    {
+        public readonly double ActiveSeconds;
+        public readonly float BlueHealth, BlueMaximum, RedHealth, RedMaximum;
+
+        public SkirmishMatchMetrics(double activeSeconds, float blueHealth, float blueMaximum, float redHealth, float redMaximum) =>
+            (ActiveSeconds, BlueHealth, BlueMaximum, RedHealth, RedMaximum) =
+            (activeSeconds, blueHealth, blueMaximum, redHealth, redMaximum);
+    }
+
     public readonly struct BattleMatchResult
     {
         public MatchWinner Winner { get; }
@@ -21,10 +31,11 @@ namespace PirateGame.Gameplay
         public bool CampaignRewardEligible { get; }
         public CampaignMatchMetrics? CampaignMetrics { get; }
         public CampaignChallenge? EarnedChallenges { get; }
+        public SkirmishMatchMetrics? SkirmishMetrics { get; }
 
         public BattleMatchResult(MatchWinner winner, BattleMode mode, TerritoryOwner localTeam,
             int campaignLevel, bool campaignRewardEligible, CampaignMatchMetrics? campaignMetrics = null,
-            CampaignChallengeRules campaignRules = null)
+            CampaignChallengeRules campaignRules = null, SkirmishMatchMetrics? skirmishMetrics = null)
         {
             Winner = winner;
             Mode = mode;
@@ -32,6 +43,7 @@ namespace PirateGame.Gameplay
             CampaignLevel = campaignLevel;
             CampaignRewardEligible = campaignRewardEligible;
             CampaignMetrics = campaignMetrics;
+            SkirmishMetrics = skirmishMetrics;
             EarnedChallenges = null;
             EarnedChallenges = campaignRules?.Evaluate(this);
         }
@@ -60,11 +72,11 @@ namespace PirateGame.Gameplay
         private decimal? speedStart = 0m;
         private bool freeCombat;
         public double ActiveGameplaySeconds => (double)activeGameplaySeconds;
-        public double? SpeedChallengeSeconds => GameplayStartedAt.HasValue && speedStart is { } start
+        public double? SpeedChallengeSeconds => mode == BattleMode.Campaign && GameplayStartedAt.HasValue && speedStart is { } start
             ? (double)(activeGameplaySeconds - start) : null;
         public bool EnemyAiAllowed => mode == BattleMode.Campaign && freeCombat && !pending && !Result.HasValue &&
             BattleSessionBootstrap.CanSimulateGameplay(gameObject.scene);
-        public CampaignMatchMetrics? CampaignMetrics => GameplayStartedAt is { } start && PlayerHeadquarters
+        public CampaignMatchMetrics? CampaignMetrics => mode == BattleMode.Campaign && GameplayStartedAt is { } start && PlayerHeadquarters
             ? new CampaignMatchMetrics(start, ActiveGameplaySeconds, PlayerHeadquarters.CurrentHealth, PlayerHeadquarters.MaxHealth, SpeedChallengeSeconds)
             : null;
         public event Action<BattleMatchResult> Finished;
@@ -119,7 +131,7 @@ namespace PirateGame.Gameplay
 
         void FixedUpdate()
         {
-            if (mode == BattleMode.Campaign && !Result.HasValue && !pending &&
+            if (mode != BattleMode.OnlinePvP && !Result.HasValue && !pending &&
                 BattleSessionBootstrap.CanSimulateGameplay(gameObject.scene))
             {
                 MarkGameplayStarted();
@@ -145,7 +157,11 @@ namespace PirateGame.Gameplay
             int level = launch ? launch.Context.CampaignLevelId : 0;
             var result = new BattleMatchResult(winner, mode, launch ? launch.Context.LocalTeam : TerritoryOwner.Blue, level,
                 launch && mode == BattleMode.Campaign && !debugUsed && !launch.Context.DevelopmentCards, CampaignMetrics,
-                launch ? launch.Context.CampaignChallenges : null);
+                launch ? launch.Context.CampaignChallenges : null,
+                mode is BattleMode.LocalPvP or BattleMode.BattleVsAI
+                    ? new SkirmishMatchMetrics(ActiveGameplaySeconds,blueShip.CurrentHealth,blueShip.MaxHealth,
+                        redShip.CurrentHealth,redShip.MaxHealth)
+                    : null);
             Result = result;
             stoppedScenes.Add(gameObject.scene.handle);
             UnsubscribeShips();

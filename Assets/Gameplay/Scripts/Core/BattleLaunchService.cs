@@ -72,6 +72,7 @@ namespace PirateGame.Gameplay
         public void Replay()
         {
             if (!Busy || exiting || !Result.HasValue || Context.Mode == BattleMode.OnlinePvP) return;
+            if (Context.Mode == BattleMode.LocalPvP && Context.LocalDevices?.Complete != true) return;
             menuScreens.SetActive(false);
             if (prototype)
             {
@@ -86,6 +87,22 @@ namespace PirateGame.Gameplay
         {
             if (!IsActive || Result.HasValue || Context.Mode != BattleMode.Campaign) return;
             StartCoroutine(Close(Context, playCampaignIntroduction: true));
+        }
+
+        public bool RestartSkirmish()
+        {
+            return !Result.HasValue && StartSkirmishOver();
+        }
+
+        public bool RematchSkirmish() => Result.HasValue && !prototype && StartSkirmishOver();
+
+        private bool StartSkirmishOver()
+        {
+            if (!IsActive || Context.Mode is not (BattleMode.LocalPvP or BattleMode.BattleVsAI) ||
+                (Context.Mode == BattleMode.LocalPvP && Context.LocalDevices?.Complete != true)) return false;
+            menuScreens.SetActive(false);
+            StartCoroutine(Close(Context, playSkirmishIntroduction: true));
+            return true;
         }
         bool onlineActive;
         internal void ActivateOnline(string matchId)
@@ -118,11 +135,14 @@ namespace PirateGame.Gameplay
             scenes.OnUnloadStart -= UnloadStarted;
             scenes.OnUnloadEnd -= UnloadEnded;
         }
-        public void LaunchOffline(BattleLaunchContext context, bool playCampaignIntroduction = false)
+        public void LaunchOffline(BattleLaunchContext context, bool playCampaignIntroduction = false,
+            bool playSkirmishIntroduction = false)
         {
-            if (Busy || context.Mode == BattleMode.OnlinePvP) return;
-            IntroductionPending = playCampaignIntroduction && context.Mode == BattleMode.Campaign &&
-                context.CampaignLevelId == 1 && context.MapId == BattleLaunchContext.CampaignMap;
+            if (Busy || context.Mode == BattleMode.OnlinePvP ||
+                context.Mode == BattleMode.LocalPvP && context.LocalDevices?.Complete != true) return;
+            IntroductionPending = (playCampaignIntroduction && context.Mode == BattleMode.Campaign &&
+                context.CampaignLevelId == 1 && context.MapId == BattleLaunchContext.CampaignMap) ||
+                (playSkirmishIntroduction && context.Mode is (BattleMode.LocalPvP or BattleMode.BattleVsAI));
             Begin(context);
             try
             {
@@ -134,10 +154,22 @@ namespace PirateGame.Gameplay
 
         public bool CompleteCampaignIntroduction(bool tutorial = false)
         {
+            return Context?.Mode == BattleMode.Campaign && CompleteOfflineIntroduction(tutorial);
+        }
+
+        public bool CompleteSkirmishIntroduction() =>
+            Context?.Mode is (BattleMode.LocalPvP or BattleMode.BattleVsAI) && CompleteOfflineIntroduction(false);
+
+        private bool CompleteOfflineIntroduction(bool tutorial)
+        {
             if (!IntroductionPending || !IsSceneReady ||
                 !BattleSessionBootstrap.TryGetField(SceneManager.GetSceneByName(Context.MapId), out var field)) return false;
             IntroductionPending = false;
-            if (field.TryGetComponent<BattleMatch>(out var match)) match.BeginCampaignPlay(tutorial);
+            if (field.TryGetComponent<BattleMatch>(out var match))
+            {
+                if (Context.Mode == BattleMode.Campaign) match.BeginCampaignPlay(tutorial);
+                else match.MarkGameplayStarted();
+            }
             field.SetOfflinePaused(false);
             return true;
         }
@@ -182,7 +214,8 @@ namespace PirateGame.Gameplay
         {
             if (Busy && !exiting) StartCoroutine(Close());
         }
-        IEnumerator Close(BattleLaunchContext replay = null, bool playCampaignIntroduction = false)
+        IEnumerator Close(BattleLaunchContext replay = null, bool playCampaignIntroduction = false,
+            bool playSkirmishIntroduction = false)
         {
             exiting = true;
             if (Context.Mode == BattleMode.OnlinePvP) network.LeaveLobby();
@@ -198,9 +231,9 @@ namespace PirateGame.Gameplay
             }
             Context = null; Result = null; prototype = false; IntroductionPending = false;
             onlineActive = false; offlineLoad = null; exiting = leaveRequested = false;
-            if (replay != null)
+            if (replay != null && (replay.Mode != BattleMode.LocalPvP || replay.LocalDevices?.Complete == true))
             {
-                LaunchOffline(replay, playCampaignIntroduction);
+                LaunchOffline(replay, playCampaignIntroduction, playSkirmishIntroduction);
                 yield break;
             }
             menuCamera.gameObject.SetActive(true);
