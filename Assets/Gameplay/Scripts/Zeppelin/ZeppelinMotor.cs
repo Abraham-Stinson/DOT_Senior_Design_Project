@@ -20,6 +20,8 @@ public class ZeppelinMotor : MonoBehaviour
     private Vector2? tutorialExpectedPosition;
     private float tutorialCommandDistance;
     internal event System.Action<float> ControlledDistance;
+    public float MoveSpeed => moveSpeed;
+    public Rect MovementBounds => Rect.MinMaxRect(minX,minY,maxX,maxY);
 
     private void Awake()
     {

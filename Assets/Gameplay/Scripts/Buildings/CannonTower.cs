@@ -134,6 +134,14 @@ namespace PirateGame.Gameplay.Buildings
                 : TerritoryOwner.None;
 
         internal CannonProjectile ProjectilePrefab => projectilePrefab;
+        internal Vector2 CurrentAimVector => normalizedAim;
+        internal float MinimumProjectileSpeed => minimumProjectileSpeed;
+
+        internal Vector2 MuzzleAtAngle(float angle)
+        {
+            var pivot = PreviewPivot;
+            return pivot.position + Quaternion.Euler(0f, 0f, angle - aimAngle) * (Muzzle.position - pivot.position);
+        }
         internal void PresentReplica(float angle, float power, float cooldown, float duration, bool occupied)
         {
             // Reuse the same inverse aim mapping used by the authoring defaults.

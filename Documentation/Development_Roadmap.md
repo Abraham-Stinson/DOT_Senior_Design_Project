@@ -1,6 +1,6 @@
 # Geliştirme yol haritası
 
-**M4.8 — Skirmish UI tamamlandı.** Local PvP ve Battle vs AI menü ve gameplay arayüz döngüleri kapatıldı. M4.8-F kullanıcı manuel kabulü geçti. Battle Preparation geçici kabul aldı. Nihai görsel ve etkileşim kabulü ilk sürüm öncesi zorunlu **REV-005** kapsamında açık. **M4.10 — Settings UI & Persistence tamamlandı ve manuel kabulü geçti.** M4.9 Multiplayer UI ve M4.11 Credits UI kullanıcı kararıyla ertelendi. Sıradaki aktif geliştirme **M4.13 — Enemy AI**. Easy, Normal ve Hard davranış farkları bu aşamada ele alınacak. REV-004 font seçimi kullanıcı kararını bekliyor. [M4.10 kapanış raporu](QA/M4_10_D_Settings_Final_Acceptance.md) · [M4.8 kapanış raporu](QA/M4_8_G_Skirmish_Final_Acceptance.md) · [M4.12 kapanış kaydı](QA/M4_12_F_Final_Acceptance.md) · [REV-003 kapanış kaydı](QA/REV_003_Final_Acceptance.md) · [M4.7 kapanış kaydı](QA/M4_7_Final_Acceptance.md) · [M4.6 kapanış kaydı](QA/M4_6_Final_Acceptance.md)
+**M4.8 — Skirmish UI tamamlandı.** Local PvP ve Battle vs AI menü ve gameplay arayüz döngüleri kapatıldı. M4.8-F kullanıcı manuel kabulü geçti. Battle Preparation geçici kabul aldı. Nihai görsel ve etkileşim kabulü ilk sürüm öncesi zorunlu **REV-005** kapsamında açık. **M4.10 — Settings UI & Persistence tamamlandı ve manuel kabulü geçti.** M4.9 Multiplayer UI ve M4.11 Credits UI kullanıcı kararıyla ertelendi. **M4.13-A ve M4.13-B** kullanıcı tarafından kabul edildi. **M4.13 — Enemy AI teknik olarak tamamlandı.** Campaign ve Battle vs AI doğrulandı. Kullanıcı oynanış ve M4.14 balans kabulü açık. REV-004 font seçimi kullanıcı kararını bekliyor. [M4.13-A uygulama planı](Design/M4_13_A_AI_Implementation_Plan.md) · [M4.10 kapanış raporu](QA/M4_10_D_Settings_Final_Acceptance.md) · [M4.8 kapanış raporu](QA/M4_8_G_Skirmish_Final_Acceptance.md) · [M4.12 kapanış kaydı](QA/M4_12_F_Final_Acceptance.md) · [REV-003 kapanış kaydı](QA/REV_003_Final_Acceptance.md) · [M4.7 kapanış kaydı](QA/M4_7_Final_Acceptance.md) · [M4.6 kapanış kaydı](QA/M4_6_Final_Acceptance.md)
 
 | Sıra | Aşama | Durum ve kapsam |
 |---|---|---|
@@ -46,10 +46,26 @@
 | 41 | M4.9 — Multiplayer UI Design | **Kullanıcı kararıyla geçici olarak ertelendi.** Lobby, Multiplayer Pause ve sonuç ekranı, canlı yerel menü ve simülasyon doğrulaması. |
 | 42 | M4.10 — Settings UI & Persistence | **Tamamlandı.** M4.10-A görsel kabulü ile M4.10-B ve C manuel kabulleri kaydedildi. M4.10-D kapanışı tamamlandı. Music ve SFX işitsel kabulü ses assetleri üretimine bağlı açık QA maddesi. [Kapanış raporu](QA/M4_10_D_Settings_Final_Acceptance.md) |
 | 43 | M4.11 — Credits UI | **Kullanıcı kararıyla ertelendi.** Credits ekranının nihai tasarımı. |
-| 44 | M4.13 — Enemy AI | **Sıradaki aktif geliştirme.** Rakip karar ve kontrol davranışları mevcut aktivasyon iznine bağlanacak. Easy, Normal ve Hard davranış farkları bu aşamada ele alınacak. |
-| 45 | M4.14 — Gameplay & Challenge Balancing | Campaign_01 ekonomisi, eğitim sırasında biriken altının Speed ve serbest savaş üzerindeki etkisi, savaş dengesi ve geçici challenge eşikleri. |
+| 44 | M4.13 — Enemy AI | **M4.13-A/B kullanıcı kabulü verildi.** **M4.13-C–K teknik olarak tamamlandı.** Kullanıcı oynanış ve balans kabulü açık. [Teknik rapor](QA/M4_13_Enemy_AI_Implementation_And_QA.md) · [Mimari](Design/M4_13_A_Enemy_AI_Architecture.md) · [API envanteri](Design/M4_13_A_Gameplay_Action_API_Audit.md) · [Davranış ve zorluk](Design/M4_13_A_AI_Behavior_Difficulty.md) · [Uygulama planı](Design/M4_13_A_AI_Implementation_Plan.md) |
+| 45 | M4.14 — Gameplay Balance | **Sıradaki aşama.** Campaign_01 ekonomisi, eğitim sırasında biriken altının Speed ve serbest savaş üzerindeki etkisi, savaş dengesi ve geçici challenge eşikleri. |
 | 46 | M4.15 — Campaign Progression & Save System | Kalıcı bölüm, yıldız ve tutorial tamamlanma kayıtları. |
 | 47 | İlk oynanabilir sürüm | Nihai QA ve Windows build. |
+
+### M4.13 — Enemy AI alt aşamaları
+
+| Aşama | Kapsam |
+| --- | --- |
+| M4.13-A — Architecture & Technical Design | Gameplay incelemesi, teknik tasarım ve bağımlılıklar. **Kullanıcı tasarım kabulü verildi.** |
+| M4.13-B — AI Pilot Navigation & Gameplay Action Layer | **Kullanıcı kabulü verildi.** Fiziksel motor, kontrollü pilot görevleri, ortak gameplay eylemleri ve maç yaşam döngüsü. [Teknik rapor](QA/M4_13_B_AI_Pilot_Navigation_Action_Layer.md) |
+| M4.13-C — Economy & Resource Management | Gerçek loadout, satın alma, taşıma bütçesi ve iade. |
+| M4.13-D — Territory Expansion & Building Placement | Güncel düğüm sorgusu, yakalama doğrulaması ve legal inşa. |
+| M4.13-E — Cannon Aiming & Combat | Fizikle uyumlu tahmin, gerçek nişan ve ateş. |
+| M4.13-F — Defense & Upgrade Management | Shield kurma ve etkinleştirme, mevcut upgrade. Otomatik satış kapsam dışında. |
+| M4.13-G — Strategic Decision Making & Terrain Adaptation | Utility kararları, öncelikler ve dünya revizyonunda toparlanma. |
+| M4.13-H — Difficulty Profiles | Easy, Normal, Hard parametreleri ve karşılaştırmalı doğrulama. |
+| M4.13-I — Campaign_01 Integration | Tutorial ve Free Combat geçişi, ilk bölüm temposu. |
+| M4.13-J — Battle vs AI Integration | Seçilen harita, difficulty ve gerçek loadout ile maç akışı. |
+| M4.13-K — QA & Final Acceptance | **Teknik doğrulama tamamlandı.** Gerçek Campaign ve Skirmish sonuçları, üç zorluk, savunma, upgrade ve yaşam döngüsü doğrulandı. Kullanıcı oynanış ve balans kabulü açık. |
 
 ### M4.12 — Building Card Design uygulama sırası
 

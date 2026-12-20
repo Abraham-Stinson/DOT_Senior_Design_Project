@@ -72,6 +72,7 @@ namespace PirateGame.Gameplay
         private decimal? speedStart = 0m;
         private bool freeCombat;
         public double ActiveGameplaySeconds => (double)activeGameplaySeconds;
+        internal bool Ending => pending || Result.HasValue;
         public double? SpeedChallengeSeconds => mode == BattleMode.Campaign && GameplayStartedAt.HasValue && speedStart is { } start
             ? (double)(activeGameplaySeconds - start) : null;
         public bool EnemyAiAllowed => mode == BattleMode.Campaign && freeCombat && !pending && !Result.HasValue &&

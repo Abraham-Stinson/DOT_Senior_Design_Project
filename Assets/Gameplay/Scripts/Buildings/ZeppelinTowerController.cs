@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using PirateGame.Gameplay.AI;
 using PirateGame.Gameplay.Territory;
 using PirateGame.Gameplay.Economy;
 using PirateGame.Gameplay.Combat;
@@ -18,6 +19,8 @@ namespace PirateGame.Gameplay.Buildings
         [SerializeField] private TerritoryOwner owner = TerritoryOwner.Blue;
         [Header("References")]
         [SerializeField] private BuildingPlacementController buildingPlacement;
+        private AiPilotDriver enemyPilot;
+        internal void BindAi(AiPilotDriver pilot) => enemyPilot = pilot;
         [SerializeField] private GoldEconomy goldEconomy;
         [SerializeField] private Transform projectilesRoot;
         [Header("Docking")]
@@ -184,6 +187,11 @@ namespace PirateGame.Gameplay.Buildings
 
         private void Update()
         {
+            if (enemyPilot)
+            {
+                enemyPilot.TickPilot();
+                return;
+            }
             if (replica)
             {
                 if (pendingReplicaCargo && !NearShipBerth())
@@ -321,6 +329,68 @@ namespace PirateGame.Gameplay.Buildings
             carriedWasd &= wasd;
             carriedArrows &= arrows;
             return ZeppelinLocalInput.ToVector((wasd & ~carriedWasd) | (arrows & ~carriedArrows));
+        }
+
+        internal bool ApplyAiCommand(AiPilotAction action,Transform target,int slot)
+        {
+            if (!enemyPilot || !CanOperate() || IsShipTransitioning || transitCompletedFrame == Time.frameCount) return false;
+            var input = new BattleControls { Pressed = BattleButtons.Action };
+            switch (action)
+            {
+                case AiPilotAction.Dock:
+                    if (isDocked || buildingPlacement.IsCarrying) return false;
+                    if (shipDocked)
+                    {
+                        if (!buildingPlacement.ShopOpen) UpdateContext(input);
+                        return buildingPlacement.ShopOpen;
+                    }
+                    FindContextTarget();
+                    if (focus != buildingPlacement.Ship) return false;
+                    UpdateContext(input);
+                    return IsShipTransitioning;
+                case AiPilotAction.Undock:
+                    if (!shipDocked && !isDocked) return false;
+                    input.Pressed = BattleButtons.Cancel;
+                    UpdateContext(input);
+                    return IsShipTransitioning || !isDocked;
+                case AiPilotAction.SelectCard:
+                    if (!shipDocked || !buildingPlacement.ShopOpen || slot < 0 || slot >= BattleCards.SlotCount ||
+                        buildingPlacement.GetSlot(slot)?.prefab == null) return false;
+                    buildingPlacement.SelectSlot(slot);
+                    return buildingPlacement.SelectedSlot == slot;
+                case AiPilotAction.Purchase:
+                    if (!shipDocked || !buildingPlacement.ShopOpen || buildingPlacement.IsCarrying) return false;
+                    UpdateContext(input);
+                    return buildingPlacement.IsCarrying;
+                case AiPilotAction.CancelCarry:
+                    if (!buildingPlacement.IsCarrying) return false;
+                    input.Pressed = BattleButtons.Cancel;
+                    UpdateContext(input);
+                    return !buildingPlacement.IsCarrying;
+                case AiPilotAction.BuildingInteraction:
+                    if (isDocked || shipDocked || buildingPlacement.IsCarrying || !target || target == buildingPlacement.Ship) return false;
+                    FindContextTarget();
+                    if (focus != target) return false;
+                    UpdateContext(input);
+                    return isDocked;
+                default: return false;
+            }
+        }
+
+        internal bool AiDockInvalid => isDocked && (!ValidDock || DockPoint == null);
+        internal bool AiTransitionBusy => IsShipTransitioning || transitCompletedFrame == Time.frameCount;
+
+        internal bool ApplyAiTowerCommand(Transform target, Vector2 aim, bool fire, bool upgrade)
+        {
+            if (!enemyPilot || !CanOperate() || !isDocked || !ValidDock || !target ||
+                target != (dockedTower ? dockedTower.transform : dockedShield.transform)) return false;
+            var level = target.GetComponent<BuildingUpgrade>();
+            int previousLevel = level ? level.CurrentLevel : 0;
+            var input = new BattleControls { Aim = Vector2.ClampMagnitude(aim, 1f) };
+            if (upgrade) input.Pressed = BattleButtons.Upgrade;
+            else if (fire) input.Pressed = BattleButtons.Action;
+            UpdateContext(input);
+            return upgrade ? level && level.CurrentLevel > previousLevel : !fire || !isDocked;
         }
 
         private void UpdateContext(BattleControls input)
@@ -571,7 +641,7 @@ namespace PirateGame.Gameplay.Buildings
 
             motor.SetMoveInput(Vector2.zero);
             motor.SetMovementEnabled(true);
-            if (localInput && !online) localInput.enabled = true;
+            if (localInput && !online && !enemyPilot) localInput.enabled = true;
         }
 
         private void SetShipPosition(Vector3 position)
@@ -637,7 +707,7 @@ namespace PirateGame.Gameplay.Buildings
 
         private void FixedUpdate()
         {
-            if (!CanOperate()) return;
+            if (enemyPilot ? !enemyPilot.CanAct : !CanOperate()) return;
             if (IsShipTransitioning) AdvanceShipTransit();
             else if (shipDocked)
             {
@@ -650,7 +720,7 @@ namespace PirateGame.Gameplay.Buildings
 
         private void TryDock()
         {
-            if ((!online && (!localInput || !localInput.enabled)) || !buildingPlacement.enabled || buildingPlacement.IsCarrying) return;
+            if ((!online && !enemyPilot && (!localInput || !localInput.enabled)) || !buildingPlacement.enabled || buildingPlacement.IsCarrying) return;
             CannonTower cannon = nearbyCannon;
             ShieldTower shield = nearbyShield;
             if (cannon != null) { if (cannon.CooldownRemaining > 0f || !cannon.TryOccupy(owner)) return; }
@@ -698,7 +768,7 @@ namespace PirateGame.Gameplay.Buildings
             ClearPrompt();
             bool canResume = CanOperate();
             if (motor != null) { motor.SetMoveInput(Vector2.zero); motor.SetMovementEnabled(canResume); }
-            if (localInput != null) localInput.enabled = canResume;
+            if (localInput != null) localInput.enabled = canResume && !enemyPilot;
             if (buildingPlacement != null) { buildingPlacement.SuppressActionThisFrame(); buildingPlacement.enabled = true; }
             Debug.Log($"[Tower] {owner} undocked.");
         }
@@ -743,6 +813,7 @@ namespace PirateGame.Gameplay.Buildings
         }
         private void OnDisable()
         {
+            if (enemyPilot) enemyPilot.Cancel();
             pendingReplicaCargo = false;
             if (buildingPlacement && (shipDocked || IsShipTransitioning)) AbortShipTransit();
             Undock();

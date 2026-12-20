@@ -160,6 +160,7 @@ namespace PirateGame.Gameplay.Buildings
             new CannonBallistics();
 
         public TerritoryOwner Owner => owner;
+        internal Vector2 FlightVelocity => velocity;
         public float Lifetime => lifetime;
         public float CollisionRadius => collisionRadius;
 

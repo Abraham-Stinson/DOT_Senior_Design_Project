@@ -1,6 +1,8 @@
 
 using System.Collections.Generic;
+using System;
 using PirateGame.Gameplay.Buildings;
+using PirateGame.Gameplay.AI;
 using PirateGame.Gameplay.Territory;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -35,6 +37,9 @@ namespace PirateGame.Gameplay
         BattleLaunchContext context;
         bool standalone, paused;
         int resumedFrame = -1;
+        private AiPilotDriver enemyPilot;
+        private AiPilotDriver dispatchingPilot;
+        private BattleMatch match;
 
         bool IsBound => !IsOnline && (standalone || (launch && launch.Context == context && context != null));
         public OnlineBattle Online { get; private set; }
@@ -58,7 +63,41 @@ namespace PirateGame.Gameplay
 
         internal static bool CanControl(Scene scene,TerritoryOwner owner) =>
             fields.TryGetValue(scene.handle,out var field) && (field.IsRunning && field.HumanSeat(owner) ||
+                field.dispatchingPilot && field.dispatchingPilot.Team == owner && field.CanDrive(field.dispatchingPilot) ||
                 field.Online && field.Online.Simulating && field.Online.HasSeat(owner));
+
+        internal bool CanDrive(AiPilotDriver pilot) => pilot && pilot == enemyPilot && IsRunning &&
+            launch.IsAuthority && match && !match.Ending &&
+            (gameMode == BattleMode.BattleVsAI || gameMode == BattleMode.Campaign && match.EnemyAiAllowed);
+
+        internal bool EnemySeatCurrent => !standalone && launch && context != null && launch.Context == context &&
+            gameMode is (BattleMode.Campaign or BattleMode.BattleVsAI) && match && !match.Ending;
+
+        // Only a local offline match with an enemy seat can bind this pilot.
+        public bool TryBindEnemyPilot(out AiPilotDriver pilot)
+        {
+            pilot = null;
+            if (!EnemySeatCurrent) return false;
+            if (!enemyPilot)
+            {
+                var team = context.LocalTeam == TerritoryOwner.Blue ? TerritoryOwner.Red : TerritoryOwner.Blue;
+                var motor = team == TerritoryOwner.Blue ? player1Motor : player2Motor;
+                if (!motor || !motor.TryGetComponent<ZeppelinTowerController>(out var controller) ||
+                    controller.Placement == null || controller.Placement.Owner != team) return false;
+                enemyPilot = motor.gameObject.AddComponent<AiPilotDriver>();
+                enemyPilot.Bind(this,motor,controller,team);
+            }
+            pilot = enemyPilot;
+            return true;
+        }
+
+        internal bool Dispatch(AiPilotDriver pilot,Func<bool> action)
+        {
+            if (!CanDrive(pilot) || dispatchingPilot) return false;
+            dispatchingPilot = pilot;
+            try { return action(); }
+            finally { dispatchingPilot = null; }
+        }
 
         internal static bool OfflineControlsSuspended(Scene scene) =>
             fields.TryGetValue(scene.handle, out var field) && !field.IsOnline &&
@@ -119,11 +158,15 @@ namespace PirateGame.Gameplay
 #endif
             ConfigurePlayers();
             if (launch && launch.IntroductionPending) SetOfflinePaused(true);
-            gameObject.AddComponent<BattleMatch>().Bind(gameMode, context != null ? launch : null);
+            match = gameObject.AddComponent<BattleMatch>();
+            match.Bind(gameMode, context != null ? launch : null);
         }
 
         void Start()
         {
+            if (TryBindEnemyPilot(out var pilot))
+                pilot.gameObject.AddComponent<EnemyAiBrain>().Bind(pilot,match,context);
+
             // Enumerate the online terrain after Unity has finished activating the scene roots.
             if (IsOnline && context != null)
             {
@@ -170,7 +213,6 @@ namespace PirateGame.Gameplay
                     player1Input.enabled = IsBound && HumanSeat(TerritoryOwner.Blue);
                     player2Input.enabled = IsBound && HumanSeat(TerritoryOwner.Red);
 
-                    // The opponent can receive AI commands in a later milestone.
                     break;
 
                 case BattleMode.LocalPvP:

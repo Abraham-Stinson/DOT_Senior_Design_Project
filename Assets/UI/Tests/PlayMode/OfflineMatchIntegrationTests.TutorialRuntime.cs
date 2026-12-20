@@ -18,7 +18,9 @@ namespace PirateGame.UI.Tests
     {
         const TerritoryOwner TutorialsBlue = TerritoryOwner.Blue;
 
-        [UnityTest] public IEnumerator CampaignTutorialArrowKeysThroughFreeCombat()
+        [UnityTest] public IEnumerator CampaignTutorialArrowKeysThroughFreeCombat() => RunCampaignTutorialArrowKeys();
+
+        IEnumerator RunCampaignTutorialArrowKeys()
         {
             yield return KeyPress(Key.Enter);
             yield return Until(() => ui.Current == Page.Campaign, "Open Campaign with the keyboard");
