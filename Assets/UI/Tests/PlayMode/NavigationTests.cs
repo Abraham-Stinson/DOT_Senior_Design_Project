@@ -90,11 +90,14 @@ namespace PirateGame.UI.Tests
             Assert.IsFalse(ui.View.Item("campaign").GetComponent<Button>().IsInteractable());
             yield return KeyDown(Key.Escape); Assert.IsFalse(ui.QuitOpen); yield return Release();
             Click("settings"); PageIs(Page.Settings);
-            ui.View.Item("master").GetComponent<Slider>().value=.37f; Click("apply");
-            Assert.AreEqual(.37f,AudioListener.volume,.001f);
-            Click("tab1"); Assert.IsTrue(ui.View.Item("display").activeInHierarchy);
-            Click("tab2"); Assert.IsFalse(ui.View.Item("apply").GetComponent<Button>().IsInteractable());
-            Click("back"); Click("credits"); PageIs(Page.Credits); Click("back"); PageIs(Page.MainMenu);
+            yield return Release();
+            Assert.IsTrue(GameObject.Find("Resolution Row"));
+            yield return KeyDown(Key.RightArrow); yield return Release();
+            Assert.IsTrue(GameObject.Find("VSync Row"));
+            yield return KeyDown(Key.D); yield return Release();
+            Assert.IsTrue(GameObject.Find("Master Volume Row"));
+            yield return KeyDown(Key.Escape); yield return Release();
+            Click("credits"); PageIs(Page.Credits); Click("back"); PageIs(Page.MainMenu);
         }
 
         [UnityTest] public IEnumerator CampaignPreviewUnlockIsFirstWinOnlyAndShopIsContextual()

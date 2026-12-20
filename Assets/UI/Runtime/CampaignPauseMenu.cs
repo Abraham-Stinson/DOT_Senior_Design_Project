@@ -150,7 +150,7 @@ namespace PirateGame.UI
             Escape();
         }
 
-        public void TickSkirmish(Action closeSettings)
+        public void TickSkirmish(Action<SettingsMenuView.Input> readSettings)
         {
             if (state == State.Playing) return;
             UpdateDeviceOptions();
@@ -165,6 +165,14 @@ namespace PirateGame.UI
                 return;
             }
             if (switchFrame == Time.frameCount || state == State.Transition) return;
+            if (state == State.Settings)
+            {
+                // Losing the owner returns through Settings' back path, including rollback of an open display confirmation.
+                var ownerInput = ReadInput(ownerSeat,false);
+                readSettings(new SettingsMenuView.Input(ownerInput.Horizontal,ownerInput.Vertical,ownerInput.Confirm,
+                    ownerInput.Released,ownerInput.Back || LocalPvP && Device(ownerSeat) == null));
+                return;
+            }
             int seat = ownerSeat;
             bool emergency = false;
             if (LocalPvP && Device(seat) == null)
@@ -175,14 +183,7 @@ namespace PirateGame.UI
             var input = ReadInput(seat,emergency);
             if (input.Back)
             {
-                if (state == State.Settings) closeSettings();
-                else Escape();
-                return;
-            }
-            if (state == State.Settings)
-            {
-                MoveSettings(input.Horizontal,input.Vertical);
-                Submit(input.Released,input.Confirm);
+                Escape();
                 return;
             }
             bool confirming = state == State.Confirming;
@@ -268,15 +269,6 @@ namespace PirateGame.UI
                 buttons[next].Select();
                 return;
             }
-        }
-
-        private static void MoveSettings(int x,int y)
-        {
-            var events = EventSystem.current;
-            if (!events || !events.currentSelectedGameObject || x == 0 && y == 0) return;
-            var direction = y < 0 ? MoveDirection.Up : y > 0 ? MoveDirection.Down : x < 0 ? MoveDirection.Left : MoveDirection.Right;
-            var move = new AxisEventData(events) { moveDir = direction, moveVector = new Vector2(x,-y) };
-            ExecuteEvents.Execute(events.currentSelectedGameObject,move,ExecuteEvents.moveHandler);
         }
 
         private void Submit(bool released,bool confirm)

@@ -15,6 +15,7 @@ namespace PirateGame.UI
         [SerializeField] private Image icon;
         [SerializeField] private bool emphasized;
         private Coroutine submit;
+        internal MenuKitStyle Style => style;
 
         internal void SetEmphasized(bool value)
         {

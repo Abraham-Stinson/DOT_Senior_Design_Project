@@ -54,9 +54,10 @@ namespace PirateGame.UI
         private BattlePreviewPresenter battlePreview;
         public bool MapVisible => peeking || held;
         public bool ReadyPreview { get; private set; }
-        private bool resultContinue, resultMainMenu, showReward, peeking, held, titlePressed, focusedField, previouslyFocused, stagedFullscreen;
-        private int difficulty, dialogue, shopSlot, tab, switchedFrame;
+        private bool resultContinue, resultMainMenu, showReward, peeking, held, titlePressed, focusedField, previouslyFocused;
+        private int difficulty, dialogue, shopSlot, switchedFrame;
         private Page settingsBack, pauseBack;
+        private SettingsMenuView settings;
         private ulong observedLobby;
         private float refreshAt;
         private Vector2 speechStart, captionStart;
@@ -216,6 +217,7 @@ namespace PirateGame.UI
         bool ViewingResult => launch.Result.HasValue && Current is Page.Victory or Page.Defeat && View.gameObject.activeInHierarchy;
         void OnDestroy()
         {
+            ClearSettings();
             ClearTutorial();
             campaignPause?.Dispose();
             ClearBattleResult();
@@ -253,7 +255,7 @@ namespace PirateGame.UI
         }
         static bool Prep(Page p) => p == Page.Local || p == Page.AI || p == Page.Mission || p == Page.Lobby;
         bool campaignSubmitArmed;
-        bool UseMenuNavigation => Current != Page.Campaign && !OfflinePrep;
+        bool UseMenuNavigation => Current is not (Page.Campaign or Page.Settings) && !OfflinePrep;
         RectTransform Rect(Page page, string key) => screens[(int)page].Item(key).GetComponent<RectTransform>();
         void Focus(string key)
         {
@@ -269,6 +271,7 @@ namespace PirateGame.UI
         }
         void Go(Page page, bool showPage = true)
         {
+            if (page != Page.Settings) ClearSettings();
             var selected = EventSystem.current?.currentSelectedGameObject;
             if (Current == Page.MainMenu && page != Page.MainMenu && selected && selected.GetComponent<MenuKitButton>())
                 foreach (var entry in View.references)
@@ -294,7 +297,7 @@ namespace PirateGame.UI
             switchedFrame = Time.frameCount;
             held = peeking = false;
             foreach (var screen in screens) screen.gameObject.SetActive(showPage && screen.page == page);
-            if (!showPage) return;
+            if (!showPage || page == Page.Settings) return;
             Refresh();
             Focus(DefaultFocus());
         }
@@ -377,10 +380,11 @@ namespace PirateGame.UI
                 }
                 else
                 {
-                    campaignPause?.TickSkirmish(ClosePausedSettings);
+                    campaignPause?.TickSkirmish(TickSettings);
                     return;
                 }
             }
+            if (settings != null) { TickSettings(SettingsMenuView.ReadKeyboard(Keyboard.current)); return; }
             if (launch.Busy && !ViewingResult && !InBattleSettings) return;
             if (Current == Page.Title && titlePressed) { titlePressed = false; Execute(Command.Start); return; }
             if (switchedFrame == Time.frameCount || focusedField) return;
@@ -425,26 +429,49 @@ namespace PirateGame.UI
 
         private void OpenSettings()
         {
+            if (settings != null) return;
             settingsBack = Current;
-            tab = 0;
-            stagedFullscreen = Screen.fullScreen;
-            screens[(int)Page.Settings].Item("master").GetComponent<Slider>().SetValueWithoutNotify(AudioListener.volume);
+            bool paused = campaignPause?.IsSettings == true;
+            Sprite backdrop = null;
+            Color? dim = null;
+            if (paused) dim = campaignPausePrefab.transform.Find("BackgroundDimmer").GetComponent<Image>().color;
+            else
+                foreach (var image in screens[(int)Page.MainMenu].GetComponentsInChildren<Image>(true))
+                    if (image.name == "Main Menu Background") { backdrop = image.sprite; break; }
             Go(Page.Settings);
+            foreach (Transform legacy in View.transform) legacy.gameObject.SetActive(false);
+            if (EventSystem.current) EventSystem.current.sendNavigationEvents = false;
+            settings = new SettingsMenuView(View.transform,confirmationDialogPrefab,
+                new SettingsState(SettingsStartup.Platform,SettingsStartup.Store),
+                backdrop,dim,preparationArtwork.title,preparationArtwork.bold,preparationArtwork.extra,preparationArtwork.button,CloseSettings);
         }
 
         private void OpenPausedSettings()
         {
             launch.menuScreens.SetActive(true);
             OpenSettings();
-            if (launch.Context.Mode != BattleMode.Campaign && EventSystem.current)
-                EventSystem.current.sendNavigationEvents = false;
         }
 
-        private void ClosePausedSettings()
+        private void TickSettings(SettingsMenuView.Input input) =>
+            settings?.Tick(input,Time.realtimeSinceStartupAsDouble);
+
+        private void ClearSettings()
         {
-            launch.menuScreens.SetActive(false);
-            Current = settingsBack;
-            campaignPause.ShowPause();
+            settings?.Dispose();
+            settings = null;
+        }
+
+        private void CloseSettings()
+        {
+            bool paused = InBattleSettings;
+            ClearSettings();
+            if (paused)
+            {
+                launch.menuScreens.SetActive(false);
+                Current = settingsBack;
+                campaignPause.ShowPause();
+            }
+            else Go(settingsBack);
         }
 
         private void RestartPausedCampaign()
@@ -783,7 +810,7 @@ namespace PirateGame.UI
                 }
                 return;
             }
-            if (InBattleSettings && command is not (Command.Back or Command.Tab or Command.Fullscreen or Command.ResetSettings or Command.ApplySettings)) return;
+            if (InBattleSettings && command is not (Command.Back)) return;
             if (QuitOpen && command != Command.CancelQuit && command != Command.ConfirmQuit && command != Command.Back) return;
             if (SkirmishPrep && MapVisible && command is Command.Slot or Command.Choice or Command.Fight or Command.JoinSecond) return;
             switch (command)
@@ -905,17 +932,6 @@ namespace PirateGame.UI
                     Go(Page.MainMenu); break;
                 case Command.Settings:
                     OpenSettings(); break;
-                case Command.Tab: tab=arg; Refresh(); Focus("tab" + arg); break;
-                case Command.Fullscreen: stagedFullscreen=!stagedFullscreen; Refresh(); break;
-                case Command.ResetSettings:
-                    if (tab == 0) View.Item("master").GetComponent<Slider>().value=1;
-                    if (tab == 1) stagedFullscreen=false;
-                    Refresh(); View.Label("settingsNotice", "Default value selected"); break;
-                case Command.ApplySettings:
-                    if (tab==0) AudioListener.volume=View.Item("master").GetComponent<Slider>().value;
-                    if (tab==1 && !Application.isEditor) Screen.fullScreen=stagedFullscreen;
-                    View.Label("settingsNotice", tab == 0 ? "Master volume applied" : "Display mode applied");
-                    break;
             }
         }
         private void OpenSkirmishMaps(PreviewMode mode, string focus)
@@ -1365,7 +1381,7 @@ namespace PirateGame.UI
         }
         public void Back()
         {
-            if (InBattleSettings) { ClosePausedSettings(); return; }
+            if (settings != null) { TickSettings(new SettingsMenuView.Input(0,0,false,true,true)); return; }
             if (Current == Page.Campaign && View.GetComponent<CampaignMapScreen>().IsEntering) return;
             if (launch.Busy)
             {
@@ -1393,7 +1409,7 @@ namespace PirateGame.UI
                 case Page.Hud: Execute(Command.Pause); break;
                 case Page.Shop: Go(Page.Hud); break;
                 case Page.Pause: Go(pauseBack); break;
-                case Page.Settings: Go(settingsBack); break;
+
                 case Page.Victory: case Page.Defeat: ReturnToMode(); break;
             }
         }
@@ -1493,16 +1509,7 @@ namespace PirateGame.UI
                     v.Label("replayCaption", result.Mode == BattleMode.Campaign ? "RETRY" : "REPLAY");
                     v.Label("destination", "CONTINUE");
                     break;
-                case Page.Settings:
-                    v.Show("audio",tab==0); v.Show("display",tab==1); v.Show("controls",tab==2);
-                    v.Enable("reset",tab!=2); v.Enable("apply",tab==0 || tab==1 && !Application.isEditor);
-                    v.Label("settingsNotice", tab == 1 && Application.isEditor ? "Apply display changes in the Windows player" : "");
-                    for (int i=0;i<3;i++)
-                    {
-                        v.Item("tabFace"+i).GetComponent<Image>().color=i==tab ? theme.activeFace : theme.inactiveFace;
-                        v.Item("tabText"+i).GetComponent<TMP_Text>().color=i==tab ? theme.activeText : theme.inactiveText;
-                    }
-                    v.Label("mode",stagedFullscreen?"Fullscreen":"Windowed"); break;
+
             }
         }
     }

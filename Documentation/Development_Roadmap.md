@@ -1,6 +1,6 @@
 # Geliştirme yol haritası
 
-**M4.8 — Skirmish UI tamamlandı.** Local PvP ve Battle vs AI menü ve gameplay arayüz döngüleri kapatıldı. M4.8-F kullanıcı manuel kabulü geçti. Battle Preparation geçici kabul aldı. Nihai görsel ve etkileşim kabulü ilk sürüm öncesi zorunlu **REV-005** kapsamında açık. Sıradaki aşama **M4.9 — Multiplayer UI Design**. Enemy AI ve Easy, Normal, Hard davranış farkları **M4.13** kapsamında ele alınacak. REV-004 font seçimi kullanıcı kararını bekliyor. [M4.8 kapanış raporu](QA/M4_8_G_Skirmish_Final_Acceptance.md) · [M4.12 kapanış kaydı](QA/M4_12_F_Final_Acceptance.md) · [REV-003 kapanış kaydı](QA/REV_003_Final_Acceptance.md) · [M4.7 kapanış kaydı](QA/M4_7_Final_Acceptance.md) · [M4.6 kapanış kaydı](QA/M4_6_Final_Acceptance.md)
+**M4.8 — Skirmish UI tamamlandı.** Local PvP ve Battle vs AI menü ve gameplay arayüz döngüleri kapatıldı. M4.8-F kullanıcı manuel kabulü geçti. Battle Preparation geçici kabul aldı. Nihai görsel ve etkileşim kabulü ilk sürüm öncesi zorunlu **REV-005** kapsamında açık. **M4.10 — Settings UI & Persistence tamamlandı ve manuel kabulü geçti.** M4.9 Multiplayer UI ve M4.11 Credits UI kullanıcı kararıyla ertelendi. Sıradaki aktif geliştirme **M4.13 — Enemy AI**. Easy, Normal ve Hard davranış farkları bu aşamada ele alınacak. REV-004 font seçimi kullanıcı kararını bekliyor. [M4.10 kapanış raporu](QA/M4_10_D_Settings_Final_Acceptance.md) · [M4.8 kapanış raporu](QA/M4_8_G_Skirmish_Final_Acceptance.md) · [M4.12 kapanış kaydı](QA/M4_12_F_Final_Acceptance.md) · [REV-003 kapanış kaydı](QA/REV_003_Final_Acceptance.md) · [M4.7 kapanış kaydı](QA/M4_7_Final_Acceptance.md) · [M4.6 kapanış kaydı](QA/M4_6_Final_Acceptance.md)
 
 | Sıra | Aşama | Durum ve kapsam |
 |---|---|---|
@@ -43,10 +43,10 @@
 | 38 | M4.8-A/B — Skirmish UI | **Tamamlandı.** Battle Type Selection, Map Selection ve Random Map kullanıcı manuel kabulü geçti. |
 | 39 | M4.12 — Building Card Design | **Tamamlandı.** Envanter, ortak PSD, artwork, kart durumları ve canlı HQ entegrasyonu kabul edildi. [Kapanış raporu](QA/M4_12_F_Final_Acceptance.md) |
 | 40 | M4.8-C–G — Skirmish UI | **M4.8 tamamlandı.** M4.8-C geçici kabulle kapatıldı. M4.8-D–F kullanıcı manuel kabulü geçti. Battle Preparation nihai görsel kabulü REV-005 kapsamında açık. [Kapanış raporu](QA/M4_8_G_Skirmish_Final_Acceptance.md) |
-| 41 | M4.9 — Multiplayer UI Design | **Sıradaki aşama.** Lobby, Multiplayer Pause ve sonuç ekranı, canlı yerel menü ve simülasyon doğrulaması. |
-| 42 | M4.10 — Settings UI | Settings ekranının nihai tasarımı. |
-| 43 | M4.11 — Credits UI | Credits ekranının nihai tasarımı. |
-| 44 | M4.13 — Enemy AI | **Ertelendi.** Kart tasarımı ve M4.8–M4.11 UI çalışmaları sonrasında rakip karar ve kontrol davranışları mevcut aktivasyon iznine bağlanacak. |
+| 41 | M4.9 — Multiplayer UI Design | **Kullanıcı kararıyla geçici olarak ertelendi.** Lobby, Multiplayer Pause ve sonuç ekranı, canlı yerel menü ve simülasyon doğrulaması. |
+| 42 | M4.10 — Settings UI & Persistence | **Tamamlandı.** M4.10-A görsel kabulü ile M4.10-B ve C manuel kabulleri kaydedildi. M4.10-D kapanışı tamamlandı. Music ve SFX işitsel kabulü ses assetleri üretimine bağlı açık QA maddesi. [Kapanış raporu](QA/M4_10_D_Settings_Final_Acceptance.md) |
+| 43 | M4.11 — Credits UI | **Kullanıcı kararıyla ertelendi.** Credits ekranının nihai tasarımı. |
+| 44 | M4.13 — Enemy AI | **Sıradaki aktif geliştirme.** Rakip karar ve kontrol davranışları mevcut aktivasyon iznine bağlanacak. Easy, Normal ve Hard davranış farkları bu aşamada ele alınacak. |
 | 45 | M4.14 — Gameplay & Challenge Balancing | Campaign_01 ekonomisi, eğitim sırasında biriken altının Speed ve serbest savaş üzerindeki etkisi, savaş dengesi ve geçici challenge eşikleri. |
 | 46 | M4.15 — Campaign Progression & Save System | Kalıcı bölüm, yıldız ve tutorial tamamlanma kayıtları. |
 | 47 | İlk oynanabilir sürüm | Nihai QA ve Windows build. |
@@ -92,3 +92,5 @@ REV-001 ve REV-002 ertelendi ve ilk sürüm teslimi öncesinde zorunlu kalem ola
 Local PvP için fiziksel klavye + gamepad ve iki ayrı fiziksel gamepad kabulü bekliyor. Katılım, ayırma, çıkarma ve yeniden bağlama kontrolleri bu QA maddesine dahil.
 
 Campaign sonuç/Replay zaman aşımı ayrı bir QA bulgusu olarak açık. M4.8-C1 sırasında değişiklik öncesi kopyada da yeniden üretildi. [Cihaz ayrımı doğrulaması](QA/M4_8_C1_Local_PvP_Input_Device_Separation.md)
+
+Settings Music ve SFX işitsel kabulü açık. Mixer parametreleri doğrulandı. Müzik ve gameplay ses efektleri üretildikten sonra oyun içinde dinleme testi yapılacak. [M4.10 kapanış raporu](QA/M4_10_D_Settings_Final_Acceptance.md)
