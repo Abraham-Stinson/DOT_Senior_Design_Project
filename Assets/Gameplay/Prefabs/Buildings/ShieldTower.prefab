@@ -440,9 +440,7 @@ MonoBehaviour:
   barWidth: 0.8
   barHeight: 0.09
   sortingOrder: 19
-  criticalHealth: 5
   hitDisplaySeconds: 1.5
-  criticalCannonData: {fileID: 0}
 --- !u!114 &7670612926705730610
 MonoBehaviour:
   m_ObjectHideFlags: 0

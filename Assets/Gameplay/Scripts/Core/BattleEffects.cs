@@ -31,7 +31,6 @@ namespace PirateGame.Gameplay
             public Burst demolition = new(.83f), headquarters = new(.98f), balloonBurst = new(.32f);
             public Burst water = new(.40f), tenderWake = new(.50f);
             public Burst cannonContactFlash = new(.126f), cannonContactSparks = new(.19f), cannonContactSmoke = new(.46f);
-            public CriticalBurnView.Settings criticalBurn = new();
             [Min(.05f)] public float cannonContactWidth = .60f;
             [Min(.03f)] public float shellTrailInterval = .073f;
         }
@@ -75,8 +74,6 @@ namespace PirateGame.Gameplay
         private readonly Settings settings;
         private readonly System.Random random = new();
         private Texture2D atlas;
-        private CriticalBurnView.Artwork criticalArt;
-        private bool triedCriticalArt;
 
         internal BattleEffects(Transform parent, Settings settings)
         {
@@ -107,37 +104,6 @@ namespace PirateGame.Gameplay
                 effects.cannonHits.Count >= Capacity) return true;
             effects.EmitCannonContact(point, outward.sqrMagnitude > .0001f ? outward.normalized : Vector2.up, Mathf.Clamp01(severity));
             return true;
-        }
-
-        internal static CriticalBurnView CreateCriticalBurn(Transform parent, int healthBarOrder)
-        {
-            var effects = For(parent.gameObject.scene);
-            if (effects == null || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return null;
-            if (!effects.triedCriticalArt)
-            {
-                effects.triedCriticalArt = true;
-                effects.criticalArt = CriticalBurnView.Artwork.Load();
-            }
-            return effects.criticalArt == null ? null :
-                new CriticalBurnView(parent, healthBarOrder, effects, effects.settings.criticalBurn, effects.criticalArt);
-        }
-
-        internal void EmitCriticalSmoke(Vector2 origin, Sprite artwork, CriticalBurnView.Settings style, int variant, int order)
-        {
-            float scale = Mathf.Max(.05f, style.smokeStartScale);
-            float growth = Mathf.Max(0f, style.smokeEndScale / scale - 1f);
-            Vector2 drift = new(.11f + (variant - 1) * .075f, style.smokeRiseSpeed);
-            Add(Shape.Puff, origin, drift, Vector2.one * scale, new Color(1f, 1f, 1f, style.smokeOpacity),
-                new Burst(style.smokeLifetime), 1f, -.06f, growth, (variant - 1) * 11f, 10f - 9f * variant,
-                order: order, artwork: artwork, name: "Critical burn smoke");
-        }
-
-        internal void EmitCriticalEmbers(Vector2 origin, Sprite artwork, int order)
-        {
-            Add(Shape.Shard, origin, new Vector2(-.23f, .64f), Vector2.one * .22f, Color.white,
-                new Burst(.39f), 1f, .31f, -.45f, -24f, 90f, order: order, artwork: artwork, name: "Critical burn ember");
-            Add(Shape.Shard, origin, new Vector2(.24f, .82f), Vector2.one * .19f, Color.white,
-                new Burst(.48f), 1f, .31f, -.45f, 29f, -110f, order: order, artwork: artwork, name: "Critical burn ember");
         }
 
         private void EmitCannonContact(Vector2 point, Vector2 outward, float severity)
@@ -314,14 +280,13 @@ namespace PirateGame.Gameplay
         }
 
         private void Add(Shape shape, Vector2 p, Vector2 velocity, Vector2 size, Color color, Burst burst,
-            float life, float gravity, float growth, float rotation, float spin, float delay = 0f, int order = 17,
-            Sprite artwork = null, string name = "VFX particle")
+            float life, float gravity, float growth, float rotation, float spin, float delay = 0f, int order = 17)
         {
             if (live.Count >= Capacity || burst.intensity <= 0f || burst.duration <= 0f || size.x <= 0f) return;
-            if (!artwork && !atlas) CreateSprites();
+            if (!atlas) CreateSprites();
             var renderer = AcquireRenderer();
-            renderer.name = name;
-            renderer.sprite = artwork ? artwork : sprites[(int)shape];
+            renderer.name = "VFX particle";
+            renderer.sprite = sprites[(int)shape];
             renderer.sortingOrder = order;
             renderer.transform.SetPositionAndRotation(p, Quaternion.Euler(0f, 0f, rotation));
             size *= Mathf.Sqrt(burst.intensity);
@@ -442,7 +407,6 @@ namespace PirateGame.Gameplay
             if (cannonHitFrames != null)
                 foreach (var sprite in cannonHitFrames)
                     if (sprite) UnityEngine.Object.Destroy(sprite);
-            criticalArt?.Dispose();
             if (atlas) UnityEngine.Object.Destroy(atlas);
         }
     }

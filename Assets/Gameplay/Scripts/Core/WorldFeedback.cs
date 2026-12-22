@@ -2,14 +2,13 @@ using UnityEngine;
 
 namespace PirateGame.Gameplay
 {
-    // Building-attached feedback. Emitted smoke fades in the battle's world-space pool.
+    // Building-attached focus, damage and upgrade feedback.
     internal sealed class WorldFeedback : MonoBehaviour
     {
         static Texture2D texture;
         static Sprite sprite;
         static int users;
         SpriteRenderer glow, flash;
-        CriticalBurnView criticalBurn;
         int order;
         bool ownsResource;
 
@@ -49,7 +48,7 @@ namespace PirateGame.Gameplay
             return item;
         }
 
-        internal void Present(bool focus, bool docked, bool critical, float damageTint, bool upgraded, Vector2 anchor)
+        internal void Present(bool focus, bool docked, float damageTint, bool upgraded)
         {
             if (focus && !glow) glow = Make("Focus halo", 8);
             if (glow)
@@ -66,21 +65,7 @@ namespace PirateGame.Gameplay
                 flash.color = damageTint > 0f ? new(1f,.58f,.48f,damageTint) : new(1f,.89f,.50f,.55f);
                 flash.transform.localScale = Vector3.one * (1.2f + .14f * Mathf.Sin(Time.time * 22));
             }
-            PresentCritical(critical, anchor);
         }
-
-        void PresentCritical(bool active, Vector2 anchor)
-        {
-            if (!active)
-            {
-                criticalBurn?.Stop();
-                return;
-            }
-            criticalBurn ??= BattleEffects.CreateCriticalBurn(transform, order);
-            criticalBurn?.Present(anchor);
-        }
-
-        void OnDisable() => criticalBurn?.Stop();
 
         void OnDestroy()
         {

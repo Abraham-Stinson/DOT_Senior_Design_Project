@@ -30,8 +30,6 @@ namespace PirateGame.Gameplay.Combat
         private Transform barRoot;
         private SpriteRenderer barBackground;
         private GameplayPresentationTheme barTheme;
-        [SerializeField, Range(0f, 1f)] float criticalHealthFraction = .25f;
-        [SerializeField] Vector2 criticalBurnAnchorOffset;
         [SerializeField, Min(.1f)] float hitDisplaySeconds = 1.5f;
         SpriteRenderer[] segments;
         TextMeshPro healthLabel;
@@ -104,7 +102,7 @@ namespace PirateGame.Gameplay.Combat
             if (BattleSessionBootstrap.IntroductionPending(scene))
             {
                 if (barRoot) barRoot.gameObject.SetActive(false);
-                feedback.Present(false, false, false, 0f, false, default);
+                feedback.Present(false, false, 0f, false);
                 return;
             }
             bool building = construction && !construction.Completed;
@@ -122,11 +120,8 @@ namespace PirateGame.Gameplay.Combat
                 previousHealth = Health.CurrentHealth;
                 RefreshBar();
             }
-            bool critical = !isShip && !campaignEnded && alive && !building &&
-                Health.HealthNormalized <= criticalHealthFraction && Health.CurrentHealth < Health.MaxHealth;
-            feedback.Present(!campaignEnded && focused && alive, docked, critical,
-                Time.time < damageTintUntil ? damageTintStrength : 0f, construction && Time.time < construction.FeedbackUntil,
-                hitboxOffset + Vector2.up * (hitboxSize.y * .23f) + criticalBurnAnchorOffset);
+            feedback.Present(!campaignEnded && focused && alive, docked,
+                Time.time < damageTintUntil ? damageTintStrength : 0f, construction && Time.time < construction.FeedbackUntil);
         }
 
         private void OnHealthChanged(int current, int maximum)
