@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using PirateGame.Gameplay.Territory;
 using PirateGame.Gameplay.Terrain;
+using PirateGame.Gameplay.Combat;
 
 namespace PirateGame.Gameplay.Buildings
 {
@@ -89,7 +90,7 @@ namespace PirateGame.Gameplay.Buildings
 
         internal BattleShotView ReadShot(BattleShotPhase state, float effect = 0) => new()
         {
-            Id = ShotId, Team = (byte)owner, Position = state == BattleShotPhase.Impact ? (Vector2)transform.position : position,
+            Id = ShotId, Team = (byte)owner, Position = state is BattleShotPhase.Impact or BattleShotPhase.BuildingImpact ? (Vector2)transform.position : position,
             Velocity = velocity, Gravity = gravity,
             Level = (byte)currentLevel, Pause = shieldPauseRemaining, Phase = state, Effect = effect
         };
@@ -129,10 +130,14 @@ namespace PirateGame.Gameplay.Buildings
             else if (view.Phase == BattleShotPhase.ShieldPause)
                 BattleEffects.Play(gameObject.scene, BattleEffects.Cue.Shield, view.Position, -view.Velocity);
             if (view.Level > 0) transform.localScale = Vector3.one * (2 * RadiusForLevel(collisionRadius,view.Level));
-            if (view.Phase == BattleShotPhase.Impact)
+            if (view.Phase is BattleShotPhase.Impact or BattleShotPhase.BuildingImpact)
             {
                 hasExploded = true;
-                ShowExplosion(view.Effect);
+                bool authoredHit = view.Phase == BattleShotPhase.BuildingImpact &&
+                    BattleEffects.PlayCannonBuildingHit(gameObject.scene, view.Position, -view.Velocity, view.Effect);
+                if (authoredHit)
+                    BattleViewport.RequestBuildingHitShake(gameObject.scene, view.Effect);
+                ShowExplosion(view.Effect, suppressReplicaImpact: authoredHit || view.Effect <= 0f);
             }
             else
             {
@@ -405,22 +410,33 @@ namespace PirateGame.Gameplay.Buildings
                 string targetName = impact.Health.gameObject.name;
                 var footprint = impact.Health.GetComponent<BuildingFootprint>();
                 var actor = impact.Health.GetComponent<BuildingActor>();
-                bool groundBuilding = footprint && !footprint.IsFloating && actor;
+                var target = impact.Health.GetComponent<CombatTarget>();
+                bool building = footprint && target && !target.IsShip;
                 bool enemy = impact.Health.Owner != owner;
                 float effect = directHitEffectDiameter;
+                bool authoredHit = false;
+                int before = impact.Health.CurrentHealth;
+                int maximum = impact.Health.MaxHealth;
                 if (impact.Health.ApplyDamage(damage))
                 {
-                    bool destroyed = groundBuilding && actor.Destruction?.Reason == DestructionReason.HealthDepleted;
-                    if (destroyed)
+                    int after = impact.Health.CurrentHealth;
+                    float severity = building ? target.CannonHitSeverity(before, after, maximum) : 0f;
+                    if (building && after > 0)
                     {
-                        BattleViewport.RequestShake(gameObject.scene, BattleViewport.Shake.Strong);
-                        effect = Mathf.Max(effect, footprint.HalfSize.magnitude * 2.6f);
+                        authoredHit = true;
+                        BattleEffects.PlayCannonBuildingHit(gameObject.scene, impact.Point, -velocity, severity);
+                        if (enemy)
+                            BattleViewport.RequestBuildingHitShake(gameObject.scene, severity);
+                        effect = severity;
                     }
-                    else if (enemy)
+                    else if (enemy && (!building || !(actor && actor.Destruction?.Reason == DestructionReason.HealthDepleted)))
                         BattleViewport.RequestShake(gameObject.scene, BattleViewport.Shake.Medium);
+
+                    // The building lifecycle owns the sole demolition burst, including on replicas.
+                    if (building && after == 0) effect = 0f;
+                    Debug.Log($"[Cannon Direct Hit] {owner} -> {targetName} | HP: {before} -> {after}/{maximum} | Severity: {severity:F3}");
                 }
-                Debug.Log($"[Cannon Direct Hit] {owner} -> {targetName} | Lv.{currentLevel} | Damage: {damage} | Removed: 0px");
-                ShowExplosion(effect);
+                ShowExplosion(effect, authoredHit);
                 return;
             }
 
@@ -468,14 +484,15 @@ namespace PirateGame.Gameplay.Buildings
             ShowExplosion(explosionRadius * 2f);
         }
 
-        private void ShowExplosion(float effectDiameter)
+        private void ShowExplosion(float effect, bool authoredHit = false, bool suppressReplicaImpact = false)
         {
-            if (!replicaShot && online) online.SendShot(this,BattleShotPhase.Impact,effectDiameter);
-            if (visual && !replicaShot) visual.enabled = false;
-            if (visual && replicaShot)
+            if (!replicaShot && online)
+                online.SendShot(this, authoredHit ? BattleShotPhase.BuildingImpact : BattleShotPhase.Impact, effect);
+            if (visual && (!replicaShot || suppressReplicaImpact)) visual.enabled = false;
+            if (visual && replicaShot && !suppressReplicaImpact)
             {
                 float diameter =
-                    Mathf.Max(0.01f, effectDiameter);
+                    Mathf.Max(0.01f, effect);
 
                 transform.localScale = new Vector3(
                     diameter,

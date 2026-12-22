@@ -30,17 +30,17 @@ namespace PirateGame.Gameplay.Combat
         private Transform barRoot;
         private SpriteRenderer barBackground;
         private GameplayPresentationTheme barTheme;
-        [SerializeField, Min(0)] int criticalHealth = 5;
+        [SerializeField, Range(0f, 1f)] float criticalHealthFraction = .25f;
+        [SerializeField] Vector2 criticalBurnAnchorOffset;
         [SerializeField, Min(.1f)] float hitDisplaySeconds = 1.5f;
-        [SerializeField] BuildingUpgradeData criticalCannonData;
         SpriteRenderer[] segments;
         TextMeshPro healthLabel;
         BuildingUpgrade upgrade;
         BuildingConstruction construction;
         WorldFeedback feedback;
         int previousHealth, shownHealth, shownMaximum;
-        float revealUntil;
-        bool focused, docked;
+        float revealUntil, damageTintUntil, damageTintStrength;
+        bool focused, docked, crossedHalfHealth;
 
         internal void SetInteraction(bool active, bool isDocked)
         {
@@ -104,7 +104,7 @@ namespace PirateGame.Gameplay.Combat
             if (BattleSessionBootstrap.IntroductionPending(scene))
             {
                 if (barRoot) barRoot.gameObject.SetActive(false);
-                feedback.Present(false, false, false, false, false, false);
+                feedback.Present(false, false, false, 0f, false, default);
                 return;
             }
             bool building = construction && !construction.Completed;
@@ -122,11 +122,11 @@ namespace PirateGame.Gameplay.Combat
                 previousHealth = Health.CurrentHealth;
                 RefreshBar();
             }
-            int threshold = criticalCannonData ? criticalCannonData.GetStats(1)?.damage ?? criticalHealth : criticalHealth;
-            feedback.Present(!campaignEnded && focused && alive, docked, !campaignEnded && building,
-                alive && !building && Health.CurrentHealth < Health.MaxHealth && Health.CurrentHealth <= threshold,
-                revealUntil - Time.time > hitDisplaySeconds - .2f,
-                construction && Time.time < construction.FeedbackUntil);
+            bool critical = !isShip && !campaignEnded && alive && !building &&
+                Health.HealthNormalized <= criticalHealthFraction && Health.CurrentHealth < Health.MaxHealth;
+            feedback.Present(!campaignEnded && focused && alive, docked, critical,
+                Time.time < damageTintUntil ? damageTintStrength : 0f, construction && Time.time < construction.FeedbackUntil,
+                hitboxOffset + Vector2.up * (hitboxSize.y * .23f) + criticalBurnAnchorOffset);
         }
 
         private void OnHealthChanged(int current, int maximum)
@@ -136,12 +136,31 @@ namespace PirateGame.Gameplay.Combat
             {
                 revealUntil = Time.time + hitDisplaySeconds;
                 if (current > 0)
-                    BattleEffects.Play(gameObject.scene, BattleEffects.Cue.Hit, Hitbox ? Hitbox.bounds.center : transform.position);
+                {
+                    bool contactEffect = !isShip && TryGetComponent<BuildingFootprint>(out _) &&
+                        BattleEffects.HasCannonBuildingHit(gameObject.scene);
+                    // Keep the red feedback short and dim on contact hits so it cannot cover the flash.
+                    damageTintUntil = Time.time + (contactEffect ? .058f : .20f);
+                    damageTintStrength = contactEffect ? .15f : .50f;
+                    if (!contactEffect)
+                        BattleEffects.Play(gameObject.scene, BattleEffects.Cue.Hit, Hitbox ? Hitbox.bounds.center : transform.position);
+                }
                 else if (isShip)
                     BattleEffects.Play(gameObject.scene, BattleEffects.Cue.Headquarters, transform.position);
             }
             previousHealth = current;
             RefreshBar();
+        }
+
+        internal float CannonHitSeverity(int before, int after, int maximum)
+        {
+            float severity = Mathf.Clamp01((before - after) / (float)Mathf.Max(1, maximum));
+            if (after > 0 && after < before && !crossedHalfHealth && before * 2L >= maximum && after * 2L < maximum)
+            {
+                crossedHalfHealth = true;
+                severity = Mathf.Max(severity, .72f);
+            }
+            return severity;
         }
 
         private void OnDied(CombatHealth health)

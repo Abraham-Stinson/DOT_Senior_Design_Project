@@ -79,7 +79,7 @@ namespace PirateGame.Gameplay
         public byte ShieldMask, LayerGeneration;
     }
 
-    public enum BattleShotPhase : byte { Spawn, ShieldPause, Impact, Retire, Motion }
+    public enum BattleShotPhase : byte { Spawn, ShieldPause, Impact, Retire, Motion, BuildingImpact }
 
     public struct BattleShotView : IBroadcast
     {

@@ -1350,9 +1350,11 @@ namespace PirateGame.Gameplay.Buildings
             if (camp) camp.AttachFoundation(ropeSprite, footprint.GroundBaseVisual);
             if (footprint.IsFloating) SetPlacedBalloonSorting(building);
             building.SetActive(true);
-            BattleEffects.Play(gameObject.scene, footprint.IsFloating ? BattleEffects.Cue.BalloonOpen : BattleEffects.Cue.Construction,
-                footprint.IsFloating ? footprint.Center + Vector2.up * .25f : footprint.GroundAnchor,
-                scale: footprint.IsFloating ? 1f : Mathf.Max(.35f, footprint.HalfSize.x * 2f));
+            if (footprint.IsFloating)
+                BattleEffects.Play(gameObject.scene, BattleEffects.Cue.BalloonOpen, footprint.Center + Vector2.up * .25f);
+            else if (matchSlots == null)
+                BattleEffects.Play(gameObject.scene, BattleEffects.Cue.Construction, footprint.GroundAnchor,
+                    scale: Mathf.Max(.35f, footprint.HalfSize.x * 2f));
             return building;
         }
 

@@ -60,6 +60,20 @@ namespace PirateGame.UI.Tests
         static void Call(object instance,string method) => instance.GetType().GetMethod(method,BindingFlags.Instance|BindingFlags.NonPublic).Invoke(instance,null);
         static GameObject Prefab(string path) => AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath+path+".prefab");
 
+        [UnityTest] public IEnumerator CannonImpactUsesActualHpLossAndOnlyTheFirstHalfHealthCrossing()
+        {
+            var building = new GameObject("QA contact target");
+            building.SetActive(false);
+            var target = building.AddComponent<CombatTarget>();
+            Assert.AreEqual(5f / 15f, target.CannonHitSeverity(15, 10, 15), .001f);
+            Assert.AreEqual(.72f, target.CannonHitSeverity(15, 7, 15), .001f);
+            Assert.AreEqual(1f / 15f, target.CannonHitSeverity(7, 6, 15), .001f);
+            Assert.AreEqual(8f / 15f, target.CannonHitSeverity(15, 7, 15), .001f, "Repair must not rearm the first-crossing boost");
+            Assert.AreEqual(3f / 15f, target.CannonHitSeverity(3, 0, 15), .001f, "Fatal overkill is clamped to the HP actually lost");
+            Object.Destroy(building);
+            yield return null;
+        }
+
         static void Move(Transform actor,Vector2 p)
         {
             if (actor.TryGetComponent<Rigidbody2D>(out var rb)) { rb.position=p; rb.linearVelocity=Vector2.zero; }

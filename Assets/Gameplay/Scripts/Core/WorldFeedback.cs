@@ -2,14 +2,14 @@ using UnityEngine;
 
 namespace PirateGame.Gameplay
 {
-    // Small reusable sprite emitters for context, dust, sparks and critical feedback.
+    // Building-attached feedback. Emitted smoke fades in the battle's world-space pool.
     internal sealed class WorldFeedback : MonoBehaviour
     {
         static Texture2D texture;
         static Sprite sprite;
         static int users;
         SpriteRenderer glow, flash;
-        readonly SpriteRenderer[] motes = new SpriteRenderer[5];
+        CriticalBurnView criticalBurn;
         int order;
         bool ownsResource;
 
@@ -49,7 +49,7 @@ namespace PirateGame.Gameplay
             return item;
         }
 
-        internal void Present(bool focus, bool docked, bool constructing, bool critical, bool damaged, bool upgraded)
+        internal void Present(bool focus, bool docked, bool critical, float damageTint, bool upgraded, Vector2 anchor)
         {
             if (focus && !glow) glow = Make("Focus halo", 8);
             if (glow)
@@ -58,32 +58,29 @@ namespace PirateGame.Gameplay
                 glow.color = new(.43f, .98f, .54f, docked ? .48f : .35f);
                 glow.transform.localScale = Vector3.one * (docked ? 1.9f : 1.55f);
             }
-            bool highlight = damaged || upgraded;
-            if (highlight && !flash) flash = Make("Hit and completion glow", order);
+            bool highlight = damageTint > 0f || upgraded;
+            if (highlight && !flash) flash = Make("Hit and upgrade glow", order);
             if (flash)
             {
                 flash.enabled = highlight;
-                flash.color = damaged ? new(1f,.58f,.48f,.50f) : new(1f,.89f,.50f,.55f);
+                flash.color = damageTint > 0f ? new(1f,.58f,.48f,damageTint) : new(1f,.89f,.50f,.55f);
                 flash.transform.localScale = Vector3.one * (1.2f + .14f * Mathf.Sin(Time.time * 22));
             }
-            for (int i = 0; i < motes.Length; i++)
-            {
-                if ((constructing || critical) && !motes[i]) motes[i] = Make("Dust, flame or smoke", order);
-                if (!motes[i]) continue;
-                motes[i].enabled = constructing || critical;
-                if (!motes[i].enabled) continue;
-                float t = Mathf.Repeat(Time.time * (critical ? 1.65f : 1.15f) + i * .22f, 1);
-                bool smoke = critical && i >= 3;
-                float x = Mathf.Sin(i * 32) * (constructing ? .2f + t * .38f : .13f);
-                float y = constructing ? -.3f + .28f * t : (smoke ? .38f : .04f) + t * .42f;
-                motes[i].transform.localPosition = new(x, y, 0);
-                float size = .12f + .2f * t;
-                motes[i].transform.localScale = new Vector3(size, critical && !smoke ? size * 1.65f : size, 1);
-                Color color = constructing ? new(.84f,.72f,.55f) : smoke ? new(.19f,.22f,.24f) : new(1f,.51f + .4f * (1-t),.15f);
-                color.a = (1 - t) * .7f;
-                motes[i].color = color;
-            }
+            PresentCritical(critical, anchor);
         }
+
+        void PresentCritical(bool active, Vector2 anchor)
+        {
+            if (!active)
+            {
+                criticalBurn?.Stop();
+                return;
+            }
+            criticalBurn ??= BattleEffects.CreateCriticalBurn(transform, order);
+            criticalBurn?.Present(anchor);
+        }
+
+        void OnDisable() => criticalBurn?.Stop();
 
         void OnDestroy()
         {

@@ -57,7 +57,7 @@
 | Öncelik | Kapsam |
 | --- | --- |
 | 1 · GF-001 | **Game Feel & Terrain Destruction.** Deterministik kaya kırıkları, kalıcı kenar kararması, kozmetik kaya parçaları ve üç seviyeli kamera sarsıntısı uygulandı. Manuel kabul bekleniyor. |
-| 2 · VFX-001 | **İlk sürüm VFX ve Air Tender polish.** Ortak savaş parçacıkları, Air Tender hava izi ve görsel eğimi, kurulmuş Territory Balloon çizim sırası. R1 kapsamında namlu parlaması, iki aşamalı patlamalar, hava izi ve tabana göre ölçeklenen inşa tozu belirginleştirildi. Manuel kabul bekleniyor. SFX ertelendi. [İlk Game View kaydı](Art/VFX_001_First_Release/01_Campaign_01_Gameplay_VFX.mp4) · [R1 Game View kaydı](Art/VFX_001_First_Release/02_Campaign_01_VFX_Intensity.mp4) |
+| 2 · VFX-001 | **İlk sürüm VFX ve Air Tender polish.** Ortak savaş parçacıkları, Territory Balloon çizim sırası, HP kaybına göre bina isabeti ve sarsıntı, kritik yanma, yıkım ve inşa geçişleri, hıza bağlı Air Tender izi. Manuel kabul bekleniyor. SFX ertelendi. [İlk Game View kaydı](Art/VFX_001_First_Release/01_Campaign_01_Gameplay_VFX.mp4) · [R1 Game View kaydı](Art/VFX_001_First_Release/02_Campaign_01_VFX_Intensity.mp4) · [Hasar tepkisi doğrulaması](QA/VFX_001_Damage_Response.md) |
 | 3 | Campaign_02 ve Campaign_03. Campaign_01 ile birlikte üç oynanabilir bölüm. |
 | 4 | Battle Preparation ve gameplay renk canlılığı revizyonu. |
 | 5 | Tüm UI ve menülere ortak tasarım dili. |

@@ -82,15 +82,46 @@ namespace PirateGame.Gameplay
 
         internal static void RequestShake(Scene scene, Shake shake)
         {
-            var camera = Camera.main;
-            if (!camera || camera.gameObject.scene != scene ||
-                !camera.TryGetComponent<BattleViewport>(out var viewport)) return;
-            if (shake < viewport.ActiveShake && Time.time - viewport.shakeStarted < viewport.impulse.duration)
-                return;
-            viewport.ActiveShake = shake;
-            viewport.impulse = shake == Shake.Strong ? viewport.strong :
+            var viewport = For(scene);
+            if (!viewport) return;
+            var next = shake == Shake.Strong ? viewport.strong :
                 shake == Shake.Medium ? viewport.medium : viewport.light;
-            viewport.shakeStarted = Time.time;
+            viewport.PlayShake(shake, next);
+        }
+
+        internal static void RequestBuildingHitShake(Scene scene, float severity)
+        {
+            var viewport = For(scene);
+            if (!viewport) return;
+            var light = viewport.light;
+            var medium = viewport.medium;
+            viewport.PlayShake(Shake.Medium, new Impulse(
+                Mathf.Lerp(light.amplitude * .40f, medium.amplitude, severity),
+                Mathf.Lerp(light.duration * .70f, medium.duration, severity)));
+        }
+
+        private static BattleViewport For(Scene scene)
+        {
+            var camera = Camera.main;
+            return camera && camera.gameObject.scene == scene && camera.TryGetComponent<BattleViewport>(out var viewport)
+                ? viewport : null;
+        }
+
+        private void PlayShake(Shake shake, Impulse next)
+        {
+            float age = Time.time - shakeStarted;
+            if (ActiveShake != Shake.None && age < impulse.duration)
+            {
+                float remaining = 1f - age / impulse.duration;
+                // Nearby impacts compete for a single envelope. An active destruction keeps priority.
+                if (shake < ActiveShake ||
+                    next.amplitude <= impulse.amplitude * remaining * remaining ||
+                    age < .055f && next.amplitude <= impulse.amplitude)
+                    return;
+            }
+            ActiveShake = shake;
+            impulse = next;
+            shakeStarted = Time.time;
         }
 
         void OnEnable()

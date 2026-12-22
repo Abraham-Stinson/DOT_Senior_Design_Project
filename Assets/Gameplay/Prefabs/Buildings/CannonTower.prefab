@@ -178,9 +178,9 @@ MonoBehaviour:
   barWidth: 0.8
   barHeight: 0.09
   sortingOrder: 19
-  criticalHealth: 5
+  criticalHealthFraction: 0.25
+  criticalBurnAnchorOffset: {x: -0.13, y: -0.34}
   hitDisplaySeconds: 1.5
-  criticalCannonData: {fileID: 0}
 --- !u!114 &-6978115600022651008
 MonoBehaviour:
   m_ObjectHideFlags: 0
