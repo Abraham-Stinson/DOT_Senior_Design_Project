@@ -27,6 +27,8 @@ namespace PirateGame.UI.Tests
             yield return StartSkirmishResultMatch(local);
             var context = ui.launch.Context;
             var match = Object.FindFirstObjectByType<BattleMatch>();
+            var oldEffects = Camera.main.transform.Find("Battle VFX");
+            Assert.IsNotNull(oldEffects);
             var blue = Ship(TerritoryOwner.Blue);
             var red = Ship(TerritoryOwner.Red);
             DestructibleTerrain terrain = null;
@@ -80,6 +82,8 @@ namespace PirateGame.UI.Tests
             {
                 yield return KeyPress(Key.Space,Key.Enter);
                 yield return Until(() => ui.launch.IntroductionPending && ui.launch.IsSceneReady,"Rematch replays Versus");
+                Assert.IsFalse(oldEffects, "Rematch unloads the previous particle pool");
+                Assert.Zero(Camera.main.transform.Find("Battle VFX").childCount, "Rematch starts without old particles");
                 Assert.AreSame(context,ui.launch.Context);
                 Assert.IsNull(ui.launch.Result);
                 Assert.IsFalse(ui.SkirmishResult);

@@ -228,9 +228,13 @@ namespace PirateGame.Gameplay.Terrain
             Destruction = notification;
             retired.Add(key);
             transform.SetPositionAndRotation(final.Position,final.Rotation);
+            var baseFootprint = GetComponent<BuildingFootprint>();
+            if (final.Reason is not (DestructionReason.WaterDeath or DestructionReason.Sold or DestructionReason.DevelopmentTest))
+                BattleEffects.Play(gameObject.scene, baseFootprint && baseFootprint.IsFloating ?
+                    BattleEffects.Cue.BalloonBurst : BattleEffects.Cue.Demolition, final.Position);
             if (final.Reason == DestructionReason.WaterDeath && GetComponentInChildren<WaterDeathPoint>() is { } point &&
-                SeaLevel.FindIn(gameObject.scene) is { } sea && TryGetComponent<BuildingFootprint>(out var footprint))
-                sea.ShowImpact(point.transform.position, footprint.HalfSize.x * 2f);
+                SeaLevel.FindIn(gameObject.scene) is { } sea && baseFootprint)
+                sea.ShowImpact(point.transform.position, baseFootprint.HalfSize.x * 2f);
             if (simulation) simulation.StopForDestruction();
             foreach (var collider in GetComponentsInChildren<Collider2D>(true)) collider.enabled = false;
             Release();

@@ -4,6 +4,7 @@ Shader "PirateGame/Terrain Artwork"
     {
         [PerRendererData] _MainTex ("Artwork RGBA", 2D) = "white" {}
         [PerRendererData] _VisibilityMask ("Runtime visibility", 2D) = "white" {}
+        [PerRendererData] _CutRock ("Shade rock on newly exposed edges", Float) = 0
     }
     SubShader
     {
@@ -22,6 +23,7 @@ Shader "PirateGame/Terrain Artwork"
 
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             TEXTURE2D(_VisibilityMask); SAMPLER(sampler_VisibilityMask);
+            half _CutRock;
 
             struct Attributes { float3 positionOS : POSITION; float2 uv : TEXCOORD0; };
             struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; };
@@ -37,7 +39,10 @@ Shader "PirateGame/Terrain Artwork"
             half4 Frag(Varyings input) : SV_Target
             {
                 half4 art = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv);
-                art.a *= SAMPLE_TEXTURE2D(_VisibilityMask, sampler_VisibilityMask, input.uv).r;
+                half2 cut = SAMPLE_TEXTURE2D(_VisibilityMask, sampler_VisibilityMask, input.uv).rg;
+                art.a *= cut.r;
+                half3 fracture = art.rgb * half3(0.39, 0.28, 0.20) + half3(0.035, 0.013, 0.005);
+                art.rgb = lerp(art.rgb, fracture, cut.g * cut.r * _CutRock);
                 return art;
             }
             ENDHLSL

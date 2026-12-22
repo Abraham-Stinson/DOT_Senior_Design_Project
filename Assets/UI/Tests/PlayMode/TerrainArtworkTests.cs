@@ -15,6 +15,29 @@ namespace PirateGame.UI.Tests
         internal static TerrainArtworkDefinition DiagnosticIsland() =>
             AssetDatabase.LoadAssetAtPath<TerrainArtworkDefinition>(Art + "Diagnostics/Island_Artwork_Diagnostic.asset");
 
+        [Test]
+        public void OrganicImpactIsRepeatableAndStaysNearNominalCircleArea()
+        {
+            TerrainMask Field() => TerrainMask.CreateAuthored((x, y) => true, 160, 120, 64);
+            var first = Field();
+            var replay = Field();
+            var circle = Field();
+            var impact = new TerrainImpact(70, 60, 26, true);
+            int area = first.EraseImpact(impact);
+            Assert.AreEqual(area, replay.EraseImpact(new TerrainImpact(70, 60, 26, true)));
+            Assert.AreEqual(first.Checksum(), replay.Checksum());
+            Assert.Zero(first.EraseImpact(impact));
+            int nominal = circle.EraseCircle(70, 60, 26);
+            Assert.That(area, Is.InRange(nominal * .96f, nominal * 1.04f));
+            Assert.AreNotEqual(first.Checksum(), circle.Checksum());
+            var nearby = new TerrainImpact(71, 60, 26, true);
+            bool different = false;
+            for (int y = 30; y <= 90; y++)
+            for (int x = 40; x <= 100; x++)
+                different |= impact.Includes(x, y) != nearby.Includes(x + 1, y);
+            Assert.IsTrue(different);
+        }
+
         internal static DestructibleTerrain CreateField(TerrainArtworkDefinition definition, Vector2 origin, bool procedural = false)
         {
             var root = new GameObject(definition ? definition.name : "Procedural terrain fixture");
@@ -77,6 +100,15 @@ namespace PirateGame.UI.Tests
                 Assert.That(a.ApplyDestruction(96, 48, 8), Is.Positive);
                 Assert.That(definition.CollisionMask.GetPixel(96, 48).a, Is.EqualTo(1));
                 Assert.IsFalse(a.ArtworkVisual.IsVisible(96, 48));
+                Assert.Zero(a.ArtworkVisual.EdgeShade(96, 48));
+                int rim = 49;
+                while (a.Mask.WasRemoved(96, rim)) rim++;
+                Assert.Positive(a.ArtworkVisual.EdgeShade(96, rim));
+                Assert.Less(a.ArtworkVisual.EdgeShade(96, rim + 2), a.ArtworkVisual.EdgeShade(96, rim));
+                Assert.Zero(a.ArtworkVisual.EdgeShade(96, 70));
+                Assert.Positive(a.ApplyDestruction(96, rim, 6));
+                Assert.Zero(a.ArtworkVisual.EdgeShade(96, rim), "Overlapping cut removes the old scar");
+                Assert.IsFalse(a.ArtworkVisual.IsVisible(96, rim));
                 Assert.IsTrue(b.ArtworkVisual.IsVisible(96, 48));
                 Assert.IsTrue(b.Mask.IsSolid(96, 48));
             }

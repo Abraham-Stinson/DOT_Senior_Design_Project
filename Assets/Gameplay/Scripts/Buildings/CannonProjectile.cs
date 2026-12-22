@@ -69,6 +69,9 @@ namespace PirateGame.Gameplay.Buildings
 
         private float remainingLifetime;
         private bool launched;
+        private SeaLevel sea;
+        private bool enteredWater;
+        private float nextTrail, trailInterval;
         OnlineBattle online;
         internal int ShotId { get; private set; }
         internal uint ShotRevision { get; set; }
@@ -118,6 +121,13 @@ namespace PirateGame.Gameplay.Buildings
             replicaPause = view.Pause;
             currentLevel = view.Level;
             owner = (TerritoryOwner)view.Team;
+            if (view.Phase == BattleShotPhase.Spawn)
+            {
+                BeginFlightEffects(view.Position);
+                BattleEffects.Play(gameObject.scene, BattleEffects.Cue.Muzzle, view.Position, view.Velocity);
+            }
+            else if (view.Phase == BattleShotPhase.ShieldPause)
+                BattleEffects.Play(gameObject.scene, BattleEffects.Cue.Shield, view.Position, -view.Velocity);
             if (view.Level > 0) transform.localScale = Vector3.one * (2 * RadiusForLevel(collisionRadius,view.Level));
             if (view.Phase == BattleShotPhase.Impact)
             {
@@ -148,7 +158,9 @@ namespace PirateGame.Gameplay.Buildings
             }
             replicaVelocity += replicaGravity * dt;
             FaceFlight(replicaVelocity);
+            var before = (Vector2)transform.position;
             transform.position += (Vector3)(replicaVelocity * dt);
+            ShowFlightEffects(before, transform.position, replicaVelocity);
         }
 
         void OnDestroy()
@@ -228,6 +240,7 @@ namespace PirateGame.Gameplay.Buildings
             remainingLifetime = lifetime;
 
             launched = true;
+            BeginFlightEffects(position);
         }
 
         private void FixedUpdate()
@@ -250,6 +263,7 @@ namespace PirateGame.Gameplay.Buildings
             Physics2D.SyncTransforms();
 
             int before = currentLevel;
+            Vector2 previousPosition = position;
             bool collided = ballistics.StepShielded(
                 gameObject.scene,
                 owner,
@@ -265,12 +279,16 @@ namespace PirateGame.Gameplay.Buildings
             if (currentLevel != before)
             {
                 if (online && impact.Layer) online.ShieldChanged(impact.Layer);
+                if (impact.Layer)
+                    BattleEffects.Play(gameObject.scene, BattleEffects.Cue.Shield,
+                        impact.Point, impact.ProjectileCenter - impact.Point);
                 Debug.Log($"[Cannon Shield] {owner} L{before} -> L{currentLevel}");
                 if (currentLevel > 0) ApplyProjectileLevel();
             }
 
             if (collided)
             {
+                ShowWaterCrossing(previousPosition, impact.ProjectileCenter);
                 Explode(impact);
                 return;
             }
@@ -288,6 +306,7 @@ namespace PirateGame.Gameplay.Buildings
             }
 
             rb.MovePosition(position);
+            ShowFlightEffects(previousPosition, position, velocity);
 
             remainingLifetime -= dt;
 
@@ -307,6 +326,31 @@ namespace PirateGame.Gameplay.Buildings
             float diameter = RadiusForLevel(collisionRadius, currentLevel) * 2f;
             transform.localScale = new Vector3(diameter, diameter, 1f);
             ApplyFlightSprite();
+        }
+
+        private void BeginFlightEffects(Vector2 origin)
+        {
+            sea = SeaLevel.FindIn(gameObject.scene);
+            enteredWater = sea && origin.y <= sea.Height;
+            trailInterval = BattleEffects.ShellTrailInterval(gameObject.scene);
+            nextTrail = Time.time + trailInterval;
+        }
+
+        private void ShowWaterCrossing(Vector2 before, Vector2 after)
+        {
+            if (!sea || enteredWater || before.y < sea.Height || after.y >= sea.Height) return;
+            enteredWater = true;
+            float t = Mathf.InverseLerp(before.y, after.y, sea.Height);
+            sea.ShowImpact(Vector2.Lerp(before, after, t), .62f);
+        }
+
+        private void ShowFlightEffects(Vector2 before, Vector2 after, Vector2 direction)
+        {
+            ShowWaterCrossing(before, after);
+            if (enteredWater || Time.time < nextTrail || direction.sqrMagnitude < .1f) return;
+            nextTrail = Time.time + trailInterval;
+            BattleEffects.Play(gameObject.scene, BattleEffects.Cue.Trail,
+                after - direction.normalized * (CollisionRadius + .06f), direction);
         }
 
         Sprite TeamFlightSprite => currentLevel > 0
@@ -359,9 +403,24 @@ namespace PirateGame.Gameplay.Buildings
             if (impact.Health != null)
             {
                 string targetName = impact.Health.gameObject.name;
-                impact.Health.ApplyDamage(damage);
+                var footprint = impact.Health.GetComponent<BuildingFootprint>();
+                var actor = impact.Health.GetComponent<BuildingActor>();
+                bool groundBuilding = footprint && !footprint.IsFloating && actor;
+                bool enemy = impact.Health.Owner != owner;
+                float effect = directHitEffectDiameter;
+                if (impact.Health.ApplyDamage(damage))
+                {
+                    bool destroyed = groundBuilding && actor.Destruction?.Reason == DestructionReason.HealthDepleted;
+                    if (destroyed)
+                    {
+                        BattleViewport.RequestShake(gameObject.scene, BattleViewport.Shake.Strong);
+                        effect = Mathf.Max(effect, footprint.HalfSize.magnitude * 2.6f);
+                    }
+                    else if (enemy)
+                        BattleViewport.RequestShake(gameObject.scene, BattleViewport.Shake.Medium);
+                }
                 Debug.Log($"[Cannon Direct Hit] {owner} -> {targetName} | Lv.{currentLevel} | Damage: {damage} | Removed: 0px");
-                ShowExplosion(directHitEffectDiameter);
+                ShowExplosion(effect);
                 return;
             }
 
@@ -389,6 +448,16 @@ namespace PirateGame.Gameplay.Buildings
                     pixelRadius);
             }
 
+            if (terrain)
+            {
+                BattleViewport.RequestShake(gameObject.scene, BattleViewport.Shake.Medium);
+                if (!enteredWater)
+                    BattleEffects.Play(gameObject.scene, BattleEffects.Cue.TerrainDust,
+                        impact.Point, impact.ProjectileCenter - impact.Point, Mathf.Lerp(.8f, 1.25f, explosionRadius / .60f));
+            }
+            if (removedPixels > 0)
+                TerrainImpactDebris.Spawn(gameObject.scene, impact.Point, impact.ProjectileCenter - impact.Point, explosionRadius);
+
             Debug.Log(
                 $"[Cannon Impact] {owner} | " +
                 $"Lv.{currentLevel} | " +
@@ -399,16 +468,11 @@ namespace PirateGame.Gameplay.Buildings
             ShowExplosion(explosionRadius * 2f);
         }
 
-        internal void PlayImpactOnly(float diameter)
-        {
-            rb.simulated = false;
-            ShowExplosion(diameter);
-        }
-
         private void ShowExplosion(float effectDiameter)
         {
             if (!replicaShot && online) online.SendShot(this,BattleShotPhase.Impact,effectDiameter);
-            if (visual != null)
+            if (visual && !replicaShot) visual.enabled = false;
+            if (visual && replicaShot)
             {
                 float diameter =
                     Mathf.Max(0.01f, effectDiameter);

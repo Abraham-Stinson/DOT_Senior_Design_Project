@@ -1216,6 +1216,7 @@ MonoBehaviour:
   dockPoint: {fileID: 6925000000000000032}
   cargoAnchor: {fileID: 6925000000000000035}
   hook: {fileID: 6925000000000000017}
+  propeller: {fileID: 6925000000000000026}
   openLocks: []
   closedLocks: []
   pieces:

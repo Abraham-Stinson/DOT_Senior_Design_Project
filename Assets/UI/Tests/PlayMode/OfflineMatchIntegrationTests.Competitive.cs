@@ -288,7 +288,13 @@ namespace PirateGame.UI.Tests
             Assert.IsTrue(actor.Destruction.HasValue, "Competitive WaterDeath triggers at the platform marker");
             Assert.AreEqual(DestructionReason.WaterDeath, actor.Destruction.Value.Reason);
             Assert.AreEqual(1, destroyed);
-            Assert.AreEqual(1, sea.GetComponentsInChildren<CannonProjectile>().Length);
+            Assert.IsEmpty(sea.GetComponentsInChildren<CannonProjectile>(), "Water VFX does not spawn a gameplay shell");
+            if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
+            {
+                var particles = Camera.main.transform.Find("Battle VFX").GetComponentsInChildren<SpriteRenderer>();
+                Assert.AreEqual(1, particles.Count(p => p.enabled && p.sprite.name == "Battle VFX Ring"),
+                    "WaterDeath emits a single splash ring");
+            }
             var waterCell = islands[0].Grid.WorldToCell(new Vector2(start.x, sea.Height - .05f));
             Assert.IsFalse(islands[0].Mask.IsSolid(waterCell.x, waterCell.y));
             Assert.IsFalse(islands[0].ArtworkVisual.IsVisible(waterCell.x, waterCell.y));

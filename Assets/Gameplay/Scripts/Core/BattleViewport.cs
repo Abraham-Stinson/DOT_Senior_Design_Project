@@ -1,4 +1,6 @@
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace PirateGame.Gameplay
@@ -6,8 +8,28 @@ namespace PirateGame.Gameplay
     [RequireComponent(typeof(Camera))]
     public sealed class BattleViewport : MonoBehaviour
     {
+        internal enum Shake { None, Light, Medium, Strong }
+
+        [System.Serializable]
+        private struct Impulse
+        {
+            [Min(0)] public float amplitude;
+            [Min(0)] public float duration;
+            public Impulse(float amplitude, float duration) =>
+                (this.amplitude, this.duration) = (amplitude, duration);
+        }
+
         public const float Aspect = 16f / 9f;
         [SerializeField] RectTransform battleCanvas;
+        [SerializeField] Impulse light = new(.0035f, .12f);
+        [SerializeField] Impulse medium = new(.008f, .21f);
+        [SerializeField] Impulse strong = new(.015f, .32f);
+        [SerializeField] BattleEffects.Settings effects = new();
+        internal Shake ActiveShake { get; private set; }
+        internal BattleEffects Effects { get; private set; }
+        Impulse impulse;
+        float shakeStarted;
+        bool projectionShifted;
         readonly RectTransform[] bars = new RectTransform[4];
         Camera fieldCamera;
         RectTransform content;
@@ -24,6 +46,7 @@ namespace PirateGame.Gameplay
         void Awake()
         {
             fieldCamera = GetComponent<Camera>();
+            Effects = new BattleEffects(transform, effects);
             if (battleCanvas)
             {
                 int count = battleCanvas.childCount;
@@ -51,6 +74,64 @@ namespace PirateGame.Gameplay
         {
             if (Screen.width != previousWidth || Screen.height != previousHeight)
                 Resize(Screen.width,Screen.height);
+            if (Time.time - shakeStarted >= impulse.duration) ActiveShake = Shake.None;
+            Effects.Tick(Time.deltaTime);
+        }
+
+        void OnDestroy() => Effects?.Dispose();
+
+        internal static void RequestShake(Scene scene, Shake shake)
+        {
+            var camera = Camera.main;
+            if (!camera || camera.gameObject.scene != scene ||
+                !camera.TryGetComponent<BattleViewport>(out var viewport)) return;
+            if (shake < viewport.ActiveShake && Time.time - viewport.shakeStarted < viewport.impulse.duration)
+                return;
+            viewport.ActiveShake = shake;
+            viewport.impulse = shake == Shake.Strong ? viewport.strong :
+                shake == Shake.Medium ? viewport.medium : viewport.light;
+            viewport.shakeStarted = Time.time;
+        }
+
+        void OnEnable()
+        {
+            RenderPipelineManager.beginCameraRendering += BeginRender;
+            RenderPipelineManager.endCameraRendering += EndRender;
+        }
+
+        void OnDisable()
+        {
+            RenderPipelineManager.beginCameraRendering -= BeginRender;
+            RenderPipelineManager.endCameraRendering -= EndRender;
+            RestoreProjection();
+            ActiveShake = Shake.None;
+        }
+
+        void BeginRender(ScriptableRenderContext context, Camera camera)
+        {
+            if (camera != fieldCamera || ActiveShake == Shake.None || Time.timeScale == 0f) return;
+            float age = Time.time - shakeStarted;
+            if (age >= impulse.duration) return;
+            float falloff = 1f - age / impulse.duration;
+            float strength = impulse.amplitude * falloff * falloff;
+            var projection = camera.projectionMatrix;
+            // Offset the world render only. Screen-space overlay and camera transform stay in place.
+            projection.m03 += Mathf.Cos(70f * age) * strength;
+            projection.m13 += Mathf.Sin(94f * age) * strength * .65f;
+            camera.projectionMatrix = projection;
+            projectionShifted = true;
+        }
+
+        void EndRender(ScriptableRenderContext context, Camera camera)
+        {
+            if (camera == fieldCamera) RestoreProjection();
+        }
+
+        void RestoreProjection()
+        {
+            if (!projectionShifted) return;
+            if (fieldCamera) fieldCamera.ResetProjectionMatrix();
+            projectionShifted = false;
         }
 
         internal void Resize(int width, int height)

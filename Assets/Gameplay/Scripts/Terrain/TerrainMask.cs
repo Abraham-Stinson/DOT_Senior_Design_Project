@@ -162,33 +162,26 @@ namespace PirateGame.Gameplay.Terrain
             maxY = (int)Math.Min(PixelHeight - 1L, (long)y + radius);
         }
 
-        internal static bool InCut(int x, int y, int centerX, int centerY, long radiusSquared)
-        {
-            long dx = (long)x - centerX;
-            long dy = (long)y - centerY;
-            return dx * dx + dy * dy <= radiusSquared;
-        }
-
         internal int EraseCircle(
             int centerX,
             int centerY,
             int radius,
-            Action beforeFirstRemoval = null)
+            Action beforeFirstRemoval = null) =>
+            EraseImpact(new TerrainImpact(centerX, centerY, radius, false), beforeFirstRemoval);
+
+        internal int EraseImpact(TerrainImpact impact, Action beforeFirstRemoval = null)
         {
-            if (radius <= 0)
+            if (impact.Extent <= 0)
                 return 0;
 
-            GetCutBounds(centerX, centerY, radius, out int minX, out int maxX, out int minY, out int maxY);
-
-            long radiusSquared = (long)radius * radius;
-
+            GetCutBounds(impact.X, impact.Y, impact.Extent, out int minX, out int maxX, out int minY, out int maxY);
             int removedPixels = 0;
 
             for (int y = minY; y <= maxY; y++)
             {
                 for (int x = minX; x <= maxX; x++)
                 {
-                    if (!InCut(x, y, centerX, centerY, radiusSquared))
+                    if (!impact.Includes(x, y))
                         continue;
 
                     int index = y * PixelWidth + x;

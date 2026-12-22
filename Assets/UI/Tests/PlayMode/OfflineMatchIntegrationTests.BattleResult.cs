@@ -39,6 +39,8 @@ namespace PirateGame.UI.Tests
             Assert.Greater(terrain.Topology.Revision, 1);
             Assert.IsNotEmpty(BuildingFootprint.ActiveBuildings);
             var camera = Camera.main;
+            var oldEffects = camera.transform.Find("Battle VFX");
+            Assert.IsNotNull(oldEffects);
             var cameraPosition = camera.transform.position;
             var viewport = camera.rect;
             float cameraSize = camera.orthographicSize;
@@ -105,6 +107,8 @@ namespace PirateGame.UI.Tests
             yield return KeyPress(Key.Space, Key.Enter);
             yield return Until(() => !scene.isLoaded && launch.IntroductionPending &&
                 Object.FindFirstObjectByType<CampaignIntroduction>(), "Replay starts the original introduction once");
+            Assert.IsFalse(oldEffects, "Replay unloads the previous particle pool");
+            Assert.Zero(Camera.main.transform.Find("Battle VFX").childCount, "Replay starts without old particles");
             Assert.IsFalse(ui.CampaignResult);
             Assert.IsFalse(launch.Result.HasValue);
             Assert.AreEqual(BattleCards.Starters, launch.Context.BlueLoadout);

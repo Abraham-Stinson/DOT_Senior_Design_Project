@@ -231,10 +231,10 @@ namespace PirateGame.Gameplay.Terrain
             if (Mask == null || BattleMatch.IsStopped(gameObject.scene) || !BattleSessionBootstrap.AllowsSharedSimulation(gameObject.scene))
                 return 0;
 
-            int removedPixels = Mask.EraseCircle(
-                centerX,
-                centerY,
-                radius,
+            // Protocol 6 peers already replay circles. Preserve that contract for online matches.
+            var impact = new TerrainImpact(centerX, centerY, radius, !BattleSessionBootstrap.IsOnlineScene(gameObject.scene));
+            int removedPixels = Mask.EraseImpact(
+                impact,
                 () => TerrainWillChange?.Invoke());
 
             if (removedPixels <= 0)
@@ -245,7 +245,7 @@ namespace PirateGame.Gameplay.Terrain
             removedPixels +=
                 Topology.RemovedDebrisPixels;
 
-            if (artworkVisual != null) artworkVisual.ApplyCut(centerX, centerY, radius);
+            if (artworkVisual != null) artworkVisual.ApplyCut(impact);
             else if (terrainTexture == null && surfaceAppearance) surfaceAppearance.Refresh();
             else RefreshVisual();
 

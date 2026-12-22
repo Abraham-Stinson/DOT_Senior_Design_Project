@@ -519,6 +519,8 @@ namespace PirateGame.Gameplay.Buildings
 
             BattleSessionBootstrap.OnlineFor(gameObject.scene)?.ShotCreated(projectile);
             cooldownRemaining = CooldownDuration = shotCooldown;
+            BattleViewport.RequestShake(gameObject.scene, BattleViewport.Shake.Light);
+            BattleEffects.Play(gameObject.scene, BattleEffects.Cue.Muzzle, activeMuzzle.position, launchVelocity);
 
             Debug.Log(
                 $"[Cannon] {Owner} Lv.{shotLevel} fired. " +

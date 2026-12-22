@@ -7,8 +7,6 @@ namespace PirateGame.Gameplay.Terrain
     [DisallowMultipleComponent]
     public sealed class SeaLevel : MonoBehaviour
     {
-        [SerializeField] private CannonProjectile impactPrefab;
-
         public float Height => transform.position.y;
 
         internal static SeaLevel FindIn(Scene scene)
@@ -27,8 +25,8 @@ namespace PirateGame.Gameplay.Terrain
 
         internal void ShowImpact(Vector3 point, float diameter)
         {
-            if (impactPrefab)
-                Instantiate(impactPrefab, point, Quaternion.identity, transform).PlayImpactOnly(diameter);
+            BattleEffects.Play(gameObject.scene, BattleEffects.Cue.Water,
+                new Vector2(point.x, Height), Vector2.up, Mathf.Clamp(diameter, .55f, 1.55f));
         }
     }
 }

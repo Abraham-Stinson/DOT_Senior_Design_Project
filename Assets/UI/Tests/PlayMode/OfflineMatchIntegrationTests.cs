@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
@@ -595,6 +596,66 @@ namespace PirateGame.UI.Tests
             yield return Until(() => HasDepositGlow(ore), "Destroyed camp releases the R1 visuals");
         }
 
+        [UnityTest] public IEnumerator CampaignOrganicProjectileCutsUpdateArtworkColliderAndSupport()
+        {
+            yield return Launch(BattleMode.Campaign);
+            var blue = TerritoryOwner.Blue;
+            AddGroundingTerritory(blue, -1f).Configure(blue, 4f);
+            yield return BuyAndPlace(blue, Key.Digit3, 45, nodes => NearX(nodes, -1f));
+            var cannon = CannonTower.ActiveTowers.Single();
+            yield return Until(() => cannon.GetComponent<BuildingConstruction>().Completed, "Supported cannon completes");
+            var support = cannon.GetComponent<BuildingSupport>();
+            var terrain = support.SourceTerrain;
+            var collider = terrain.GetComponent<CustomCollider2D>();
+            var anchor = cannon.GetComponent<BuildingFootprint>().GroundAnchor;
+            var visual = terrain.ArtworkVisual;
+            yield return Shoot(anchor.x + 1.05f, .30f, 1);
+            var previousEdges = new List<Vector2Int>();
+            for (int y = 0; y < terrain.Mask.PixelHeight; y++)
+            for (int x = 0; x < terrain.Mask.PixelWidth; x++)
+                if (visual.EdgeShade(x, y) > 0) previousEdges.Add(new Vector2Int(x, y));
+            Assert.IsNotEmpty(previousEdges);
+
+            yield return Shoot(anchor.x + .89f, .30f, 1);
+            var erasedRim = previousEdges.FindAll(p => terrain.Mask.WasRemoved(p.x, p.y));
+            Assert.IsNotEmpty(erasedRim, "Second live projectile overlaps the first edge");
+            foreach (var p in erasedRim)
+            {
+                Assert.Zero(visual.EdgeShade(p.x, p.y));
+                Assert.IsFalse(visual.IsVisible(p.x, p.y));
+                Assert.IsFalse(collider.OverlapPoint(terrain.Grid.CellToWorld((Vector2)p + Vector2.one * .5f)));
+            }
+
+            Assert.AreSame(terrain, support.SourceTerrain);
+            yield return Shoot(anchor.x, .60f, 3);
+            Assert.That(support.Phase, Is.Not.EqualTo(BuildingPhase.Grounded), "Projectile removes the support beneath the cannon");
+            yield return Until(() => !support || support.Phase == BuildingPhase.Grounded,
+                "Existing support system settles or clears the cannon");
+            if (support) Assert.Less(cannon.GetComponent<BuildingFootprint>().GroundAnchor.y, anchor.y - .1f);
+
+            var rock = Shader.PropertyToID("_CutRock");
+            var block = new MaterialPropertyBlock();
+            foreach (var renderer in terrain.transform.Find("Terrain artwork").GetComponentsInChildren<SpriteRenderer>())
+            {
+                renderer.GetPropertyBlock(block);
+                Assert.AreSame(visual.Visibility, block.GetTexture(ArtworkTerrainVisual.VisibilityMask));
+                Assert.AreEqual(renderer.name == "Terrain Body" ? 1f : 0f, block.GetFloat(rock));
+            }
+
+            IEnumerator Shoot(float x, float radius, int level)
+            {
+                var contact = Physics2D.RaycastAll(new Vector2(x, anchor.y + 1.3f), Vector2.down, 4f)
+                    .First(hit => hit.collider == collider).point;
+                var origin = contact + Vector2.up * .45f;
+                var projectile = Object.Instantiate(Placement(blue).FindShotPrefab(), origin, Quaternion.identity);
+                SceneManager.MoveGameObjectToScene(projectile.gameObject, terrain.gameObject.scene);
+                int revision = terrain.Topology.Revision;
+                projectile.Launch(blue, Vector2.down * 4f, level, level == 1 ? 5 : 10, radius);
+                yield return Until(() => terrain.Topology.Revision > revision, "Real projectile cuts this terrain");
+                Physics2D.SyncTransforms();
+            }
+        }
+
         [UnityTest] public IEnumerator CampaignDamagedTerraceSupportsLandingAndNewBuildings()
         {
             yield return Launch(BattleMode.Campaign);
@@ -734,11 +795,11 @@ namespace PirateGame.UI.Tests
             Assert.That((result.Position + result.Rotation * markerOffset).y, Is.EqualTo(sea.Height).Within(.001f));
             Assert.IsFalse(footprint.gameObject.activeSelf);
             Assert.IsFalse(BuildingFootprint.ActiveBuildings.Contains(footprint));
-            Assert.AreEqual(1, sea.GetComponentsInChildren<CannonProjectile>().Length);
+            Assert.IsEmpty(sea.GetComponentsInChildren<CannonProjectile>(), "Water VFX does not spawn a gameplay shell");
             support.Step(.02f);
             Assert.IsFalse(actor.TryDestroy(DestructionReason.WaterDeath));
             Assert.AreEqual(1, notifications);
-            Assert.AreEqual(1, sea.GetComponentsInChildren<CannonProjectile>().Length);
+            Assert.IsEmpty(sea.GetComponentsInChildren<CannonProjectile>());
             if (mineCard)
             {
                 Assert.IsFalse(ore.IsOccupied);

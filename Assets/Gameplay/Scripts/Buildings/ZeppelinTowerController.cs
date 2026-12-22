@@ -93,6 +93,7 @@ namespace PirateGame.Gameplay.Buildings
         bool UsesContext => online || BattleSessionBootstrap.IsOfflineMatch(gameObject.scene);
         bool CampaignDirections => localInput && localInput.CampaignDirectionalInput;
         internal bool PilotHidden => isDocked || hidesPilot;
+        internal bool FlightPresentationDocked => shipDocked || PilotHidden || shipTransit == ShipTransit.Docking;
         internal bool HasCargoPrompt => focus == transform;
         internal bool HasBuildPrompt => HasCargoPrompt && HintCount > 0 && hints[0].Action == "BUILD";
 

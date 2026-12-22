@@ -380,6 +380,9 @@ namespace PirateGame.Gameplay.Buildings
 
             // Territory starts only after placement.
             carriedSource.enabled = true;
+            BuildingPlacementController.SetPlacedBalloonSorting(carriedBalloon);
+            BattleEffects.Play(gameObject.scene, BattleEffects.Cue.BalloonOpen, position + Vector2.up * .25f);
+            BattleViewport.RequestShake(gameObject.scene, BattleViewport.Shake.Light);
 
             ClearCarriedReferences();
 

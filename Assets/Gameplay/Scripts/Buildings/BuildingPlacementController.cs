@@ -1206,6 +1206,7 @@ namespace PirateGame.Gameplay.Buildings
                 pose, paidCost, id, capturedDeposit);
             if (!building) return false;
             if (online) online.BuildingCreated(this,building,selectedSlot,id);
+            BattleViewport.RequestShake(gameObject.scene, BattleViewport.Shake.Light);
             Debug.Log($"[Building] {owner} placed {carriedSlot.buildingName}");
             ClearCarry();
             RefreshNodes();
@@ -1347,8 +1348,25 @@ namespace PirateGame.Gameplay.Buildings
             if (matchSlots != null)
                 building.AddComponent<BuildingConstruction>().Initialize(slot,paid,radius,saleRefundRatio);
             if (camp) camp.AttachFoundation(ropeSprite, footprint.GroundBaseVisual);
+            if (footprint.IsFloating) SetPlacedBalloonSorting(building);
             building.SetActive(true);
+            BattleEffects.Play(gameObject.scene, footprint.IsFloating ? BattleEffects.Cue.BalloonOpen : BattleEffects.Cue.Construction,
+                footprint.IsFloating ? footprint.Center + Vector2.up * .25f : footprint.GroundAnchor,
+                scale: footprint.IsFloating ? 1f : Mathf.Max(.35f, footprint.HalfSize.x * 2f));
             return building;
+        }
+
+        internal static void SetPlacedBalloonSorting(GameObject balloon)
+        {
+            // Shift authored balloon sprites only. Health bars and contextual feedback retain their own depth.
+            if (balloon.TryGetComponent<TeamBuildingArt>(out var art))
+            {
+                art.SetTopSortingOrder(9);
+                return;
+            }
+            var sprites = balloon.GetComponentsInChildren<SpriteRenderer>(true);
+            foreach (var sprite in sprites)
+                if (sprite.sortingOrder is >= 10 and <= 14) sprite.sortingOrder -= 5;
         }
 
         private void LogDepositCommitFailure(GoldDeposit deposit, Vector3 position, string reason)

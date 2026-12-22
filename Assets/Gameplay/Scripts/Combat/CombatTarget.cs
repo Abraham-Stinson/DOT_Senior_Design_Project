@@ -132,7 +132,14 @@ namespace PirateGame.Gameplay.Combat
         private void OnHealthChanged(int current, int maximum)
         {
             if (Hitbox && current == 0) Hitbox.enabled = false;
-            if (current < previousHealth) revealUntil = Time.time + hitDisplaySeconds;
+            if (current < previousHealth)
+            {
+                revealUntil = Time.time + hitDisplaySeconds;
+                if (current > 0)
+                    BattleEffects.Play(gameObject.scene, BattleEffects.Cue.Hit, Hitbox ? Hitbox.bounds.center : transform.position);
+                else if (isShip)
+                    BattleEffects.Play(gameObject.scene, BattleEffects.Cue.Headquarters, transform.position);
+            }
             previousHealth = current;
             RefreshBar();
         }
@@ -164,6 +171,9 @@ namespace PirateGame.Gameplay.Combat
 
             // Floating buildings have no terrain actor. Deactivation releases
             // territory, footprint, docking and mine claim immediately.
+            BattleEffects.Play(gameObject.scene,
+                TryGetComponent<BuildingFootprint>(out var footprint) && footprint.IsFloating
+                    ? BattleEffects.Cue.BalloonBurst : BattleEffects.Cue.Demolition, transform.position);
             gameObject.SetActive(false);
             Destroy(gameObject);
         }
