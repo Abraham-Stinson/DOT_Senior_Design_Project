@@ -52,17 +52,21 @@
 | 46 | M4.15 — Campaign Progression & Save System | Kalıcı bölüm, yıldız ve tutorial tamamlanma kayıtları. |
 | 47 | İlk oynanabilir sürüm | Nihai QA ve Windows build. |
 
-### 31 Aralık ilk sürüm sırası
+### 23–31 Aralık onaylı geliştirme planı
 
-| Öncelik | Kapsam |
+| Tarih | Kapsam |
 | --- | --- |
-| 1 · GF-001 | **Game Feel & Terrain Destruction.** Deterministik kaya kırıkları, kalıcı kenar kararması, kozmetik kaya parçaları ve üç seviyeli kamera sarsıntısı uygulandı. Manuel kabul bekleniyor. |
-| 2 · VFX-001 | **İlk sürüm VFX ve Air Tender polish.** Ortak savaş parçacıkları, Territory Balloon çizim sırası, HP kaybına göre bina isabeti ve sarsıntı, kritik yanma, yıkım ve inşa geçişleri, hıza bağlı Air Tender izi. Manuel kabul bekleniyor. SFX ertelendi. [İlk Game View kaydı](Art/VFX_001_First_Release/01_Campaign_01_Gameplay_VFX.mp4) · [R1 Game View kaydı](Art/VFX_001_First_Release/02_Campaign_01_VFX_Intensity.mp4) · [Hasar tepkisi doğrulaması](QA/VFX_001_Damage_Response.md) |
-| 3 | Campaign_02 ve Campaign_03. Campaign_01 ile birlikte üç oynanabilir bölüm. |
-| 4 | Battle Preparation ve gameplay renk canlılığı revizyonu. |
-| 5 | Tüm UI ve menülere ortak tasarım dili. |
-| 6 | Campaign hikâye girişi ve üç bölümün diyalogları. |
-| 7 | Balans, son QA ve Windows teslim build’i. |
+| 23 Aralık | **Manuel kabul verildi. GF-001 ve VFX-001 ilk teslim kapsamında tamamlandı.** [Campaign_01 final kaydı](Art/VFX_001_First_Release/08_Campaign_01_Game_Feel_Final.mp4) · [Campaign_02 onaylı harita şeması ve ödül akışı](Design/Campaign_02_Level_Design.md) |
+| 24 Aralık | Campaign_02 asset üretimi, Unity entegrasyonu, AI ve görev sistemi. |
+| 25 Aralık | Campaign_03 tasarımı, üretimi, entegrasyonu ve ilerleme testleri. |
+| 26 Aralık | Kart seçim ekranının kapsamlı görsel ve işlevsel revizyonu. |
+| 27 Aralık | Gameplay renk canlılığı, HUD, HQ Shop ve göstergelerin revizyonu. |
+| 28 Aralık | Mevcut UI'larda temel düzenlemeler, buton hizalamaları, outline temizliği, font standardizasyonu, oyun logosu ve eksik UI'ların tamamlanması. |
+| 29 Aralık | Campaign hikâyesi ve ilk üç seviyenin diyalogları. |
+| 30 Aralık | Campaign açılış sekansı ve hikâye entegrasyonu. |
+| 31 Aralık | Genel optimizasyon, hata düzeltmeleri, regresyon testleri ve Windows x64 teslim build’i. |
+
+İlk teslimde üç Campaign seviyesi yer alacak. Kapsamlı UI revizyonu kart seçimi ve gameplay UI ile sınırlı. Mevcut 2D kimlik ve özgün artwork korunacak. **Kritik bina yanma VFX’i açık bir revizyon olarak ertelendi.** SFX, müzik ve daha geniş UI redesign ertelendi. REV-002 ve iki bilgisayarlı Steam QA açık.
 
 Önceki UI prototipleri arşiv referansıdır. Mevcut REV ve QA kayıtları kendi durumlarını korur. [Campaign_01 darbe karşılaştırması](Art/GF_001_Terrain_Destruction/01_Campaign_Impact_Comparison.png) · [GF-001 Game View kapanış kaydı](Art/GF_001_Terrain_Destruction/02_Campaign_Game_Feel_Validation.mp4)
 
@@ -114,7 +118,7 @@ Campaign_01 temel arayüzü ve tutorial akışı tamamlandı. **Main Menu → Ca
 
 İlk oynanabilir sürüm sonrası karakter konsept tasarımı, karakter artwork üretimi ve Versus ile Dialogue ekranlarının güncellenmesi zorunludur. Diyalog revizyonunda oyuncu solda, düşman sağda ve iki karakter de görünür kalır. Aktif konuşma paneli konuşmacının tarafına geçer. [İlk sürüm sonrası zorunlu revizyonlar](QA/Post_Release_Required_Revisions.md)
 
-Campaign_02–10 gameplay haritaları ertelendi. Kalıcı Campaign ilerleme kaydı ve ilerlemeye göre bölüm açma açık. Mevcut menü ilerlemesi oturumluk zafer kayıtlarından okunuyor. Campaign_01 Speed ve Survival eşikleri, Enemy AI ve bölüm dengesi tamamlandığında yeniden değerlendirilecek. Çevre animasyonları, hareketli bulutlar, dinamik dalgalar ve parallax ilk oynanabilir sürümün kapsamı dışında.
+Campaign_02 ve Campaign_03 ilk teslim planında. Campaign_04–10 gameplay haritaları ertelendi. Kalıcı Campaign ilerleme kaydı ve ilerlemeye göre bölüm açma açık. Mevcut menü ilerlemesi oturumluk zafer kayıtlarından okunuyor. Campaign_01 Speed ve Survival eşikleri, Enemy AI ve bölüm dengesi tamamlandığında yeniden değerlendirilecek. Çevre animasyonları, hareketli bulutlar, dinamik dalgalar ve parallax ilk oynanabilir sürümün kapsamı dışında.
 
 REV-001 ve REV-002 ertelendi ve ilk sürüm teslimi öncesinde zorunlu kalem olarak açık kaldı. Gerçek iki bilgisayarlı Steam kabulü bekliyor. [Zorunlu revizyonlar](QA/M3_4_Required_Revisions.md) · [Bekleyen Steam kabulü](QA/PendingMultiplayerAcceptance.md)
 

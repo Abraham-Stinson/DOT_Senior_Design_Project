@@ -29,6 +29,7 @@ namespace PirateGame.Gameplay
         internal BattleEffects Effects { get; private set; }
         Impulse impulse;
         float shakeStarted;
+        Vector2 shakeFrom;
         bool projectionShifted;
         readonly RectTransform[] bars = new RectTransform[4];
         Camera fieldCamera;
@@ -112,13 +113,13 @@ namespace PirateGame.Gameplay
             float age = Time.time - shakeStarted;
             if (ActiveShake != Shake.None && age < impulse.duration)
             {
-                float remaining = 1f - age / impulse.duration;
                 // Nearby impacts compete for a single envelope. An active destruction keeps priority.
                 if (shake < ActiveShake ||
-                    next.amplitude <= impulse.amplitude * remaining * remaining ||
+                    next.amplitude <= ShakeOffset(Time.time).magnitude ||
                     age < .055f && next.amplitude <= impulse.amplitude)
                     return;
             }
+            shakeFrom = ShakeOffset(Time.time);
             ActiveShake = shake;
             impulse = next;
             shakeStarted = Time.time;
@@ -141,16 +142,26 @@ namespace PirateGame.Gameplay
         void BeginRender(ScriptableRenderContext context, Camera camera)
         {
             if (camera != fieldCamera || ActiveShake == Shake.None || Time.timeScale == 0f) return;
-            float age = Time.time - shakeStarted;
-            if (age >= impulse.duration) return;
-            float falloff = 1f - age / impulse.duration;
-            float strength = impulse.amplitude * falloff * falloff;
+            Vector2 offset = ShakeOffset(Time.time);
+            if (offset == Vector2.zero) return;
             var projection = camera.projectionMatrix;
             // Offset the world render only. Screen-space overlay and camera transform stay in place.
-            projection.m03 += Mathf.Cos(70f * age) * strength;
-            projection.m13 += Mathf.Sin(94f * age) * strength * .65f;
+            projection.m03 += offset.x;
+            projection.m13 += offset.y;
             camera.projectionMatrix = projection;
             projectionShifted = true;
+        }
+
+        private Vector2 ShakeOffset(float now)
+        {
+            float age = now - shakeStarted;
+            if (ActiveShake == Shake.None || age < 0f || age >= impulse.duration) return Vector2.zero;
+
+            float attack = Mathf.Min(.018f, impulse.duration * .25f);
+            float blend = Mathf.SmoothStep(0f, 1f, age / attack);
+            float release = Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(attack, impulse.duration, age));
+            var direction = new Vector2(Mathf.Cos(62f * (age - attack)), Mathf.Sin(81f * age) * .52f);
+            return Vector2.Lerp(shakeFrom, Vector2.ClampMagnitude(direction, 1f) * (impulse.amplitude * release), blend);
         }
 
         void EndRender(ScriptableRenderContext context, Camera camera)
