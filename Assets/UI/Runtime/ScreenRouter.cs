@@ -49,12 +49,12 @@ namespace PirateGame.UI
         bool localDevicesChanged;
         int readingLocalArmy = -1;
         public int SelectedLevel { get; private set; } = 1;
-        private readonly CampaignPreviewProgress progress = new();
+        private CampaignPreviewProgress progress;
         public int UnlockedLevel => progress.AccessibleLevel;
         private BattlePreviewPresenter battlePreview;
         public bool MapVisible => peeking || held;
         public bool ReadyPreview { get; private set; }
-        private bool resultContinue, resultMainMenu, showReward, peeking, held, titlePressed, focusedField, previouslyFocused;
+        private bool resultContinue, resultMainMenu, peeking, held, titlePressed, focusedField, previouslyFocused;
         private int difficulty, dialogue, shopSlot, switchedFrame;
         private Page settingsBack, pauseBack;
         private SettingsMenuView settings;
@@ -74,6 +74,8 @@ namespace PirateGame.UI
         private TutorialReplayChoice tutorialChoice;
         private bool playTutorial;
         private BattleResultOverlay battleResult;
+        private CampaignCardReward cardReward;
+        private BattleMatchResult pendingRewardResult;
         public BattleResultOverlay CampaignResult => Mode == PreviewMode.Campaign ? battleResult : null;
         public BattleResultOverlay SkirmishResult => Mode is PreviewMode.Local or PreviewMode.AI ? battleResult : null;
         readonly bool[] armyReady = new bool[2], editingArmy = new bool[2];
@@ -89,6 +91,7 @@ namespace PirateGame.UI
 
         void Awake()
         {
+            progress = CampaignPreviewProgress.LoadPlayerProgress();
             skirmishSelection = screens[(int)Page.Map].GetComponentInChildren<SkirmishMapSelection>(true);
             skirmishMapView = skirmishSelection.GetComponent<ScreenView>();
             var look = GameplayPresentationTheme.Shared;
@@ -148,7 +151,7 @@ namespace PirateGame.UI
             }
             if (EventSystem.current) EventSystem.current.sendNavigationEvents = true;
             launch.LaunchOffline(new BattleLaunchContext(mode,mode == BattleMode.Campaign ? SelectedLevel : 0,
-                difficulty,Hand(0),Hand(1),mapId:mode == BattleMode.Campaign ? BattleLaunchContext.CampaignMap :
+                difficulty,Hand(0),Hand(1),mapId:mode == BattleMode.Campaign ? BattleLaunchContext.CampaignScene(SelectedLevel) :
                     skirmishMap,campaignVictory:progress.LastVictory,
                 campaignChallenges: mode == BattleMode.Campaign ? ChallengeRules(SelectedLevel) : null,
                 localDevices: mode == BattleMode.LocalPvP ? localDevices : null),
@@ -189,8 +192,22 @@ namespace PirateGame.UI
                 _ => PreviewMode.Local
             };
             if (result.CampaignLevel > 0) SelectedLevel = result.CampaignLevel;
-            showReward = result.Mode == BattleMode.Campaign &&
+            bool showReward = result.Mode == BattleMode.Campaign &&
                 progress.RecordResult(result, ChallengeRules(result.CampaignLevel)) && result.CampaignLevel == 2;
+            if (showReward && preparationArtwork?.card)
+            {
+                pendingRewardResult = result;
+                Go(Page.Victory, showPage: false);
+                EventSystem.current?.SetSelectedGameObject(null);
+                cardReward = CampaignCardReward.Create(GetComponentInParent<Canvas>().rootCanvas.transform,
+                    preparationArtwork, catalog, result.LocalTeam);
+                return;
+            }
+            PresentMatchResult(result);
+        }
+
+        void PresentMatchResult(BattleMatchResult result)
+        {
             var page = result.Winner == MatchWinner.Draw || result.Won || result.Mode == BattleMode.LocalPvP
                 ? Page.Victory : Page.Defeat;
             bool campaignOverlay = result.Mode == BattleMode.Campaign && result.Winner != MatchWinner.Draw;
@@ -357,6 +374,17 @@ namespace PirateGame.UI
                 else UpdateSkirmishIntroduction();
                 return;
             }
+            if (cardReward)
+            {
+                if (cardReward.Tick(Time.unscaledDeltaTime, Keyboard.current))
+                {
+                    cardReward.gameObject.SetActive(false);
+                    Destroy(cardReward.gameObject);
+                    cardReward = null;
+                    PresentMatchResult(pendingRewardResult);
+                }
+                return;
+            }
             if (battleResult)
             {
                 if (CampaignResult) battleResult.ReadKeyboard(Keyboard.current);
@@ -504,6 +532,12 @@ namespace PirateGame.UI
 
         private void ClearBattleResult()
         {
+            if (cardReward)
+            {
+                cardReward.gameObject.SetActive(false);
+                Destroy(cardReward.gameObject);
+                cardReward = null;
+            }
             if (!battleResult) return;
             battleResult.gameObject.SetActive(false);
             Destroy(battleResult.gameObject);
@@ -555,20 +589,29 @@ namespace PirateGame.UI
             static int Axis(bool positive, bool negative) => (positive ? 1 : 0) - (negative ? 1 : 0);
         }
 
-        bool CanPrepareCampaignLevel(CampaignMapGeometry.Level level) =>
-            level.Playable && level.sequence == 1 && catalog && catalog.stages?.Length > 0 &&
-            catalog.stages[0] != null &&
-            System.IO.Path.GetFileNameWithoutExtension(level.gameplay_scene) == BattleLaunchContext.CampaignMap &&
-            Application.CanStreamedLevelBeLoaded(BattleLaunchContext.CampaignMap);
+        bool CanPrepareCampaignLevel(CampaignMapGeometry.Level level)
+        {
+            return level.Playable && level.sequence <= progress.AccessibleLevel &&
+                level.gameplay_scene == BattleLaunchContext.CampaignScenePath(level.sequence) &&
+                ChallengeRules(level.sequence) != null;
+        }
 
         bool BeginCampaignIntroduction(CampaignMapGeometry.Level level)
         {
             ushort hand = BattleCards.Starters;
+            bool firstVoyage = level.sequence == 1;
             var challengeRules = ChallengeRules(level.sequence);
-            if (!campaignIntroductionPrefab || !campaignIntroductionPrefab.Ready || !levelObjectivePrefab ||
+            var lines = DialogueFor(level.sequence);
+            if (!Application.CanStreamedLevelBeLoaded(level.gameplay_scene))
+            {
+                Debug.LogError($"Campaign scene {level.gameplay_scene} is unavailable in the active build scene list.", this);
+                return false;
+            }
+            if (!CanPrepareCampaignLevel(level) || !campaignIntroductionPrefab || !campaignIntroductionPrefab.Ready ||
+                !levelObjectivePrefab ||
                 !levelObjectivePrefab.Ready || challengeRules == null ||
-                catalog.dialogue == null || catalog.dialogue.Length == 0 ||
-                Array.Exists(catalog.dialogue, line => line == null || string.IsNullOrWhiteSpace(line.text)) ||
+                lines == null || lines.Length == 0 ||
+                Array.Exists(lines, line => line == null || string.IsNullOrWhiteSpace(line.text)) ||
                 !BattleCards.Valid(hand) ||
                 !loadouts.IsAvailable(BattleCards.Card(hand, 0), progress.LastVictory) ||
                 !loadouts.IsAvailable(BattleCards.Card(hand, 1), progress.LastVictory) ||
@@ -579,8 +622,8 @@ namespace PirateGame.UI
             }
             SelectedLevel = level.sequence;
             dialogue = 0;
-            launch.LaunchOffline(new BattleLaunchContext(BattleMode.Campaign, SelectedLevel, difficulty, hand, hand,
-                mapId: BattleLaunchContext.CampaignMap, campaignVictory: progress.LastVictory,
+            launch.LaunchOffline(new BattleLaunchContext(BattleMode.Campaign, SelectedLevel, firstVoyage ? 0 : 1, hand, hand,
+                mapId: BattleLaunchContext.CampaignScene(SelectedLevel), campaignVictory: progress.LastVictory,
                 campaignChallenges: challengeRules), playCampaignIntroduction: true);
             return launch.IntroductionPending;
         }
@@ -616,7 +659,7 @@ namespace PirateGame.UI
                     {
                         Current = Page.Dialogue;
                         campaignSubmitArmed = false;
-                        introduction.ShowDialogue(catalog.dialogue[dialogue]);
+                        introduction.ShowDialogue(DialogueFor(SelectedLevel)[dialogue]);
                         return;
                     }
                     var keyboard = Keyboard.current;
@@ -645,6 +688,10 @@ namespace PirateGame.UI
         CampaignChallengeRules ChallengeRules(int level) =>
             level > 0 && level <= catalog.stages.Length ? catalog.stages[level - 1]?.challenges : null;
 
+        CampaignDialogueLine[] DialogueFor(int level) =>
+            level == 1 ? catalog.dialogue :
+            level > 1 && level <= catalog.stages.Length ? catalog.stages[level - 1]?.dialogue : null;
+
         static bool ConfirmKeysReleased(Keyboard keyboard) =>
             keyboard == null || !keyboard.spaceKey.isPressed && !keyboard.enterKey.isPressed;
 
@@ -663,8 +710,8 @@ namespace PirateGame.UI
                 Debug.LogWarning("Campaign objective is missing its battlefield spotlight target or camera.", this);
             objective = Instantiate(levelObjectivePrefab, GetComponentInParent<Canvas>().rootCanvas.transform, false);
             objective.Begin(art, camera, ChallengeRules(SelectedLevel), progress.ChallengesFor(SelectedLevel));
-            playTutorial = tutorialDefinition && tutorialHudPrefab && !progress.TutorialCompleted(SelectedLevel);
-            if (!playTutorial && tutorialDefinition && tutorialChoicePrefab && progress.TutorialCompleted(SelectedLevel))
+            playTutorial = SelectedLevel == 1 && tutorialDefinition && tutorialHudPrefab && !progress.TutorialCompleted(SelectedLevel);
+            if (!playTutorial && SelectedLevel == 1 && tutorialDefinition && tutorialChoicePrefab && progress.TutorialCompleted(SelectedLevel))
             {
                 var content = objective.transform.Find("ReferenceFrame/Content");
                 content.Find("ContinueHint").gameObject.SetActive(false);
@@ -793,8 +840,8 @@ namespace PirateGame.UI
                 {
                     campaignSubmitArmed = false;
                     if (!introduction.LineIsComplete) introduction.RevealLine();
-                    else if (++dialogue >= catalog.dialogue.Length) CompleteCampaignDialogue();
-                    else introduction.ShowDialogue(catalog.dialogue[dialogue]);
+                    else if (++dialogue >= DialogueFor(SelectedLevel).Length) CompleteCampaignDialogue();
+                    else introduction.ShowDialogue(DialogueFor(SelectedLevel)[dialogue]);
                 }
                 return;
             }
@@ -912,7 +959,7 @@ namespace PirateGame.UI
                     break;
                 case Command.Edit: room.Submit(Hand(0),false,progress.LastVictory); break;
                 case Command.Advance:
-                    if (++dialogue >= catalog.dialogue.Length) LaunchField();
+                    if (++dialogue >= DialogueFor(SelectedLevel).Length) LaunchField();
                     else { Refresh(); Focus("advance"); }
                     break;
                 case Command.Interact: shopSlot=0; Go(Page.Shop); break;
@@ -1437,7 +1484,7 @@ namespace PirateGame.UI
                     menu.interactable = menu.blocksRaycasts = !QuitOpen;
                     v.Show("quitModal",QuitOpen); break;
                 case Page.Campaign:
-                    v.GetComponent<CampaignMapScreen>().Present(progress, CanPrepareCampaignLevel);
+                    v.GetComponent<CampaignMapScreen>().Present(progress, CanPrepareCampaignLevel, catalog.stages);
                     break;
                 case Page.Mission:
                     v.Enable("fight",SelectedLevel == 1);
@@ -1463,7 +1510,7 @@ namespace PirateGame.UI
                     }
                     break;
                 case Page.Dialogue:
-                    var line = catalog.dialogue[dialogue];
+                    var line = DialogueFor(SelectedLevel)[dialogue];
                     bool onLeft = line.side == DialogueSide.Left;
                     v.Label("line",line.text);
                     Rect(Current,"speech").anchoredPosition = speechStart + (onLeft ? Vector2.left * 614 : Vector2.zero);
@@ -1504,7 +1551,7 @@ namespace PirateGame.UI
                         for (int i = 0; i < stars.Length; i++) stars[i].enabled = ((int)earned & (1 << i)) != 0;
                     }
                     v.Show("stars", earned != CampaignChallenge.None);
-                    v.Show("reward", showReward);
+                    v.Show("reward", false);
                     v.Show("replay", result.Mode != BattleMode.OnlinePvP);
                     v.Label("replayCaption", result.Mode == BattleMode.Campaign ? "RETRY" : "REPLAY");
                     v.Label("destination", "CONTINUE");

@@ -84,7 +84,24 @@ namespace PirateGame.UI.Tests
                 Assert.AreEqual(100,economy.FindProperty("redStartingGold").intValue);
                 Assert.AreEqual(1,economy.FindProperty("goldPerSecond").intValue);
                 Assert.IsTrue(economy.FindProperty("enablePassiveIncome").boolValue);
-                Assert.AreEqual(1f,roots.SelectMany(g=>g.GetComponentsInChildren<TerritorySystem>()).Single().GridSpacing);
+                Assert.AreEqual(.75f,roots.SelectMany(g=>g.GetComponentsInChildren<TerritorySystem>()).Single().GridSpacing);
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); }
+        }
+
+        [TestCase("Campaign_01")]
+        [TestCase("Campaign_02")]
+        [TestCase("Competitive_01")]
+        public void BattlefieldsUseTheSameWorldPlacementGrid(string name)
+        {
+            var scene = EditorSceneManager.OpenPreviewScene($"Assets/Gameplay/Scenes/{name}.unity");
+            try
+            {
+                var grid = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<TerritorySystem>()).Single();
+                Assert.AreEqual(.75f, grid.GridSpacing);
+                Assert.AreEqual(Vector2.zero, grid.GridOrigin);
+                Assert.AreEqual(Vector3.one, grid.transform.lossyScale);
+                Assert.AreEqual(new Vector2(.75f, -1.5f), grid.SnapToGrid(new Vector2(.89f, -1.48f)));
             }
             finally { EditorSceneManager.ClosePreviewScene(scene); }
         }

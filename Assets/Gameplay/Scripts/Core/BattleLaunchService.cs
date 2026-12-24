@@ -141,12 +141,16 @@ namespace PirateGame.Gameplay
             if (Busy || context.Mode == BattleMode.OnlinePvP ||
                 context.Mode == BattleMode.LocalPvP && context.LocalDevices?.Complete != true) return;
             IntroductionPending = (playCampaignIntroduction && context.Mode == BattleMode.Campaign &&
-                context.CampaignLevelId == 1 && context.MapId == BattleLaunchContext.CampaignMap) ||
+                context.MapId == BattleLaunchContext.CampaignScene(context.CampaignLevelId)) ||
                 (playSkirmishIntroduction && context.Mode is (BattleMode.LocalPvP or BattleMode.BattleVsAI));
+            string scenePath = context.Mode == BattleMode.Campaign &&
+                context.MapId == BattleLaunchContext.CampaignScene(context.CampaignLevelId)
+                ? BattleLaunchContext.CampaignScenePath(context.CampaignLevelId)
+                : context.MapId;
             Begin(context);
             try
             {
-                offlineLoad = SceneManager.LoadSceneAsync(Context.MapId, LoadSceneMode.Additive);
+                offlineLoad = SceneManager.LoadSceneAsync(scenePath, LoadSceneMode.Additive);
                 offlineLoad.completed += OfflineLoaded;
             }
             catch (Exception ex) { Debug.LogError(ex.Message); Leave(); }

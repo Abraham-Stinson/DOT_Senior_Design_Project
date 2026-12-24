@@ -47,6 +47,73 @@ namespace PirateGame.UI.Tests
             Assert.IsFalse(progress.RecordPreviewWin(3));
         }
 
+        [Test]
+        public void BrokenPassageOpponentHasShieldBeforeThePlayerEarnsIt()
+        {
+            var context = new BattleLaunchContext(BattleMode.Campaign, 2, 1, BattleCards.Starters,
+                BattleCards.Starters, mapId: BattleLaunchContext.CampaignSecondMap, campaignVictory: 1);
+            Assert.AreEqual(BattleCards.Starters, context.BlueLoadout);
+            Assert.AreEqual(BattleCards.Shield, BattleCards.Card(context.RedLoadout, 3));
+            Assert.AreEqual(1, context.AiDifficulty);
+            Assert.Throws<System.ArgumentException>(() => new BattleLaunchContext(BattleMode.Campaign, 1, 0,
+                BattleCards.Starters, BattleCards.Starters, mapId: BattleLaunchContext.CampaignSecondMap));
+        }
+
+        [Test]
+        public void FirstVoyageVictoryAloneRestoresChapterTwoAccessWithoutShieldOwnership()
+        {
+            string key = "CampaignTest." + System.Guid.NewGuid().ToString("N");
+            try
+            {
+                var fresh = new CampaignPreviewProgress(key);
+                Assert.AreEqual(1, fresh.AccessibleLevel);
+                Assert.IsTrue(fresh.RecordResult(new BattleMatchResult(MatchWinner.Blue,
+                    BattleMode.Campaign, TerritoryOwner.Blue, 1, true)));
+
+                var restored = new CampaignPreviewProgress(key);
+                Assert.AreEqual(CampaignChallenge.Victory, restored.ChallengesFor(1));
+                Assert.AreEqual(2, restored.AccessibleLevel);
+                Assert.IsFalse(restored.IsCompleted(2));
+                Assert.IsFalse(BattleCards.ValidOffline(
+                    (ushort)(BattleCards.Starters | BattleCards.EncodeSlot(BattleCards.Shield, 3, true)),
+                    restored.LastVictory >= 2));
+            }
+            finally
+            {
+                PlayerPrefs.DeleteKey(key);
+                PlayerPrefs.Save();
+            }
+        }
+
+        [Test]
+        public void ConfirmedVictoryRestoresShieldOwnershipAndStarsFromIsolatedSave()
+        {
+            string key = "CampaignTest." + System.Guid.NewGuid().ToString("N");
+            BattleMatchResult Result(MatchWinner winner, int level) =>
+                new(winner, BattleMode.Campaign, TerritoryOwner.Blue, level, true,
+                    new CampaignMatchMetrics(0, 355, 20, 30), new CampaignChallengeRules { speedLimitSeconds = 360 });
+            try
+            {
+                var progress = new CampaignPreviewProgress(key);
+                Assert.IsTrue(progress.RecordResult(Result(MatchWinner.Blue, 1)));
+                Assert.IsFalse(progress.RecordResult(Result(MatchWinner.Red, 2)));
+                Assert.AreEqual(1, new CampaignPreviewProgress(key).LastVictory);
+
+                Assert.IsTrue(progress.RecordResult(Result(MatchWinner.Blue, 2)));
+                var restored = new CampaignPreviewProgress(key);
+                Assert.AreEqual(2, restored.LastVictory);
+                Assert.AreEqual(3, restored.AccessibleLevel);
+                Assert.AreEqual(CampaignChallenge.Victory | CampaignChallenge.Speed | CampaignChallenge.Survival,
+                    restored.ChallengesFor(2));
+                Assert.IsFalse(restored.RecordResult(Result(MatchWinner.Blue, 2)));
+            }
+            finally
+            {
+                PlayerPrefs.DeleteKey(key);
+                PlayerPrefs.Save();
+            }
+        }
+
         [TestCase(300d,15,30,CampaignChallenge.Victory | CampaignChallenge.Speed | CampaignChallenge.Survival)]
         [TestCase(300.01d,15,30,CampaignChallenge.Victory | CampaignChallenge.Survival)]
         [TestCase(300d,14,30,CampaignChallenge.Victory | CampaignChallenge.Speed)]

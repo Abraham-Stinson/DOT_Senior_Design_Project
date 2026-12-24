@@ -7,6 +7,40 @@ namespace PirateGame.UI.Tests
 {
     public class TerrainBaselineTests
     {
+        [TestCase("Island_01", 281, 240)]
+        [TestCase("Island_02", 278, 200)]
+        [TestCase("Island_03", 232, 87)]
+        [TestCase("Island_04", 323, 286)]
+        public void Campaign02R1ImportsArtworkAndPhysicsAtTheApprovedScale(string island, int width, int height)
+        {
+            var definition = AssetDatabase.LoadAssetAtPath<TerrainArtworkDefinition>(
+                $"Assets/Gameplay/Art/Terrain/Campaign_02_R1/{island}/{island}.asset");
+            Assert.IsNotNull(definition);
+            var grid = definition.GridAt(Vector2.zero);
+            Assert.That(grid.Dimensions, Is.EqualTo(new Vector2Int(width, height)));
+            Assert.That(grid.PixelsPerUnit, Is.EqualTo(64));
+            foreach (var layer in new[] { definition.BackVegetation, definition.Body, definition.FrontVegetation })
+            {
+                Assert.IsNotNull(layer);
+                Assert.That(new Vector2Int(layer.width, layer.height), Is.EqualTo(grid.Dimensions * 3));
+                CheckImport(layer, 192, srgb: true, FilterMode.Bilinear);
+            }
+            CheckImport(definition.CollisionMask, 64, srgb: false, FilterMode.Point);
+            Assert.IsTrue(definition.CollisionMask.isReadable);
+        }
+
+        private static void CheckImport(Texture2D texture, int ppu, bool srgb, FilterMode filter)
+        {
+            var importer = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(texture));
+            Assert.That(importer.spritePixelsPerUnit, Is.EqualTo(ppu), texture.name);
+            Assert.That(importer.sRGBTexture, Is.EqualTo(srgb), texture.name);
+            Assert.That(importer.filterMode, Is.EqualTo(filter), texture.name);
+            Assert.That(importer.wrapMode, Is.EqualTo(TextureWrapMode.Clamp), texture.name);
+            Assert.That(importer.npotScale, Is.EqualTo(TextureImporterNPOTScale.None), texture.name);
+            Assert.That(importer.textureCompression, Is.EqualTo(TextureImporterCompression.Uncompressed), texture.name);
+            Assert.IsFalse(importer.mipmapEnabled, texture.name);
+        }
+
         [Test]
         public void DiagnosticLevelArtworkUsesIndependentImportedDimensionsAndTheExistingPhysicalMask()
         {

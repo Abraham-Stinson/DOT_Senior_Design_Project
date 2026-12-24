@@ -81,16 +81,29 @@ MonoBehaviour:
     challenges:
       speedLimitSeconds: 300
       survivalMinimum: 0.5
-  - title: SHIELD PIRATE
-    previewCaption: SHIELD PIRATE
+  - title: BROKEN PASSAGE
+    previewCaption: BROKEN PASSAGE
+    thumbnail: {fileID: 21300000, guid: 62c25832b480476da1fee01b1dd077fd, type: 3}
+    dialogue:
+    - speakerId: pirate-captain
+      speakerDisplayName: PIRATE CAPTAIN
+      text: My Shield Tower guards the passage. Your cannon won't get us from there.
+      side: 1
+    - speakerId: prince
+      speakerDisplayName: PRINCE
+      text: Then we'll take the high shelf and find another angle.
+      side: 0
     objectives:
-    - Win the battle
-    - Protect your ship
-    - Expand territory
+    - Destroy enemy ship
+    - Win within 6 minutes
+    - Finish with at least 50% HQ health
     objectiveLabels:
     - VICTORY
-    - PROTECT SHIP
-    - EXPAND
+    - SPEED
+    - SURVIVAL
+    challenges:
+      speedLimitSeconds: 360
+      survivalMinimum: 0.5
   dialogue:
   - speakerId: pirate-captain
     speakerDisplayName: PIRATE CAPTAIN

@@ -692,11 +692,24 @@ namespace PirateGame.Gameplay.Buildings
                 for (int i = minX; i <= maxX; i++)
                 {
                     float x = originX + i * spacing;
-                    // A tall crater rim must not hide the new floor exposed under this grid column.
-                    var surfaces = new TerrainLandingUtility.ExposedSurfaces(terrain, x,
-                        maximum.y + slot.halfSize.y, minimum.y - slot.halfSize.y);
-                    while (surfaces.Next(out float height, out int component))
-                        AddGroundNode(output, slot, terrain, new Vector2(x, height), component, settings);
+                    var bounds = terrain.Grid.Bounds;
+                    float adjustment = spacing / 3f;
+                    if (x + adjustment < bounds.xMin || x - adjustment >= bounds.xMax) continue;
+
+                    int first = output.Count;
+                    if (CollectGroundColumn(output, slot, terrain, x, settings, showInvalid: true)) continue;
+                    int invalidCount = output.Count - first;
+                    // Keep the nominal grid. Search inside its cell only when terrain or occupancy
+                    // rejects the center, and verify the resulting footprint at its actual pose.
+                    for (int step = 1; step <= 2; step++)
+                    {
+                        float offset = step * adjustment * .5f;
+                        if (!CollectGroundColumn(output, slot, terrain, x - offset, settings, showInvalid: false) &&
+                            !CollectGroundColumn(output, slot, terrain, x + offset, settings, showInvalid: false))
+                            continue;
+                        output.RemoveRange(first, invalidCount);
+                        break;
+                    }
                 }
             }
         }
@@ -789,17 +802,24 @@ namespace PirateGame.Gameplay.Buildings
                 out pose, out var reason) ? null : reason;
         }
 
-        private void AddGroundNode(List<PlacementNode> output, BuildingSlot slot, DestructibleTerrain terrain, Vector2 contact, int component,
-            BuildingFootprint settings)
+        private bool CollectGroundColumn(List<PlacementNode> output, BuildingSlot slot, DestructibleTerrain terrain,
+            float x, BuildingFootprint settings, bool showInvalid)
         {
-            if (sea && contact.y <= sea.Height) return;
-            var position = contact + Vector2.up * slot.halfSize.y;
-            if (settings && BuildingGroundPose.TrySolveAtSurface(terrain, contact, component, slot.halfSize, settings,
-                    out var pose, out _) &&
-                FitsOtherTerrain(pose, slot.halfSize, settings.GroundContactTolerance))
-                TryAddNode(output, slot, pose.Position, pose.Anchor, pose);
-            else
-                TryAddNode(output, slot, position, contact, invalidGround: true);
+            if (x < minimum.x || x > maximum.x) return false;
+            bool placedCandidate = false;
+            var surfaces = new TerrainLandingUtility.ExposedSurfaces(terrain, x,
+                maximum.y + slot.halfSize.y, minimum.y - slot.halfSize.y);
+            while (surfaces.Next(out float height, out int component))
+            {
+                if (sea && height <= sea.Height) continue;
+                var contact = new Vector2(x, height);
+                if (settings && BuildingGroundPose.TrySolveAtSurface(terrain, contact, component, slot.halfSize, settings,
+                        out var pose, out _) && FitsOtherTerrain(pose, slot.halfSize, settings.GroundContactTolerance))
+                    placedCandidate |= TryAddNode(output, slot, pose.Position, pose.Anchor, pose, showContested: showInvalid);
+                else if (showInvalid)
+                    TryAddNode(output, slot, contact + Vector2.up * slot.halfSize.y, contact, invalidGround: true);
+            }
+            return placedCandidate;
         }
 
         private bool FitsOtherTerrain(BuildingGroundPose pose, Vector2 halfSize, float tolerance)
@@ -811,21 +831,24 @@ namespace PirateGame.Gameplay.Buildings
             return true;
         }
 
-        private void TryAddNode(
+        private bool TryAddNode(
             List<PlacementNode> output,
             BuildingSlot slot,
             Vector2 point,
             Vector2? visualAnchor = null,
             BuildingGroundPose? pose = null,
-            bool invalidGround = false, GoldDeposit resource = null, DestructibleTerrain resourceTerrain = null)
+            bool invalidGround = false, GoldDeposit resource = null, DestructibleTerrain resourceTerrain = null,
+            bool showContested = true)
         {
             Vector2 anchor = visualAnchor ?? point;
-            if (!AllowsWaterPlacement(slot, anchor, pose, resource)) return;
+            if (!AllowsWaterPlacement(slot, anchor, pose, resource)) return false;
             Vector2 territoryPoint = resource ? resource.Position : point;
             var coverage = territorySystem.GetCoverage(territoryPoint);
-            if (NodeRejection(slot, point, pose?.Rotation ?? Quaternion.identity, coverage) != null) return;
+            if ((!showContested && coverage == TerritoryCoverage.Contested) ||
+                NodeRejection(slot, point, pose?.Rotation ?? Quaternion.identity, coverage) != null) return false;
             output.Add(new PlacementNode(point, anchor, coverage == TerritoryCoverage.Contested || invalidGround,
                 pose, resource, resourceTerrain));
+            return !invalidGround && coverage != TerritoryCoverage.Contested;
         }
 
         internal readonly struct PilotSite

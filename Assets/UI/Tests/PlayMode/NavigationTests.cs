@@ -28,9 +28,12 @@ namespace PirateGame.UI.Tests
         InputSettings.BackgroundBehavior originalBackground;
         InputSettings.EditorInputBehaviorInPlayMode originalEditorRouting;
         bool previousSharedKeyboard;
+        string previousProgressKey;
 
         [UnitySetUp] public IEnumerator Open()
         {
+            previousProgressKey = CampaignPreviewProgress.EditorTestSaveKey;
+            CampaignPreviewProgress.EditorTestSaveKey = string.Empty;
             previousDebugTools = GameplayDebugTools.Enabled;
             GameplayDebugTools.Enabled = false;
             previousSharedKeyboard = LocalPvpDevices.AllowSharedKeyboard;
@@ -50,6 +53,7 @@ namespace PirateGame.UI.Tests
 
         [UnityTearDown] public IEnumerator Close()
         {
+            CampaignPreviewProgress.EditorTestSaveKey = previousProgressKey;
             GameplayDebugTools.Enabled = previousDebugTools;
             LocalPvpDevices.AllowSharedKeyboard = previousSharedKeyboard;
             AudioListener.volume = volume;

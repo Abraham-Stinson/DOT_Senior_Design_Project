@@ -21,6 +21,8 @@ namespace PirateGame.UI
     public sealed class PreviewStage
     {
         public string title, previewCaption;
+        public Sprite thumbnail;
+        public CampaignDialogueLine[] dialogue;
         public string[] objectives, objectiveLabels;
         public CampaignChallengeRules challenges;
     }

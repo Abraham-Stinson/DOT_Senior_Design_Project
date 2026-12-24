@@ -326,13 +326,17 @@ namespace PirateGame.UI.Tests
             var territory = Object.FindFirstObjectByType<TerritorySystem>();
             foreach (var team in competitiveTeams)
             {
-                foreach (var center in CompetitiveRoute(team))
+                float sign = team == TerritoryOwner.Blue ? -1 : 1;
+                var route = new[] { new Vector2(7.5f * sign, -1.5f), new Vector2(6f * sign, -.75f),
+                    new Vector2(4.5f * sign, 0), new Vector2(3f * sign, 1.5f), new Vector2(1.5f * sign, 2.25f) };
+                foreach (var center in route)
                 {
+                    var before = BuildingFootprint.ActiveBuildings.ToArray();
                     yield return CampaignBalloon(team, center);
-                    var balloon = BuildingFootprint.ActiveBuildings.Single(building => Vector2.Distance(building.Center, center) < .01f);
+                    var balloon = BuildingFootprint.ActiveBuildings.Single(building => !before.Contains(building) && building.Owner == team);
                     Assert.That(balloon.GetComponent<TerritorySource>().Radius, Is.EqualTo(2.25f));
                 }
-                Assert.AreEqual(4, BuildingFootprint.ActiveBuildings.Count(building => building.Owner == team));
+                Assert.AreEqual(route.Length, BuildingFootprint.ActiveBuildings.Count(building => building.Owner == team));
             }
             var neutralOre = Resource(5);
             Assert.AreEqual(TerritoryCoverage.Contested, territory.GetCoverage(neutralOre.Position));

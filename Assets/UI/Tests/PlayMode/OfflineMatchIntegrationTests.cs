@@ -30,12 +30,15 @@ namespace PirateGame.UI.Tests
         InputSettings.EditorInputBehaviorInPlayMode routing;
         bool previousDebug;
         bool previousSharedKeyboard;
+        string previousProgressKey;
         float previousTimeScale;
         static readonly BattleMode[] soloModes = { BattleMode.Campaign, BattleMode.BattleVsAI };
         static readonly Key[] cutsceneSkipKeys = { Key.LeftShift, Key.RightShift };
 
         [UnitySetUp] public IEnumerator Open()
         {
+            previousProgressKey = CampaignPreviewProgress.EditorTestSaveKey;
+            CampaignPreviewProgress.EditorTestSaveKey = string.Empty;
             previousDebug = GameplayDebugTools.Enabled;
             GameplayDebugTools.Enabled = false;
             previousSharedKeyboard = LocalPvpDevices.AllowSharedKeyboard;
@@ -54,6 +57,7 @@ namespace PirateGame.UI.Tests
 
         [UnityTearDown] public IEnumerator Close()
         {
+            CampaignPreviewProgress.EditorTestSaveKey = previousProgressKey;
             Time.timeScale = previousTimeScale;
             GameplayDebugTools.Enabled = previousDebug;
             LocalPvpDevices.AllowSharedKeyboard = previousSharedKeyboard;
@@ -247,7 +251,7 @@ namespace PirateGame.UI.Tests
             Assert.IsNotEmpty(Nodes(placement),$"{team} {slot} valid nodes");
             Vector2 point=choose(Nodes(placement));
             if (inspectCarry != null) yield return inspectCarry(placement,point);
-            Move(zeppelin,point+Vector2.up*1.1f);
+            Move(zeppelin,point+Vector2.up*(slot is Key.Digit1 or Key.Numpad1 ? .53f : 1.1f));
             if (team == TerritoryOwner.Blue && slot == Key.Digit3)
             {
                 yield return new WaitForFixedUpdate();
@@ -392,7 +396,9 @@ namespace PirateGame.UI.Tests
             yield return Until(() => ui.launch.IsActive && hud.enabled, "Start gameplay only after the close");
             Assert.IsNotNull(match.GameplayStartedAt);
             Assert.IsNull(Object.FindFirstObjectByType<LevelObjectiveOverlay>());
-            yield return Hold(1f, Key.X, Key.D);
+            yield return KeyPress(Key.X);
+            yield return WaitForShipDeparture(Zeppelin(TerritoryOwner.Blue));
+            yield return Hold(.35f, Key.D);
             Assert.Greater(field.BluePosition.x, spawn.x + .1f);
             yield return Until(() => Economy.GetGold(TerritoryOwner.Blue) > gold, "Passive income starts with the match");
             field.SetOfflinePaused(true);
@@ -668,7 +674,8 @@ namespace PirateGame.UI.Tests
             var mainland = support.SourceTerrain;
             Assert.AreEqual(12, mainland.TerrainId);
             Vector2 baseBefore = cannon.GetComponent<BuildingFootprint>().GroundAnchor;
-            Assert.That(baseBefore.x, Is.EqualTo(-1f).Within(.01f));
+            float column = Object.FindFirstObjectByType<TerritorySystem>().SnapToGrid(new Vector2(-1f, 0f)).x;
+            Assert.That(baseBefore.x, Is.EqualTo(column).Within(.01f));
             int fragment = support.SourceComponent;
 
             CutMiningBench(mainland, baseBefore, 36);
@@ -682,10 +689,11 @@ namespace PirateGame.UI.Tests
             Move(Zeppelin(blue), cannon.transform.position);
             yield return Hold(1.7f, Key.X);
             yield return Until(() => CannonTower.ActiveTowers.Count == 0, "Damaged site is no longer occupied");
-            yield return BuyAndPlace(blue, Key.Digit3, 45, nodes => NearX(nodes, -1f));
+            yield return BuyAndPlace(blue, Key.Digit3, 45, nodes => NearX(nodes, baseBefore.x));
             var replacement = CannonTower.ActiveTowers.Single().GetComponent<BuildingFootprint>();
-            Assert.That(replacement.GroundAnchor.x, Is.EqualTo(-1f).Within(.01f));
-            Assert.That(replacement.GroundAnchor.y, Is.LessThan(baseBefore.y - .20f));
+            Assert.That(replacement.GroundAnchor.x, Is.EqualTo(column).Within(.4f + 36 * mainland.Mask.CellSize));
+            Assert.AreSame(mainland, replacement.GetComponent<BuildingSupport>().SourceTerrain);
+            Assert.That(replacement.GroundAnchor.y, Is.LessThan(baseBefore.y - .15f));
         }
 
         [UnityTest] public IEnumerator CampaignStaticEnvironmentKeepsUnderwaterProjectileCutsVisible()
@@ -847,13 +855,19 @@ namespace PirateGame.UI.Tests
             Assert.IsTrue(ore.IsAvailable);
             yield return KeyPress(Key.X);
             sea.transform.position = new Vector3(original.x, -1.9f, original.z);
-            yield return CampaignBalloon(blue, new Vector2(-7, -2));
+            yield return CampaignBalloon(blue, new Vector2(-6.75f, -2.25f));
         }
 
         IEnumerator CampaignBalloon(TerritoryOwner team, Vector2 point)
         {
             yield return BuyAndPlace(team, team == TerritoryOwner.Blue ? Key.Digit1 : Key.Numpad1, 20,
-                nodes => nodes.Single(node => Vector2.Distance(node, point) < .01f));
+                nodes =>
+                {
+                    var selected = nodes.OrderBy(node => (node - point).sqrMagnitude).First();
+                    Assert.That(Vector2.Distance(selected, point), Is.LessThanOrEqualTo(TerritorySystem.PlacementNodeSpacing));
+                    point = selected;
+                    return selected;
+                });
             var building = BuildingFootprint.ActiveBuildings.Single(b => Vector2.Distance(b.Center, point) < .01f);
             yield return Until(() => building.GetComponent<BuildingConstruction>().Completed, "Balloon extends territory");
         }

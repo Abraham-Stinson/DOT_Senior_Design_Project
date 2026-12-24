@@ -19,7 +19,7 @@ namespace PirateGame.UI
             public float[] approach_interval_px, retention_interval_px;
 
             public Vector2 Pixels => Point(position_px);
-            public bool Playable => initial_state == "open" && !string.IsNullOrEmpty(gameplay_scene);
+            public bool Playable => !string.IsNullOrEmpty(gameplay_scene);
             public bool CanApproach(float routeDistance) => Playable && InRange(approach_interval_px, routeDistance);
             public bool CanRetain(float routeDistance) => InRange(retention_interval_px, routeDistance) || CanApproach(routeDistance);
 

@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 319941b2a1854ad3b3cf54e97e21c66e, type: 3}
+  m_Name: Island_01
+  m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.Terrain.TerrainArtworkDefinition
+  body: {fileID: 2800000, guid: 31d70b886c0841558e3b02c695a17e06, type: 3}
+  backVegetation: {fileID: 2800000, guid: 81ba4629b9b14015946cfe8fe32d9b7e, type: 3}
+  frontVegetation: {fileID: 2800000, guid: 09a5ad6d135a487bbd3c484fde6b40f7, type: 3}
+  collisionMask: {fileID: 2800000, guid: 41dba4787ddc4033bd5bb9eac44f997b, type: 3}
+  collisionPixelsPerUnit: 64
+  sharedArtworkMaterial: {fileID: 2100000, guid: 98a7d5d2d90e8c14e9f9c6b70af5a34a, type: 2}
+  backSortingOffset: -1
+  frontSortingOffset: 24

@@ -7,13 +7,12 @@ namespace PirateGame.Gameplay.Territory
     {
         [Header("Placement Grid")]
 
-        [SerializeField, Min(0.1f)]
-        private float gridSpacing = 0.8f;
+        public const float PlacementNodeSpacing = .75f;
 
         [SerializeField]
         private Vector2 gridOrigin = Vector2.zero;
 
-        public float GridSpacing => gridSpacing;
+        public float GridSpacing => PlacementNodeSpacing;
 
         public Vector2 GridOrigin => gridOrigin;
 
@@ -92,11 +91,11 @@ namespace PirateGame.Gameplay.Territory
             Vector2 relative = position - gridOrigin;
 
             return gridOrigin + new Vector2(
-                Mathf.Round(relative.x / gridSpacing)
-                    * gridSpacing,
+                Mathf.Round(relative.x / GridSpacing)
+                    * GridSpacing,
 
-                Mathf.Round(relative.y / gridSpacing)
-                    * gridSpacing
+                Mathf.Round(relative.y / GridSpacing)
+                    * GridSpacing
             );
         }
     }

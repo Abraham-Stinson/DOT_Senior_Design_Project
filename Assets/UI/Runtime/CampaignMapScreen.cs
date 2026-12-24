@@ -33,6 +33,7 @@ namespace PirateGame.UI
 
         private CampaignRouteMotion motion;
         private CampaignPreviewProgress progress;
+        private PreviewStage[] stages;
         private bool[] available;
         private Vector2 trackingCenter, cameraCenter, cameraVelocity;
         private float endpointCameraY, panelVisibility, glowTime, entryTime, entryStartDistance;
@@ -46,7 +47,8 @@ namespace PirateGame.UI
         public bool CanFight => isActiveAndEnabled && motion != null && !IsEntering && InApproachArea && panel.CanFight;
         private bool InApproachArea => activeIndex >= 0 && geometry.Levels[activeIndex].CanApproach(motion.Distance);
 
-        public void Present(CampaignPreviewProgress progress, Predicate<CampaignMapGeometry.Level> canPrepare)
+        public void Present(CampaignPreviewProgress progress, Predicate<CampaignMapGeometry.Level> canPrepare,
+            PreviewStage[] stages = null)
         {
             motion = null;
             activeIndex = -1;
@@ -62,6 +64,7 @@ namespace PirateGame.UI
                 return;
             }
             this.progress = progress;
+            this.stages = stages;
             var levels = geometry.Levels;
             var initialMotion = new CampaignRouteMotion(geometry.Route, geometry.ShipStartArcPixels, geometry.ShipStartAngle);
             available ??= new bool[nodes.Length];
@@ -125,7 +128,9 @@ namespace PirateGame.UI
 
             var level = levels[activeIndex];
             PresentNode(activeIndex);
-            panel.Present(level, level.sequence == 1 ? firstVoyageThumbnail : null, EarnedMask(level));
+            var thumbnail = stages != null && level.sequence > 0 && level.sequence <= stages.Length
+                ? stages[level.sequence - 1]?.thumbnail : null;
+            panel.Present(level, thumbnail ? thumbnail : level.sequence == 1 ? firstVoyageThumbnail : null, EarnedMask(level));
             glowTime = 0f;
         }
 

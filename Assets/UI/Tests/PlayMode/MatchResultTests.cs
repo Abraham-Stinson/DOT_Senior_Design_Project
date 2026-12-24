@@ -23,15 +23,19 @@ namespace PirateGame.UI.Tests
     public class MatchResultTests
     {
         bool debug;
+        string previousProgressKey;
         Gamepad localBluePad, localRedPad;
         [SetUp] public void Setup()
         {
+            previousProgressKey = CampaignPreviewProgress.EditorTestSaveKey;
+            CampaignPreviewProgress.EditorTestSaveKey = string.Empty;
             debug = GameplayDebugTools.Enabled;
             GameplayDebugTools.Enabled = false;
         }
 
         [UnityTearDown] public IEnumerator Cleanup()
         {
+            CampaignPreviewProgress.EditorTestSaveKey = previousProgressKey;
             var launch = Object.FindFirstObjectByType<BattleLaunchService>();
             if (launch && launch.network)
             {

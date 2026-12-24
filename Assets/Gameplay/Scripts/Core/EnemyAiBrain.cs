@@ -38,7 +38,7 @@ namespace PirateGame.Gameplay.AI
         private Plan plan;
         private BuildingPlacementController.PilotSite site;
         private Step step;
-        private bool awaiting, campaign, hasAim;
+        private bool awaiting, campaign, brokenPassage, hasAim;
         private float clock, nextDecision, aimDeadline, nextAim, firstAttackAt;
         private Vector2 aim, threatOrigin;
         private uint aimRevision, decisionRevision;
@@ -72,7 +72,8 @@ namespace PirateGame.Gameplay.AI
         {
             (this.pilot, this.match) = (pilot, match);
             campaign = context.Mode == BattleMode.Campaign;
-            Difficulty = campaign ? 0 : context.AiDifficulty;
+            brokenPassage = campaign && context.CampaignLevelId == 2;
+            Difficulty = campaign && !brokenPassage ? 0 : context.AiDifficulty;
             profile = AiDifficultyProfile.For(Difficulty);
             int seed = unchecked((int)(System.DateTime.UtcNow.Ticks ^ GetInstanceID()));
 #if UNITY_EDITOR
@@ -173,7 +174,7 @@ namespace PirateGame.Gameplay.AI
                 float score = AimRange(cannon, Enemy) ? 125 : distance < 8f ? 66 : 12;
                 Consider(ref best, new Plan(EnemyAiGoal.Attack, score, tower: offensiveTower));
             }
-            if (defensiveTower && threat > .1f)
+            if (defensiveTower && (threat > .1f || brokenPassage))
                 Consider(ref best, new Plan(EnemyAiGoal.Defend, (95 + threat * 33) * profile.Defense, tower: defensiveTower));
             if (upgradeTower)
             {
@@ -204,9 +205,10 @@ namespace PirateGame.Gameplay.AI
                 }
                 else if (card.prefab.TryGetComponent<ShieldTower>(out _))
                 {
-                    if (shields > 0 || cannons == 0 && gold < card.cost + cannonCost) continue;
+                    if (shields > 0 || cannons == 0 && (brokenPassage || gold < card.cost + cannonCost)) continue;
                     goal = EnemyAiGoal.Defend;
                     value = (44 + threat * 110) * profile.Defense;
+                    if (brokenPassage) value = Mathf.Max(135, value);
                 }
                 else if (card.placementMode == BuildingPlacementController.PlacementMode.Floating && card.territoryRadius > 0)
                 {

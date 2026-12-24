@@ -61,7 +61,19 @@ namespace PirateGame.Gameplay
     {
         public const string DefaultMap = "Level_01";
         public const string CampaignMap = "Campaign_01";
+        public const string CampaignSecondMap = "Campaign_02";
         public const string CompetitiveMap = "Competitive_01";
+        public static string CampaignScene(int level) => level switch
+        {
+            1 => CampaignMap,
+            2 => CampaignSecondMap,
+            _ => null
+        };
+        public static string CampaignScenePath(int level)
+        {
+            var scene = CampaignScene(level);
+            return scene == null ? null : $"Assets/Gameplay/Scenes/{scene}.unity";
+        }
         public static bool IsCompetitiveScene(string scene)
         {
             const string prefix = "Competitive_";
@@ -89,27 +101,33 @@ namespace PirateGame.Gameplay
             TerritoryOwner localTeam = TerritoryOwner.Blue, int campaignVictory = 0, CampaignChallengeRules campaignChallenges = null,
             LocalPvpDevices localDevices = null)
         {
-            bool validMap = mapId == DefaultMap || mapId == CampaignMap && mode != BattleMode.OnlinePvP ||
-                IsCompetitiveScene(mapId) && (mode is BattleMode.LocalPvP or BattleMode.BattleVsAI) &&
-                UnityEngine.Application.CanStreamedLevelBeLoaded(mapId);
+            string campaignScene = CampaignScene(level);
+            bool validMap = mode == BattleMode.Campaign
+                ? campaignScene != null && (mapId == campaignScene || level == 1 && mapId == DefaultMap)
+                : mapId == DefaultMap || mapId == CampaignMap && mode != BattleMode.OnlinePvP ||
+                    IsCompetitiveScene(mapId) && (mode is BattleMode.LocalPvP or BattleMode.BattleVsAI) &&
+                    UnityEngine.Application.CanStreamedLevelBeLoaded(mapId);
             if (!validMap || !Enum.IsDefined(typeof(BattleMode), mode)
-                || level != (mode == BattleMode.Campaign ? 1 : 0) || difficulty < 0 || difficulty > 2)
+                || mode != BattleMode.Campaign && level != 0 || difficulty < 0 || difficulty > 2)
                 throw new ArgumentException("Invalid battle configuration.");
             if (mode == BattleMode.OnlinePvP && (lobby == 0 || string.IsNullOrEmpty(match) || blueId < 0 || redId < 0 || blueId == redId))
                 throw new ArgumentException("Missing authenticated roster.");
             if (localTeam != TerritoryOwner.Blue && localTeam != TerritoryOwner.Red)
                 throw new ArgumentException("Invalid local team.");
+            bool opponentShield = mode == BattleMode.Campaign && level == 2;
             if (mode == BattleMode.Campaign)
             {
-                // Level 01's authored enemy hand is independent of the player's card unlocks.
-                if (localTeam == TerritoryOwner.Blue) red = BattleCards.Starters;
-                else blue = BattleCards.Starters;
+                ushort opponent = BattleCards.Starters;
+                if (opponentShield) opponent |= BattleCards.EncodeSlot(BattleCards.Shield, 3, true);
+                if (localTeam == TerritoryOwner.Blue) red = opponent;
+                else blue = opponent;
             }
             DevelopmentCards = mode != BattleMode.OnlinePvP && BattleCards.EditorUnlockEnabled;
             bool shieldAvailable = campaignVictory >= 2 || DevelopmentCards;
             bool valid = mode == BattleMode.OnlinePvP
                 ? BattleCards.ValidOnline(blue,campaignVictory) && BattleCards.ValidOnline(red,campaignVictory)
-                : BattleCards.ValidOffline(blue,shieldAvailable) && BattleCards.ValidOffline(red,shieldAvailable);
+                : BattleCards.ValidOffline(blue, shieldAvailable || opponentShield && localTeam == TerritoryOwner.Red)
+                    && BattleCards.ValidOffline(red, shieldAvailable || opponentShield && localTeam == TerritoryOwner.Blue);
             if (!valid) throw new ArgumentException("Invalid battle loadout.");
             LocalTeam = localTeam;
             LocalDevices = mode == BattleMode.LocalPvP

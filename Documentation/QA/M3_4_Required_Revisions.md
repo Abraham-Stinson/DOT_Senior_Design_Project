@@ -7,6 +7,6 @@
 | Kayıt | Durum | Gözlem ve tamamlanma koşulu |
 |---|---|---|
 | REV-001 · Mining Camp Dynamic Grounding Visual Revision | **Açık · Ertelendi · İlk sürüm öncesi zorunlu** | Dar kraterdeki tek direkli görünüm, cevher bağlantısıyla bütünleşen doğal bir temelle değiştirilmeli. Yerleşim, sahiplik, üretim ve destek kaybı davranışları korunarak Level_01’de tekrar görsel kabul alınmalı. |
-| REV-002 · Narrow Crater Building Placement | **Açık · Ertelendi · İlk sürüm öncesi zorunlu** | Dar kraterlerdeki yerleşim kısıtları ve normal arazilerde gereğinden fazla inşaat alanı gereksinimi incelenmeli. Grid aralığı, bina footprint’i, support, clearance ve occupancy koşulları birlikte değerlendirilerek kullanılabilir terrain alanı daha verimli kullanılmalı. Fiziksel destek ve gövde açıklığı korunarak önizleme, gerçek inşa ve sonraki destek davranışı doğrulanmalı. |
+| REV-002 · Narrow Crater Building Placement / BUG-006 | **Tamamlandı · Manuel kabul edildi** | Ortak 0,75 dünya birimi üretim grid’i ve hücre içi kule adayları onaylandı. [Yerleşim kuralları ve doğrulama](REV_002_Campaign_02_Integration.md) |
 
 M3.4-C, REV-001’i ve dinamik cevherin uzak senkronizasyon kabulünü takip eder. M3.4-B, REV-002’yi ve eğimli yerleşim, düşüş ve oturmanın uzak kabulünü takip eder. [M3.4-B](../Art/M3_4_B_Building_Grounding.md) · [M3.4-C](../Art/M3_4_C_Dynamic_Gold_Deposit.md) · [Bekleyen Steam kabulü](PendingMultiplayerAcceptance.md)

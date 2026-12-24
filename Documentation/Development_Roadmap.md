@@ -49,7 +49,7 @@
 | 44 | M4.13 — Enemy AI | **M4.13-A/B kullanıcı kabulü verildi.** **M4.13-C–K teknik olarak tamamlandı.** Kullanıcı oynanış ve balans kabulü açık. [Teknik rapor](QA/M4_13_Enemy_AI_Implementation_And_QA.md) · [Mimari](Design/M4_13_A_Enemy_AI_Architecture.md) · [API envanteri](Design/M4_13_A_Gameplay_Action_API_Audit.md) · [Davranış ve zorluk](Design/M4_13_A_AI_Behavior_Difficulty.md) · [Uygulama planı](Design/M4_13_A_AI_Implementation_Plan.md) |
 | 44A | M4.14-A — UI Visual Identity & Typography Polish | **Arşiv referansı.** VIS-001 ve VIS-002 deneyleri ve ilk UI prototipi reddedildi. M4.14-A-R1 önizlemeleri sonraki Battle Preparation ve ortak UI değerlendirmelerinde kullanılabilir. [Stil ve önizlemeler](Design/M4_14_A_UI_Visual_Identity.md) |
 | 45 | M4.14 — Gameplay Balance | **İlk sürüm sırasının 7. adımında.** Campaign_01 ekonomisi, eğitim sırasında biriken altının Speed ve serbest savaş üzerindeki etkisi, savaş dengesi ve geçici challenge eşikleri. |
-| 46 | M4.15 — Campaign Progression & Save System | Kalıcı bölüm, yıldız ve tutorial tamamlanma kayıtları. |
+| 46 | M4.15 — Campaign Progression & Save System | Campaign_01–02 bölüm ve yıldız kayıtları ilk sürüm akışında kullanılıyor. Tutorial tamamlama kaydının kalıcılaştırılması ve sonraki bölümlerin ilerleme entegrasyonu açık. |
 | 47 | İlk oynanabilir sürüm | Nihai QA ve Windows build. |
 
 ### 23–31 Aralık onaylı geliştirme planı
@@ -57,7 +57,7 @@
 | Tarih | Kapsam |
 | --- | --- |
 | 23 Aralık | **Manuel kabul verildi. GF-001 ve VFX-001 ilk teslim kapsamında tamamlandı.** [Campaign_01 final kaydı](Art/VFX_001_First_Release/08_Campaign_01_Game_Feel_Final.mp4) · [Campaign_02 onaylı harita şeması ve ödül akışı](Design/Campaign_02_Level_Design.md) |
-| 24 Aralık | Campaign_02 asset üretimi, Unity entegrasyonu, AI ve görev sistemi. |
+| 24 Aralık | **Tamamlandı ve manuel kabul edildi.** Campaign_02 — Broken Passage (Kırık Geçit) bölüm tasarımı, Terrain R1 artwork’ü, Unity entegrasyonu ve oynanışı kabul edildi. Campaign_01 zaferiyle bölüm erişimi, VS → Dialogue → Objectives akışı, R1 bilgi paneli, REV-002 ve BUG-006 kapatıldı. [Bölüm tasarımı](Design/Campaign_02_Level_Design.md) · [Entegrasyon ve yerleşim doğrulaması](QA/REV_002_Campaign_02_Integration.md) |
 | 25 Aralık | Campaign_03 tasarımı, üretimi, entegrasyonu ve ilerleme testleri. |
 | 26 Aralık | Kart seçim ekranının kapsamlı görsel ve işlevsel revizyonu. |
 | 27 Aralık | Gameplay renk canlılığı, HUD, HQ Shop ve göstergelerin revizyonu. |
@@ -66,7 +66,7 @@
 | 30 Aralık | Campaign açılış sekansı ve hikâye entegrasyonu. |
 | 31 Aralık | Genel optimizasyon, hata düzeltmeleri, regresyon testleri ve Windows x64 teslim build’i. |
 
-İlk teslimde üç Campaign seviyesi yer alacak. Kapsamlı UI revizyonu kart seçimi ve gameplay UI ile sınırlı. Mevcut 2D kimlik ve özgün artwork korunacak. **Kritik bina yanma VFX’i açık bir revizyon olarak ertelendi.** SFX, müzik ve daha geniş UI redesign ertelendi. REV-002 ve iki bilgisayarlı Steam QA açık.
+İlk teslimde üç Campaign seviyesi yer alacak. Kapsamlı UI revizyonu kart seçimi ve gameplay UI ile sınırlı. Mevcut 2D kimlik ve özgün artwork korunacak. **Kritik bina yanma VFX’i açık bir revizyon olarak ertelendi.** SFX, müzik ve daha geniş UI redesign ertelendi. İki bilgisayarlı Steam QA açık.
 
 Önceki UI prototipleri arşiv referansıdır. Mevcut REV ve QA kayıtları kendi durumlarını korur. [Campaign_01 darbe karşılaştırması](Art/GF_001_Terrain_Destruction/01_Campaign_Impact_Comparison.png) · [GF-001 Game View kapanış kaydı](Art/GF_001_Terrain_Destruction/02_Campaign_Game_Feel_Validation.mp4)
 
@@ -118,9 +118,9 @@ Campaign_01 temel arayüzü ve tutorial akışı tamamlandı. **Main Menu → Ca
 
 İlk oynanabilir sürüm sonrası karakter konsept tasarımı, karakter artwork üretimi ve Versus ile Dialogue ekranlarının güncellenmesi zorunludur. Diyalog revizyonunda oyuncu solda, düşman sağda ve iki karakter de görünür kalır. Aktif konuşma paneli konuşmacının tarafına geçer. [İlk sürüm sonrası zorunlu revizyonlar](QA/Post_Release_Required_Revisions.md)
 
-Campaign_02 ve Campaign_03 ilk teslim planında. Campaign_04–10 gameplay haritaları ertelendi. Kalıcı Campaign ilerleme kaydı ve ilerlemeye göre bölüm açma açık. Mevcut menü ilerlemesi oturumluk zafer kayıtlarından okunuyor. Campaign_01 Speed ve Survival eşikleri, Enemy AI ve bölüm dengesi tamamlandığında yeniden değerlendirilecek. Çevre animasyonları, hareketli bulutlar, dinamik dalgalar ve parallax ilk oynanabilir sürümün kapsamı dışında.
+Campaign_01 zaferi Campaign_02 erişimini, Campaign_02’nin ilk zaferi Shield Tower sahipliğini açar. İki bölümün zaferi ve kazanılmış yıldızları yerel oyuncu ayarlarına kaydedilir. Campaign_03 ilk teslim planında, Campaign_04–10 gameplay haritaları ertelendi. Campaign_01 Speed ve Survival eşikleri, Enemy AI ve bölüm dengesi tamamlandığında yeniden değerlendirilecek. Çevre animasyonları, hareketli bulutlar, dinamik dalgalar ve parallax ilk oynanabilir sürümün kapsamı dışında.
 
-REV-001 ve REV-002 ertelendi ve ilk sürüm teslimi öncesinde zorunlu kalem olarak açık kaldı. Gerçek iki bilgisayarlı Steam kabulü bekliyor. [Zorunlu revizyonlar](QA/M3_4_Required_Revisions.md) · [Bekleyen Steam kabulü](QA/PendingMultiplayerAcceptance.md)
+REV-001 ilk teslim öncesi zorunlu ve ertelenmiş durumda. **REV-002 ve BUG-006 tamamlandı ve manuel kabul edildi.** Balon hava grid’i ve kule yüzey adayları için kalıcı üretim standardı 0,75 dünya birimidir. Campaign_01, Campaign_02, Competitive_01 ve yeni haritalar ortak `TerritorySystem.PlacementNodeSpacing` değerini kullanır. Fiziksel bina ayak izi ve çakışma doğrulaması ayrı uygulanır. Gerçek iki bilgisayarlı Steam kabulü bekliyor. [Zorunlu revizyonlar](QA/M3_4_Required_Revisions.md) · [Bekleyen Steam kabulü](QA/PendingMultiplayerAcceptance.md)
 
 **REV-005 — Battle Preparation Visual & Interaction Revision** ilk sürüm öncesi zorunlu ve açık. Local PvP ve Battle vs AI hazırlık ekranlarının görsel tasarımı ve etkileşimleri yeniden ele alınacak. Kapanış için yeniden görsel ve etkileşim kabulü alınacak. [Geçici kabul ve açık kapsam](QA/M4_8_C4_Battle_Preparation_Provisional_Acceptance.md)
 

@@ -48,11 +48,11 @@ namespace PirateGame.UI.Tests
             Assert.AreEqual(1, placement.SelectedSlot);
             yield return KeyPress(Key.LeftArrow);
             Assert.AreEqual(0, placement.SelectedSlot);
-            yield return PurchaseAndPlace(0, new Vector2(-7f, -2f));
+            yield return PurchaseAndPlace(0);
 
             yield return TutorialText("Return to your ship and purchase another Territory Balloon.");
             yield return DockAtShip();
-            yield return PurchaseAndPlace(0, new Vector2(-5f, -1f));
+            yield return PurchaseAndPlace(0);
             yield return TutorialText("Purchase a Mining Camp.");
             yield return DockAtShip();
             yield return PurchaseAndPlace(1);
@@ -101,7 +101,7 @@ namespace PirateGame.UI.Tests
                 yield return Until(() => placement.ShopOpen, "Dock and open the HQ shop");
             }
 
-            IEnumerator PurchaseAndPlace(int slot, Vector2 node = default)
+            IEnumerator PurchaseAndPlace(int slot)
             {
                 var indicator = UnityEngine.Object.FindFirstObjectByType<TutorialTargetIndicator>();
                 RectTransform card = null;
@@ -114,17 +114,18 @@ namespace PirateGame.UI.Tests
                 yield return KeyPress(Key.Space);
                 yield return WaitForShipDeparture(tender);
                 Assert.IsTrue(placement.IsCarrying);
-                var nodes = Nodes(placement);
-                node = slot switch
+                Transform target = null;
+                yield return Until(() =>
                 {
-                    1 => NearX(nodes, Resource(1).Position.x),
-                    2 => NearX(nodes, -6f),
-                    _ => nodes.Single(p => Vector2.Distance(p, node) < .01f)
-                };
+                    target = Read<Transform>(indicator, "worldTarget");
+                    return target && target.parent && target.parent.name == "PlacementNode";
+                }, "Tutorial highlights an actual placement node");
+                Vector2 node = target.parent.position;
                 yield return SteerTo(new Vector2(berth.x, 1f));
                 yield return SteerTo(new Vector2(node.x, 1f));
-                yield return SteerTo(node + Vector2.up * 1.1f);
+                yield return SteerTo(node + Vector2.up * (slot == 0 ? .53f : 1.1f));
                 yield return Until(() => placement.Captured, "Air Tender captures the placement node with arrow steering");
+                Assert.That(Vector2.Distance(Read<Vector2>(placement, "capturedPosition"), node), Is.LessThan(.1f));
                 yield return KeyPress(Key.Space);
                 Assert.IsFalse(placement.IsCarrying, "Place the carried building");
             }

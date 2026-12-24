@@ -251,7 +251,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cf4a8a89d85923d499430a43d64a88de, type: 3}
   m_Name: 
   m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.Territory.TerritorySystem
-  gridSpacing: 1
   gridOrigin: {x: 0, y: 0}
 --- !u!4 &100094176 stripped
 Transform:
