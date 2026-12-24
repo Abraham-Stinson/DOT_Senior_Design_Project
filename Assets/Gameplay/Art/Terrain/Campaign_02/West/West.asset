@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 319941b2a1854ad3b3cf54e97e21c66e, type: 3}
+  m_Name: West
+  m_EditorClassIdentifier: PirateGame.Gameplay::PirateGame.Gameplay.Terrain.TerrainArtworkDefinition
+  body: {fileID: 2800000, guid: 5a5e3268c0a1426c8303d6217f61815c, type: 3}
+  backVegetation: {fileID: 2800000, guid: 0de77289122349fdb13637d6fcff85d2, type: 3}
+  frontVegetation: {fileID: 2800000, guid: 27e402b6d5264df581b3d955e08bf445, type: 3}
+  collisionMask: {fileID: 2800000, guid: b9b7aa6ab6c54e8eb3b67431871b2081, type: 3}
+  collisionPixelsPerUnit: 64
+  sharedArtworkMaterial: {fileID: 2100000, guid: 98a7d5d2d90e8c14e9f9c6b70af5a34a, type: 2}
+  backSortingOffset: -1
+  frontSortingOffset: 24
