@@ -33,3 +33,9 @@ Game View kaydında Blue, normal terasta, dar kademede ve kontrollü kesimle olu
 - Görsel kayıt ve Campaign_02 AI koşuları tamamlandı. İzole Unity kopyasının açılışında Unity Editor Search indeksleme hatası ve D3D12 yükleme uyarısı görüldü.
 
 Manuel kabul için Campaign haritasında ikinci bölümü seçip R1 görselini, yıldızları ve Fight durumunu kontrol edin. Ardından açılış sırasını izleyip kuleyi düz teras, dar kademe ve uygun kraterde deneyin. Desteğin kesildiği noktada, su içinde ve ortak takım alanında yapının kurulamadığını kontrol edin.
+
+## Campaign ilerlemesini geri alma
+
+Unity Edit Mode’da **Tools → Boom & Balloon → Campaign Progression** yolunu açın. Son tamamlanan bölümü ve kaldırılacak kartları kontrol edin. **Rollback Last Completed Level** düğmesi, onaydan sonra yalnızca o bölümün zafer ve challenge yıldızlarını temizler. Bir önceki bölüm tamamlandıysa geri alınan bölüm erişilebilir kalır. Shield Tower ve ödül animasyonu, Campaign_02 yeniden kazanıldığında tekrar açılır.
+
+Her işlemden önce önceki Campaign kaydı, Unity’nin yerel kullanıcı veri dizinindeki `CampaignProgressionBackups` klasörüne JSON olarak yazılır. **Show Last Backup** son dosyanın konumunu gösterir. Mevcut kayıt yapısı zafer ve challenge yıldızlarını saklar. En iyi süre veya skor için ayrı bir kalıcı alan bulunmuyor.

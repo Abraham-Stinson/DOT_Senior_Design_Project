@@ -17,7 +17,7 @@ namespace PirateGame.UI
         private readonly System.Collections.Generic.HashSet<int> completedTutorials = new();
         public bool TutorialCompleted(int level) => completedTutorials.Contains(level);
         public void CompleteTutorial(int level) => completedTutorials.Add(level);
-        public int LastVictory => won[1] ? 2 : won[0] ? 1 : 0;
+        public int LastVictory => System.Array.FindLastIndex(won, completed => completed) + 1;
         public int AccessibleLevel => LastVictory + 1;
         public bool IsCompleted(int level) => level >= 1 && level <= won.Length && won[level - 1];
         public CampaignChallenge ChallengesFor(int level) =>
@@ -67,6 +67,25 @@ namespace PirateGame.UI
             challenges[level - 1] = CampaignChallenge.Victory;
             return true;
         }
+
+#if UNITY_EDITOR
+        internal void RollbackLastCompletedLevel(int expectedLevel, int expectedRecord, System.Action<int> writeBackup)
+        {
+            if (UnityEditor.EditorApplication.isPlayingOrWillChangePlaymode)
+                throw new System.InvalidOperationException("Campaign progress can only be changed in Edit Mode.");
+            if (string.IsNullOrEmpty(saveKey) || expectedLevel < 1 || expectedLevel != LastVictory ||
+                !PlayerPrefs.HasKey(saveKey) || PlayerPrefs.GetInt(saveKey) != expectedRecord)
+                throw new System.InvalidOperationException("Campaign progress changed. Review the current save and try again.");
+
+            writeBackup(expectedRecord);
+            int shift = (expectedLevel - 1) * BitsPerLevel;
+            PlayerPrefs.SetInt(saveKey, expectedRecord & ~(0xf << shift));
+            PlayerPrefs.Save();
+            won[expectedLevel - 1] = false;
+            challenges[expectedLevel - 1] = CampaignChallenge.None;
+            completedTutorials.Remove(expectedLevel);
+        }
+#endif
 
         private void Save()
         {

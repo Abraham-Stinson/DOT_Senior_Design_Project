@@ -3,6 +3,7 @@
   "references": [
     "PirateGame.Gameplay",
     "PirateGame.UI",
+    "PirateGame.UI.Editor",
     "UnityEngine.UI",
     "Unity.TextMeshPro",
     "Unity.InputSystem",
