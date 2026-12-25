@@ -24,6 +24,9 @@ EditorBuildSettings:
     path: Assets/Gameplay/Scenes/Campaign_02.unity
     guid: 243d1ff55740ef74f841934c01946e7e
   - enabled: 1
+    path: Assets/Gameplay/Scenes/Campaign_03.unity
+    guid: 769f08a7998444a6a7a1b24a375947e0
+  - enabled: 1
     path: Assets/Gameplay/Scenes/Competitive_01.unity
     guid: 2e737c8508264543939340d8fffbef92
   m_configObjects:

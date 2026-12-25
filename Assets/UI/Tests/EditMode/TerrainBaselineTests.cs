@@ -7,14 +7,19 @@ namespace PirateGame.UI.Tests
 {
     public class TerrainBaselineTests
     {
-        [TestCase("Island_01", 281, 240)]
-        [TestCase("Island_02", 278, 200)]
-        [TestCase("Island_03", 232, 87)]
-        [TestCase("Island_04", 323, 286)]
-        public void Campaign02R1ImportsArtworkAndPhysicsAtTheApprovedScale(string island, int width, int height)
+        [TestCase("Campaign_02_R1", "Island_01", 281, 240)]
+        [TestCase("Campaign_02_R1", "Island_02", 278, 200)]
+        [TestCase("Campaign_02_R1", "Island_03", 232, 87)]
+        [TestCase("Campaign_02_R1", "Island_04", 323, 286)]
+        [TestCase("Campaign_03_R1", "Island_01", 230, 245)]
+        [TestCase("Campaign_03_R1", "Island_02", 297, 200)]
+        [TestCase("Campaign_03_R1", "Island_03", 219, 89)]
+        [TestCase("Campaign_03_R1", "Island_04", 204, 90)]
+        [TestCase("Campaign_03_R1", "Island_05", 298, 315)]
+        public void CampaignR1ImportsArtworkAndPhysicsAtTheApprovedScale(string terrain, string island, int width, int height)
         {
             var definition = AssetDatabase.LoadAssetAtPath<TerrainArtworkDefinition>(
-                $"Assets/Gameplay/Art/Terrain/Campaign_02_R1/{island}/{island}.asset");
+                $"Assets/Gameplay/Art/Terrain/{terrain}/{island}/{island}.asset");
             Assert.IsNotNull(definition);
             var grid = definition.GridAt(Vector2.zero);
             Assert.That(grid.Dimensions, Is.EqualTo(new Vector2Int(width, height)));

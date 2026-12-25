@@ -599,7 +599,10 @@ namespace PirateGame.UI
         bool BeginCampaignIntroduction(CampaignMapGeometry.Level level)
         {
             ushort hand = BattleCards.Starters;
-            bool firstVoyage = level.sequence == 1;
+            bool stormbreaker = level.sequence == 3;
+            bool ownsShield = loadouts.IsAvailable(BattleCards.Shield, progress.LastVictory);
+            if (stormbreaker && ownsShield)
+                hand |= BattleCards.EncodeSlot(BattleCards.Shield, 3, true);
             var challengeRules = ChallengeRules(level.sequence);
             var lines = DialogueFor(level.sequence);
             if (!Application.CanStreamedLevelBeLoaded(level.gameplay_scene))
@@ -612,7 +615,7 @@ namespace PirateGame.UI
                 !levelObjectivePrefab.Ready || challengeRules == null ||
                 lines == null || lines.Length == 0 ||
                 Array.Exists(lines, line => line == null || string.IsNullOrWhiteSpace(line.text)) ||
-                !BattleCards.Valid(hand) ||
+                !BattleCards.ValidOffline(hand, ownsShield) ||
                 !loadouts.IsAvailable(BattleCards.Card(hand, 0), progress.LastVictory) ||
                 !loadouts.IsAvailable(BattleCards.Card(hand, 1), progress.LastVictory) ||
                 !loadouts.IsAvailable(BattleCards.Card(hand, 2), progress.LastVictory))
@@ -622,7 +625,7 @@ namespace PirateGame.UI
             }
             SelectedLevel = level.sequence;
             dialogue = 0;
-            launch.LaunchOffline(new BattleLaunchContext(BattleMode.Campaign, SelectedLevel, firstVoyage ? 0 : 1, hand, hand,
+            launch.LaunchOffline(new BattleLaunchContext(BattleMode.Campaign, SelectedLevel, SelectedLevel - 1, hand, hand,
                 mapId: BattleLaunchContext.CampaignScene(SelectedLevel), campaignVictory: progress.LastVictory,
                 campaignChallenges: challengeRules), playCampaignIntroduction: true);
             return launch.IntroductionPending;

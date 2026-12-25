@@ -104,6 +104,29 @@ MonoBehaviour:
     challenges:
       speedLimitSeconds: 360
       survivalMinimum: 0.5
+  - title: STORMBREAKER
+    previewCaption: STORMBREAKER
+    thumbnail: {fileID: 21300000, guid: 033c332e9f144f62b3040d1c94c4d92d, type: 3}
+    dialogue:
+    - speakerId: pirate-captain
+      speakerDisplayName: PIRATE CAPTAIN
+      text: My fleet watches both passages. Let's see which one you take.
+      side: 1
+    - speakerId: prince
+      speakerDisplayName: PRINCE
+      text: Take the gold below or make for the high shelf. Keep our ship covered.
+      side: 0
+    objectives:
+    - Destroy Red HQ
+    - Win within 7 minutes
+    - Finish with at least 75% HQ health
+    objectiveLabels:
+    - VICTORY
+    - SPEED
+    - SURVIVAL
+    challenges:
+      speedLimitSeconds: 420
+      survivalMinimum: 0.75
   dialogue:
   - speakerId: pirate-captain
     speakerDisplayName: PIRATE CAPTAIN

@@ -44,7 +44,7 @@ namespace PirateGame.UI.Tests
             Assert.IsTrue(loadout.Add(3,catalog,progress.LastVictory));
             Assert.IsFalse(progress.RecordResult(Result(MatchWinner.Red,2,team:TerritoryOwner.Red)));
             Assert.IsTrue(progress.IsCompleted(2));
-            Assert.IsFalse(progress.RecordPreviewWin(3));
+            Assert.IsFalse(progress.RecordPreviewWin(4));
         }
 
         [Test]

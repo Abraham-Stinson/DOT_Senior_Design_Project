@@ -12,13 +12,13 @@ namespace PirateGame.UI
         private const int ChallengeMask = (int)(CampaignChallenge.Victory | CampaignChallenge.Speed | CampaignChallenge.Survival);
         private const int BitsPerLevel = 4;
         private readonly string saveKey;
-        private readonly bool[] won = new bool[2];
-        private readonly CampaignChallenge[] challenges = new CampaignChallenge[2];
+        private readonly bool[] won = new bool[3];
+        private readonly CampaignChallenge[] challenges = new CampaignChallenge[3];
         private readonly System.Collections.Generic.HashSet<int> completedTutorials = new();
         public bool TutorialCompleted(int level) => completedTutorials.Contains(level);
         public void CompleteTutorial(int level) => completedTutorials.Add(level);
         public int LastVictory => System.Array.FindLastIndex(won, completed => completed) + 1;
-        public int AccessibleLevel => LastVictory + 1;
+        public int AccessibleLevel => Mathf.Min(LastVictory + 1, won.Length);
         public bool IsCompleted(int level) => level >= 1 && level <= won.Length && won[level - 1];
         public CampaignChallenge ChallengesFor(int level) =>
             level >= 1 && level <= challenges.Length ? challenges[level - 1] : CampaignChallenge.None;

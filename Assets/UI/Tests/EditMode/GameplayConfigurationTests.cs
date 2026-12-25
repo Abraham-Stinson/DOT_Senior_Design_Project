@@ -91,6 +91,7 @@ namespace PirateGame.UI.Tests
 
         [TestCase("Campaign_01")]
         [TestCase("Campaign_02")]
+        [TestCase("Campaign_03")]
         [TestCase("Competitive_01")]
         public void BattlefieldsUseTheSameWorldPlacementGrid(string name)
         {

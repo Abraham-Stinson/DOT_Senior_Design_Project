@@ -859,7 +859,9 @@ namespace PirateGame.UI.Tests
             yield return Release();
             yield return TravelUntil(() => ui.Current == Page.Dialogue && ui.launch.IntroductionPending, 10f);
             var intro = Object.FindFirstObjectByType<CampaignIntroduction>();
-            for (int i = 0; i < ui.catalog.dialogue.Length; i++)
+            int level = ui.launch.Context.CampaignLevelId;
+            var lines = level == 1 ? ui.catalog.dialogue : ui.catalog.stages[level - 1].dialogue;
+            for (int i = 0; i < lines.Length; i++)
             {
                 yield return TravelUntil(() => intro.LineIsComplete, 3f);
                 yield return KeyDown(Key.Space);
@@ -883,6 +885,57 @@ namespace PirateGame.UI.Tests
             float deadline = Time.realtimeSinceStartup + timeout;
             while (!reached() && Time.realtimeSinceStartup < deadline) yield return null;
             Assert.IsTrue(reached(), "Campaign ship did not reach the expected route distance.");
+        }
+
+        [UnityTest] public IEnumerator StormbreakerFightFromLegacySaveKeepsItsShieldLoadoutAndIntro()
+        {
+            string key = "CampaignStormbreakerTest." + Guid.NewGuid().ToString("N");
+            try
+            {
+                PlayerPrefs.SetInt(key, 0x17);
+                CampaignPreviewProgress.EditorTestSaveKey = key;
+                yield return SceneManager.LoadSceneAsync("MainMenu");
+                ui = Object.FindFirstObjectByType<ScreenRouter>();
+                Click("campaign");
+                var map = ui.View.GetComponent<CampaignMapScreen>();
+                var third = map.Geometry.Levels[2];
+                float deadline = Time.realtimeSinceStartup + 20;
+                while (map.RouteDistance < third.arc_distance_px - 25 && Time.realtimeSinceStartup < deadline)
+                {
+                    map.Geometry.Route.Evaluate(map.RouteDistance, out _, out var direction);
+                    yield return QueueCampaignKeys(Mathf.Abs(direction.x) > Mathf.Abs(direction.y)
+                        ? direction.x > 0 ? Key.D : Key.A
+                        : direction.y > 0 ? Key.S : Key.W);
+                }
+                yield return Release();
+                Assert.That(map.RouteDistance, Is.GreaterThanOrEqualTo(third.arc_distance_px - 25));
+                Assert.IsTrue(map.CanFight);
+                Assert.IsTrue(map.GetComponentsInChildren<CampaignLevelNode>()
+                    .Single(node => node.LevelId == "Campaign_04").Locked);
+                yield return KeyDown(Key.Enter);
+                yield return TravelUntil(() => ui.launch.IsSceneReady, 12);
+                var context = ui.launch.Context;
+                Assert.AreEqual(BattleLaunchContext.CampaignScenePath(3), SceneManager.GetSceneByName(context.MapId).path);
+                Assert.AreEqual(2, context.AiDifficulty);
+                Assert.AreEqual(BattleCards.Shield, BattleCards.Card(context.BlueLoadout, 3));
+                Assert.AreEqual(BattleCards.Shield, BattleCards.Card(context.RedLoadout, 3));
+                Assert.Zero(Object.FindFirstObjectByType<BattleMatch>().ActiveGameplaySeconds);
+                yield return FinishCampaignIntroduction();
+                Assert.That(Object.FindObjectsByType<Gameplay.Terrain.DestructibleTerrain>(FindObjectsSortMode.None), Has.Length.EqualTo(5));
+                Assert.That(Object.FindObjectsByType<Gameplay.Economy.GoldDeposit>(FindObjectsSortMode.None), Has.Length.EqualTo(4));
+                var match = Object.FindFirstObjectByType<BattleMatch>();
+                Assert.IsTrue(match.PlayerHeadquarters.ApplyDamage(match.PlayerHeadquarters.CurrentHealth));
+                yield return TravelUntil(() => ui.Current == Page.Defeat && ui.CampaignResult, 5);
+                Assert.IsFalse(GameObject.Find("Campaign Card Reward"));
+                Assert.AreEqual(0x17, PlayerPrefs.GetInt(key));
+                yield return LeaveField();
+            }
+            finally
+            {
+                CampaignPreviewProgress.EditorTestSaveKey = string.Empty;
+                PlayerPrefs.DeleteKey(key);
+                PlayerPrefs.Save();
+            }
         }
 
         [UnityTest] public IEnumerator CampaignMapFightOpensIntroductionAndPreservesDialogueAndBattle(

@@ -29,6 +29,8 @@ MonoBehaviour:
   - m_enabled: 1
     m_path: Assets/Gameplay/Scenes/Campaign_02.unity
   - m_enabled: 1
+    m_path: Assets/Gameplay/Scenes/Campaign_03.unity
+  - m_enabled: 1
     m_path: Assets/Gameplay/Scenes/Competitive_01.unity
   m_HasScriptingDefines: 0
   m_ScriptingDefines: []

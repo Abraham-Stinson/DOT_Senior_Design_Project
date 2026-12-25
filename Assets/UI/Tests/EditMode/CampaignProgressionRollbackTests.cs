@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using NUnit.Framework;
 using PirateGame.Gameplay;
 using PirateGame.Gameplay.Territory;
@@ -75,6 +76,51 @@ namespace PirateGame.UI.Tests
             Assert.AreEqual(CampaignChallenge.None, campaign.ChallengesFor(1));
             Assert.AreEqual(17, PlayerPrefs.GetInt(unrelatedKey));
             Assert.AreEqual(3, Directory.GetFiles(folder, "*.json").Length);
+        }
+
+        [Test]
+        public void LegacyChapterTwoSaveSupportsStormbreakerAndRollbackKeepsShieldUntilChapterTwoIsRemoved()
+        {
+            // Previous releases packed victory and the optional stars in the first two nibbles.
+            PlayerPrefs.SetInt(key, 0x17);
+            var campaign = new CampaignPreviewProgress(key);
+            var catalog = AssetDatabase.LoadAssetAtPath<PreviewCatalog>("Assets/UI/PreviewCatalog.asset");
+            var rules = catalog.stages[2].challenges;
+            Assert.AreEqual(3, campaign.AccessibleLevel);
+            Assert.AreEqual(CampaignChallenge.Victory, campaign.ChallengesFor(2));
+            Assert.AreEqual(420, rules.speedLimitSeconds);
+            Assert.AreEqual(.75f, rules.survivalMinimum);
+            Assert.IsNull(BattleLaunchContext.CampaignScenePath(4));
+            Assert.IsTrue(EditorBuildSettings.scenes.Any(scene => scene.enabled &&
+                scene.path == BattleLaunchContext.CampaignScenePath(3)));
+            ushort hand = (ushort)(BattleCards.Starters | BattleCards.EncodeSlot(BattleCards.Shield, 3, true));
+            var context = new BattleLaunchContext(BattleMode.Campaign, 3, 2, hand, hand,
+                mapId: BattleLaunchContext.CampaignThirdMap, campaignVictory: campaign.LastVictory);
+            Assert.AreEqual(hand, context.BlueLoadout);
+            Assert.AreEqual(hand, context.RedLoadout);
+            Assert.Throws<ArgumentException>(() => new BattleLaunchContext(BattleMode.Campaign, 3, 2, hand, hand,
+                mapId: BattleLaunchContext.CampaignThirdMap, campaignVictory: 1));
+
+            Assert.IsTrue(campaign.RecordResult(Win(3)));
+            campaign = new CampaignPreviewProgress(key);
+            Assert.IsTrue(campaign.IsCompleted(3));
+            Assert.AreEqual(3, campaign.AccessibleLevel);
+            Assert.IsFalse(campaign.RecordResult(Win(3)));
+            Assert.AreEqual("None", CampaignProgressionWindow.CardNames(catalog, 3, 2));
+
+            CampaignProgressionWindow.Rollback(key, PlayerPrefs.GetInt(key), 3, folder);
+            Assert.AreEqual(0x17, PlayerPrefs.GetInt(key));
+            campaign = new CampaignPreviewProgress(key);
+            Assert.IsFalse(campaign.IsCompleted(3));
+            Assert.AreEqual(3, campaign.AccessibleLevel);
+            Assert.IsTrue(new PreviewLoadout().Add(BattleCards.Shield, catalog, campaign.LastVictory));
+
+            CampaignProgressionWindow.Rollback(key, PlayerPrefs.GetInt(key), 2, folder);
+            campaign = new CampaignPreviewProgress(key);
+            Assert.AreEqual(2, campaign.AccessibleLevel);
+            Assert.IsFalse(campaign.IsCompleted(2));
+            Assert.AreEqual(7, (int)campaign.ChallengesFor(1));
+            Assert.IsFalse(new PreviewLoadout().Add(BattleCards.Shield, catalog, campaign.LastVictory));
         }
 
         [Test]

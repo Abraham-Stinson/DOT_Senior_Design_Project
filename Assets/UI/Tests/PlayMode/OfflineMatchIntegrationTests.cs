@@ -818,6 +818,41 @@ namespace PirateGame.UI.Tests
             Assert.IsTrue(Zeppelin(blue).gameObject.activeInHierarchy);
         }
 
+        [UnityTest] public IEnumerator StormbreakerWestFoundationCutDropsItsCannonIntoTheSea()
+        {
+            ui.launch.LaunchOffline(new BattleLaunchContext(BattleMode.Campaign, 3, 2,
+                BattleCards.Starters, BattleCards.Starters, mapId: BattleLaunchContext.CampaignThirdMap, campaignVictory: 2));
+            yield return Until(() => ui.launch.IsActive && SceneManager.GetActiveScene().name == BattleLaunchContext.CampaignThirdMap,
+                "Stormbreaker is active");
+            var blue = TerritoryOwner.Blue;
+            AddGroundingTerritory(blue, -5).Configure(blue, 4f);
+            yield return BuyAndPlace(blue, Key.Digit3, 45, nodes => NearX(nodes.Where(node => node.x < -5).ToArray(), -6));
+            var footprint = BuildingFootprint.ActiveBuildings.Single(building =>
+                building.Owner == blue && building.GetComponent<CannonTower>());
+            var actor = footprint.GetComponent<BuildingActor>();
+            var support = footprint.GetComponent<BuildingSupport>();
+            var field = support.SourceTerrain;
+            var sea = Object.FindFirstObjectByType<SeaLevel>();
+            Assert.AreEqual(31, field.TerrainId);
+            yield return Until(() => footprint.GetComponent<BuildingConstruction>().Completed, "West cannon completed");
+
+            var unaffected = Object.FindObjectsByType<DestructibleTerrain>(FindObjectsSortMode.None)
+                .Single(terrain => terrain.TerrainId == 34);
+            uint checksum = unaffected.Mask.Checksum();
+            BuildingDestruction? destruction = null;
+            actor.Destroyed += result => destruction = result;
+            Vector2 anchor = footprint.GroundAnchor;
+            int radius = Mathf.CeilToInt((anchor.y - sea.Height + .24f) * field.Mask.Resolution);
+            int removed = 0;
+            for (int i = -2; i <= 2; i++) removed += CutAt(field, anchor + Vector2.right * (.20f * i), radius);
+            Assert.Positive(removed);
+            Assert.AreEqual(checksum, unaffected.Mask.Checksum());
+            Assert.AreEqual(BuildingPhase.Falling, support.Phase);
+            yield return Until(() => destruction.HasValue, "West cannon reaches its water death point");
+            Assert.AreEqual(DestructionReason.WaterDeath, destruction.Value.Reason);
+            Assert.IsFalse(footprint && footprint.gameObject.activeSelf);
+        }
+
         [UnityTest] public IEnumerator CampaignWaterlineRejectsGroundAndOreWhileAirNodesRemainUsable()
         {
             yield return Launch(BattleMode.Campaign);

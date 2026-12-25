@@ -94,9 +94,9 @@
     {
       "id": "Campaign_03",
       "sequence": 3,
-      "name": null,
+      "name": "Stormbreaker",
       "initial_state": "locked",
-      "gameplay_scene": null,
+      "gameplay_scene": "Assets/Gameplay/Scenes/Campaign_03.unity",
       "position_px": [
         1572.539,
         1321.087

@@ -62,11 +62,13 @@ namespace PirateGame.Gameplay
         public const string DefaultMap = "Level_01";
         public const string CampaignMap = "Campaign_01";
         public const string CampaignSecondMap = "Campaign_02";
+        public const string CampaignThirdMap = "Campaign_03";
         public const string CompetitiveMap = "Competitive_01";
         public static string CampaignScene(int level) => level switch
         {
             1 => CampaignMap,
             2 => CampaignSecondMap,
+            3 => CampaignThirdMap,
             _ => null
         };
         public static string CampaignScenePath(int level)
@@ -114,7 +116,7 @@ namespace PirateGame.Gameplay
                 throw new ArgumentException("Missing authenticated roster.");
             if (localTeam != TerritoryOwner.Blue && localTeam != TerritoryOwner.Red)
                 throw new ArgumentException("Invalid local team.");
-            bool opponentShield = mode == BattleMode.Campaign && level == 2;
+            bool opponentShield = mode == BattleMode.Campaign && level >= 2;
             if (mode == BattleMode.Campaign)
             {
                 ushort opponent = BattleCards.Starters;

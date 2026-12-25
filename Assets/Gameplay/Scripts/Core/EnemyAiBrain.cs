@@ -38,7 +38,7 @@ namespace PirateGame.Gameplay.AI
         private Plan plan;
         private BuildingPlacementController.PilotSite site;
         private Step step;
-        private bool awaiting, campaign, brokenPassage, hasAim;
+        private bool awaiting, campaign, campaignShieldDefense, stormbreaker, hasAim;
         private float clock, nextDecision, aimDeadline, nextAim, firstAttackAt;
         private Vector2 aim, threatOrigin;
         private uint aimRevision, decisionRevision;
@@ -72,8 +72,9 @@ namespace PirateGame.Gameplay.AI
         {
             (this.pilot, this.match) = (pilot, match);
             campaign = context.Mode == BattleMode.Campaign;
-            brokenPassage = campaign && context.CampaignLevelId == 2;
-            Difficulty = campaign && !brokenPassage ? 0 : context.AiDifficulty;
+            campaignShieldDefense = campaign && context.CampaignLevelId >= 2;
+            stormbreaker = campaign && context.MapId == BattleLaunchContext.CampaignThirdMap;
+            Difficulty = campaign && context.CampaignLevelId == 1 ? 0 : context.AiDifficulty;
             profile = AiDifficultyProfile.For(Difficulty);
             int seed = unchecked((int)(System.DateTime.UtcNow.Ticks ^ GetInstanceID()));
 #if UNITY_EDITOR
@@ -174,7 +175,7 @@ namespace PirateGame.Gameplay.AI
                 float score = AimRange(cannon, Enemy) ? 125 : distance < 8f ? 66 : 12;
                 Consider(ref best, new Plan(EnemyAiGoal.Attack, score, tower: offensiveTower));
             }
-            if (defensiveTower && (threat > .1f || brokenPassage))
+            if (defensiveTower && (threat > .1f || campaignShieldDefense))
                 Consider(ref best, new Plan(EnemyAiGoal.Defend, (95 + threat * 33) * profile.Defense, tower: defensiveTower));
             if (upgradeTower)
             {
@@ -202,13 +203,15 @@ namespace PirateGame.Gameplay.AI
                     if (cannons >= 3) continue;
                     goal = EnemyAiGoal.BuildOffense;
                     value = cannons == 0 ? 86 : 94;
+                    // Secure a first firing position after the home mine before expanding farther.
+                    if (stormbreaker && mines > 0 && cannons == 0) value = 108;
                 }
                 else if (card.prefab.TryGetComponent<ShieldTower>(out _))
                 {
-                    if (shields > 0 || cannons == 0 && (brokenPassage || gold < card.cost + cannonCost)) continue;
+                    if (shields > 0 || cannons == 0 && (campaignShieldDefense || gold < card.cost + cannonCost)) continue;
                     goal = EnemyAiGoal.Defend;
                     value = (44 + threat * 110) * profile.Defense;
-                    if (brokenPassage) value = Mathf.Max(135, value);
+                    if (campaignShieldDefense) value = Mathf.Max(135, value);
                 }
                 else if (card.placementMode == BuildingPlacementController.PlacementMode.Floating && card.territoryRadius > 0)
                 {
@@ -331,8 +334,12 @@ namespace PirateGame.Gameplay.AI
             result = default;
             var card = Placement.GetSlot(index);
             Placement.ReadPilotSites(index, sites);
-            Vector2 objective = goal == EnemyAiGoal.ExpandTerritory && expansionDeposit && mines == 0
-                ? expansionDeposit.Position : Enemy;
+            Vector2 objective = goal switch
+            {
+                EnemyAiGoal.ExpandTerritory when expansionDeposit && mines == 0 => expansionDeposit.Position,
+                EnemyAiGoal.BuildOffense when stormbreaker && cannons == 0 => Home,
+                _ => Enemy
+            };
             float ownedDistance = Vector2.Distance(Home, objective);
             if (goal == EnemyAiGoal.ExpandTerritory)
                 foreach (var source in TerritorySource.ActiveSources)
@@ -465,7 +472,10 @@ namespace PirateGame.Gameplay.AI
 
         private bool Command(AiPilotAction action, Step next, Vector2 target = default, Transform building = null, int slot = 0)
         {
-            if (!pilot.TryRun(action, target, building, slot))
+            // Longer routes around the Stormbreaker shelves still use the pilot's stall and retry limits.
+            float timeout = stormbreaker && action is (AiPilotAction.Move or AiPilotAction.Dock or AiPilotAction.BuildingInteraction)
+                ? 20f : 12f;
+            if (!pilot.TryRun(action, target, building, slot, timeout))
             {
                 LastFailure = "Pilot rejected " + action;
                 Finish();

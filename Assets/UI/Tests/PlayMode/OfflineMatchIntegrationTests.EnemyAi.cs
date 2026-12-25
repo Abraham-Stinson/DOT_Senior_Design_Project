@@ -14,6 +14,23 @@ namespace PirateGame.UI.Tests
 {
     public partial class OfflineMatchIntegrationTests
     {
+        [UnityTest]
+        public IEnumerator PreviousCampaignChaptersKeepTheirAiProfileAndHand([Values(1, 2)] int level)
+        {
+            var context = new BattleLaunchContext(BattleMode.Campaign, level, level - 1,
+                BattleCards.Starters, BattleCards.Starters, mapId: BattleLaunchContext.CampaignScene(level));
+            ui.launch.LaunchOffline(context);
+            EnemyAiBrain brain = null;
+            yield return Until(() => ui.launch.IsActive && (brain = Object.FindFirstObjectByType<EnemyAiBrain>()),
+                "Campaign AI is active");
+
+            Assert.AreEqual(level - 1, brain.Difficulty);
+            Assert.That(brain.DecisionInterval, Is.EqualTo(level == 1 ? 1.45f : .9f));
+            Assert.AreEqual(level == 1 ? -1 : BattleCards.Shield, BattleCards.Card(context.RedLoadout, 3));
+            var placement = Placement(TerritoryOwner.Red);
+            Assert.AreEqual(level == 2, placement.GetSlot(3)?.prefab != null);
+        }
+
         [UnityTest, Timeout(140000)] public IEnumerator EnemyAiSkirmishUsesRealEconomyAndCannons()
         {
             yield return StartEnemySkirmish(1);
