@@ -16,11 +16,15 @@ namespace PirateGame.UI
         private Func<bool> available;
         private bool suspended;
         private float elapsed;
+        private TutorialCardGlow glow;
 
         private void Awake()
         {
             var canvas = GetComponentInParent<Canvas>().rootCanvas;
             canvasCamera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+            glow = cardBorder.gameObject.AddComponent<TutorialCardGlow>();
+            glow.raycastTarget = false;
+            glow.color = new Color32(255, 211, 120, 255);
         }
 
         public void FollowWorld(Transform target, Camera camera, Vector3 offset, Func<bool> isAvailable = null)
@@ -81,7 +85,8 @@ namespace PirateGame.UI
             var min = (Vector2)transform.InverseTransformPoint(corners[0]);
             var max = (Vector2)transform.InverseTransformPoint(corners[2]);
             cardBorder.anchoredPosition = (min + max) * .5f;
-            cardBorder.sizeDelta = max - min + Vector2.one * 8f;
+            cardBorder.sizeDelta = max - min + Vector2.one * (2f * TutorialCardGlow.Spread);
+            glow.canvasRenderer.SetAlpha(.76f + .20f * Mathf.Sin(elapsed * 2f * Mathf.PI / 1.65f));
             return true;
         }
 

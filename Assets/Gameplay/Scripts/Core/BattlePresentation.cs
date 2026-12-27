@@ -140,6 +140,14 @@ namespace PirateGame.Gameplay
             return null;
         }
 
+        public RectTransform VisibleTutorialBuildingCard(TerritoryOwner team, int building)
+        {
+            foreach (var seat in seats)
+                if (seat?.Team == team)
+                    return VisibleTutorialCard(team, seat.Input.Placement.FindShopSlotForBuilding(building));
+            return null;
+        }
+
         Seat CreateSeat(ZeppelinTowerController input, TerritoryOwner team, bool right)
         {
             Color accent = team == TerritoryOwner.Blue ? blue : red;

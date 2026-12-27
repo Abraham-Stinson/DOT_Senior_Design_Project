@@ -112,7 +112,7 @@ namespace PirateGame.UI.Tests
             foreach (string weight in new[] { "Regular", "SemiBold", "Bold", "ExtraBold" })
                 CheckFace(kit + "/Fonts/Nunito/Nunito-" + weight, "Nunito", weight);
             var title = view.Item("menu").transform.Find("Game Title").GetComponent<TMP_Text>();
-            Assert.AreSame(CheckFace(kit + "/Fonts/Pirata_One/PirataOne-Regular", "Pirata One", "Regular"), title.font);
+            Assert.AreSame(CheckFace(kit + "/Fonts/Grenze/Grenze-ExtraBold", "Grenze", "ExtraBold"), title.font);
             Assert.AreEqual("UNTITLED PIRATE GAME", title.text);
             foreach (string key in new[] { "campaign", "skirmish", "multiplayer", "settings", "credits", "quit" })
             {

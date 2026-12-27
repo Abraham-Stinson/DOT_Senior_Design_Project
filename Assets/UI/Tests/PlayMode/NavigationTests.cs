@@ -1061,7 +1061,7 @@ namespace PirateGame.UI.Tests
             var screen = ui.View;
             var title = screen.transform.Find("Skirmish Title").GetComponent<TMP_Text>();
             Assert.AreEqual("SKIRMISH", title.text);
-            Assert.AreEqual("Pirata One", title.font.faceInfo.familyName);
+            Assert.AreEqual("Grenze", title.font.faceInfo.familyName);
             Assert.AreEqual(new Color32(25, 56, 76, 255), (Color32)title.color);
             Assert.AreSame(background, screen.transform.Find("Main Menu Background").GetComponent<Image>().sprite);
             Assert.AreEqual(2, screen.GetComponentsInChildren<MenuKitButton>().Length);

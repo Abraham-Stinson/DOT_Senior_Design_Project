@@ -35,7 +35,7 @@ namespace PirateGame.UI
             reward.content.blocksRaycasts = false;
             reward.content.interactable = false;
 
-            AddText(body, "New card unlocked", "NEW CARD UNLOCKED", art.title, 76, 280, Gold);
+            AddText(body, "New card unlocked", "NEW CARD UNLOCKED", art.title, 72, 280, Gold);
             AddText(body, "Building name", catalog.cards[BattleCards.Shield].title, art.extra, 43, -235, Cream);
             AddText(body, "Skip", "ENTER — SKIP", art.bold, 24, -355, Cream);
 

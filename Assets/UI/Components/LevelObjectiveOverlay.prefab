@@ -642,7 +642,6 @@ GameObject:
   - component: {fileID: 3606194611804942421}
   - component: {fileID: 840050991143901}
   - component: {fileID: 5332947534336490819}
-  - component: {fileID: 1277677576274329478}
   - component: {fileID: 3348163219911143901}
   m_Layer: 5
   m_Name: EnemyTargetArrow
@@ -698,21 +697,6 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
---- !u!114 &1277677576274329478
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4133460248037213504}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Outline
-  m_EffectColor: {r: 0.34509805, g: 0.09411765, b: 0.11372549, a: 1}
-  m_EffectDistance: {x: 2, y: -2}
-  m_UseGraphicAlpha: 1
 --- !u!225 &3348163219911143901
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -2322,8 +2306,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: DESTROY THE ENEMY SHIP!
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: eb317007a22365b4dac347dac561a650, type: 2}
-  m_sharedMaterial: {fileID: 8327355555502135648, guid: eb317007a22365b4dac347dac561a650, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 5a92d255562896c4e8116980f2a06aec, type: 2}
+  m_sharedMaterial: {fileID: -8632296191541891720, guid: 5a92d255562896c4e8116980f2a06aec, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -2347,8 +2331,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 64
-  m_fontSizeBase: 64
+  m_fontSize: 68
+  m_fontSizeBase: 68
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18

@@ -46,7 +46,7 @@ MonoBehaviour:
   healthBarFilled: {r: 0.4745098, g: 0.8392157, b: 0.41960784, a: 1}
   healthBarEmpty: {r: 0.2509804, g: 0.33333334, b: 0.3882353, a: 1}
   healthBarInk: {r: 1, g: 0.95686275, b: 0.87058824, a: 1}
-  challengeTitleFont: {fileID: 11400000, guid: eb317007a22365b4dac347dac561a650, type: 2}
+  challengeTitleFont: {fileID: 11400000, guid: 5a92d255562896c4e8116980f2a06aec, type: 2}
   challengeEarnedStar: {fileID: 21300000, guid: b5bc872861dd9a74ba5e347f90f6420e, type: 3}
   challengeUnearnedStar: {fileID: 21300000, guid: 2e851dfecb1058c4e8f52744039b0c47, type: 3}
   challengeInactiveInk: {r: 0.43921569, g: 0.51372549, b: 0.55294118, a: 1}

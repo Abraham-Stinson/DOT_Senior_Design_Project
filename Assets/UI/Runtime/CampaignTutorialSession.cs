@@ -88,7 +88,7 @@ namespace PirateGame.UI
                     else if (run.ShopOpen)
                     {
                         if (!presentation) presentation = field.GetComponent<BattlePresentation>();
-                        if (presentation) nextTarget = presentation.VisibleTutorialCard(team, cue.card);
+                        if (presentation) nextTarget = presentation.VisibleTutorialBuildingCard(team, cue.card);
                         if (!run.CanAfford(cue.card)) note = "Waiting for gold.";
                     }
                     else

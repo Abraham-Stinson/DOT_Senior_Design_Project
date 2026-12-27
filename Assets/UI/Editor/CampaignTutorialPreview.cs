@@ -131,7 +131,7 @@ namespace PirateGame.UI.Editor
                 shown = null;
             }
             if (!presentation) presentation = field.GetComponent<BattlePresentation>();
-            var card = cue.target == "card" && presentation ? presentation.VisibleTutorialCard(launch.Context.LocalTeam, cue.card) : null;
+            var card = cue.target == "card" && presentation ? presentation.VisibleTutorialBuildingCard(launch.Context.LocalTeam, cue.card) : null;
             bool shopOpen = card;
             if (presentation) presentation.SetTutorialSpeedWaitingVisual(waiting);
             hud.SetSuspended(Time.timeScale == 0f);

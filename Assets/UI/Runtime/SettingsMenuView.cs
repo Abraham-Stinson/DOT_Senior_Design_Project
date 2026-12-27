@@ -58,7 +58,7 @@ namespace PirateGame.UI
             frame = Rect(root,"Reference Layout",0,0,1920,1080);
             frame.anchorMin = frame.anchorMax = frame.pivot = Vector2.one * .5f;
             frame.anchoredPosition = Vector2.zero;
-            Text(frame,"SETTINGS",460,112,1000,128,92,dim.HasValue ? Cream : Dark,titleFace).alignment = TextAlignmentOptions.Center;
+            Text(frame,"SETTINGS",460,112,1000,128,85,dim.HasValue ? Cream : Dark,titleFace).alignment = TextAlignmentOptions.Center;
             content = ImageAt(frame,"Settings panel",454,258,1012,548,Navy,style.normal,true).transform;
 
             dialog = Object.Instantiate(dialogPrefab,frame,false);

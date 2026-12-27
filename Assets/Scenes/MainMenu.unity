@@ -379,7 +379,7 @@ RectTransform:
   m_GameObject: {fileID: 203112514}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.33333334, y: 0.33333334, z: 1}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1309246503}
@@ -615,20 +615,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 91972769771fe9e4ab77b709cd6aa7a1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: PirateGame.UI::PirateGame.UI.ScreenView
---- !u!114 &276896138
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fc1515ab76e54f068e2f2207940fab32, type: 3}
-  m_Name: UI/MiddleClick
-  m_EditorClassIdentifier: Unity.InputSystem::UnityEngine.InputSystem.InputActionReference
-  m_Asset: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
-  m_ActionId: dad70c86-b58c-4b17-88ad-f5e53adf419e
 --- !u!1001 &292734007
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -746,48 +732,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 91972769771fe9e4ab77b709cd6aa7a1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: PirateGame.UI::PirateGame.UI.ScreenView
---- !u!114 &320498023
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fc1515ab76e54f068e2f2207940fab32, type: 3}
-  m_Name: UI/Click
-  m_EditorClassIdentifier: Unity.InputSystem::UnityEngine.InputSystem.InputActionReference
-  m_Asset: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
-  m_ActionId: 3c7022bf-7922-4f7c-a998-c437916075ad
---- !u!114 &390535661
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fc1515ab76e54f068e2f2207940fab32, type: 3}
-  m_Name: UI/TrackedDeviceOrientation
-  m_EditorClassIdentifier: Unity.InputSystem::UnityEngine.InputSystem.InputActionReference
-  m_Asset: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
-  m_ActionId: 9caa3d8a-6b2f-4e8e-8bad-6ede561bd9be
---- !u!114 &476229004
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fc1515ab76e54f068e2f2207940fab32, type: 3}
-  m_Name: UI/Point
-  m_EditorClassIdentifier: Unity.InputSystem::UnityEngine.InputSystem.InputActionReference
-  m_Asset: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
-  m_ActionId: 32b35790-4ed0-4e9a-aa41-69ac6d629449
 --- !u!1001 &532067065
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -882,7 +826,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8217940318569011946, guid: 933032fb5a987424ebe6212328821b77, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -1056,22 +1000,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 64ce4212acff6824cac00a2ca0223ea1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: PirateGame.UI::PirateGame.UI.ScreenRouter
-  campaignIntroductionPrefab: {fileID: 209244087173050642, guid: f2cbfc04b0987b048b5fc4f1e0d9709d, type: 3}
-  levelObjectivePrefab: {fileID: 2789835659949126330, guid: d7176e130d6807b4481a49065bb745e0, type: 3}
-  campaignPausePrefab: {fileID: 1932460585514000239, guid: a6f904048e66d97418b215871c98a3a5, type: 3}
-  confirmationDialogPrefab: {fileID: 4684472713692274457, guid: c0a232ba8d6007e4db2f7c4bb1940f86, type: 3}
-  battleResultPrefab: {fileID: 4236221469502842020, guid: b118b1daccf844947b8a613b1fb243e6, type: 3}
-  tutorialHudPrefab: {fileID: 3897161796648424719, guid: cf9b62099d40ce641b8b46de3f257b1f, type: 3}
-  tutorialChoicePrefab: {fileID: 8695848398424061298, guid: dd66433eeb789154cad874078ff6a24c, type: 3}
-  tutorialDefinition: {fileID: 4900000, guid: be5efbed737e41d6af1ccd64baeac9d4, type: 3}
-  preparationArtwork:
-    key: {fileID: 21300000, guid: 9fd81fff7baa38542853762d1ca9ed07, type: 3}
-    lockIcon: {fileID: 21300000, guid: 618e594b968d0be4c978f4e11a7b7b02, type: 3}
-    title: {fileID: 11400000, guid: eb317007a22365b4dac347dac561a650, type: 2}
-    bold: {fileID: 11400000, guid: 2a8d47c30ec8c49409b80a81c22a3f78, type: 2}
-    extra: {fileID: 11400000, guid: ef83107e5122aa64aaa1ff6db0996863, type: 2}
-    card: {fileID: 681988201443209917, guid: 604bccc2387d90f4eb59ce1e7d626b6a, type: 3}
-    button: {fileID: 3071582752318136776, guid: a634484ecdd47734db421840f0e7cbe4, type: 3}
   launch: {fileID: 646979354}
   room: {fileID: 646979353}
   screens:
@@ -1096,6 +1024,24 @@ MonoBehaviour:
   catalog: {fileID: 11400000, guid: 633a1fb69d7fdf949aa32cc6d4b0d8d1, type: 2}
   theme: {fileID: 11400000, guid: 1db26add6a3c30446b5f270eb537f682, type: 2}
   network: {fileID: 1311161753}
+  showTitleOnBoot: 0
+  multiplayerAvailable: 0
+  campaignIntroductionPrefab: {fileID: 209244087173050642, guid: f2cbfc04b0987b048b5fc4f1e0d9709d, type: 3}
+  levelObjectivePrefab: {fileID: 2789835659949126330, guid: d7176e130d6807b4481a49065bb745e0, type: 3}
+  campaignPausePrefab: {fileID: 1932460585514000239, guid: a6f904048e66d97418b215871c98a3a5, type: 3}
+  confirmationDialogPrefab: {fileID: 4684472713692274457, guid: c0a232ba8d6007e4db2f7c4bb1940f86, type: 3}
+  battleResultPrefab: {fileID: 4236221469502842020, guid: b118b1daccf844947b8a613b1fb243e6, type: 3}
+  tutorialHudPrefab: {fileID: 3897161796648424719, guid: cf9b62099d40ce641b8b46de3f257b1f, type: 3}
+  tutorialChoicePrefab: {fileID: 8695848398424061298, guid: dd66433eeb789154cad874078ff6a24c, type: 3}
+  tutorialDefinition: {fileID: 4900000, guid: be5efbed737e41d6af1ccd64baeac9d4, type: 3}
+  preparationArtwork:
+    key: {fileID: 21300000, guid: 9fd81fff7baa38542853762d1ca9ed07, type: 3}
+    lockIcon: {fileID: 21300000, guid: 618e594b968d0be4c978f4e11a7b7b02, type: 3}
+    title: {fileID: 11400000, guid: 5a92d255562896c4e8116980f2a06aec, type: 2}
+    bold: {fileID: 11400000, guid: 2a8d47c30ec8c49409b80a81c22a3f78, type: 2}
+    extra: {fileID: 11400000, guid: ef83107e5122aa64aaa1ff6db0996863, type: 2}
+    card: {fileID: 681988201443209917, guid: 604bccc2387d90f4eb59ce1e7d626b6a, type: 3}
+    button: {fileID: 3071582752318136776, guid: a634484ecdd47734db421840f0e7cbe4, type: 3}
 --- !u!114 &646979349
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1154,7 +1100,7 @@ Canvas:
   m_OverridePixelPerfect: 0
   m_SortingBucketNormalizedSize: 0
   m_VertexColorAlwaysGammaSpace: 0
-  m_AdditionalShaderChannelsFlag: 0
+  m_AdditionalShaderChannelsFlag: 25
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
   m_SortingOrder: 0
@@ -1548,34 +1494,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1059514354
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fc1515ab76e54f068e2f2207940fab32, type: 3}
-  m_Name: UI/RightClick
-  m_EditorClassIdentifier: Unity.InputSystem::UnityEngine.InputSystem.InputActionReference
-  m_Asset: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
-  m_ActionId: 44b200b1-1557-4083-816c-b22cbdf77ddf
---- !u!114 &1091064343
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fc1515ab76e54f068e2f2207940fab32, type: 3}
-  m_Name: UI/TrackedDevicePosition
-  m_EditorClassIdentifier: Unity.InputSystem::UnityEngine.InputSystem.InputActionReference
-  m_Asset: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
-  m_ActionId: 24908448-c609-4bc3-a128-ea258674378a
 --- !u!1001 &1094490480
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1697,20 +1615,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 91972769771fe9e4ab77b709cd6aa7a1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: PirateGame.UI::PirateGame.UI.ScreenView
---- !u!114 &1096012848
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fc1515ab76e54f068e2f2207940fab32, type: 3}
-  m_Name: UI/ScrollWheel
-  m_EditorClassIdentifier: Unity.InputSystem::UnityEngine.InputSystem.InputActionReference
-  m_Asset: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
-  m_ActionId: 0489e84a-4833-4c40-bfae-cea84b696689
 --- !u!114 &1151773299
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1725,20 +1629,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Unity.InputSystem::UnityEngine.InputSystem.InputActionReference
   m_Asset: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_ActionId: 7607c7b6-cd76-4816-beef-bd0341cfe950
---- !u!114 &1287114080
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fc1515ab76e54f068e2f2207940fab32, type: 3}
-  m_Name: UI/Cancel
-  m_EditorClassIdentifier: Unity.InputSystem::UnityEngine.InputSystem.InputActionReference
-  m_Asset: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
-  m_ActionId: 15cef263-9014-4fd5-94d9-4e4a6234a6ef
 --- !u!1001 &1309246502
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1827,9 +1717,45 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 2747051626797084355, guid: aaa838a2118515d4d858f6b640b63c4e, type: 3}
+      propertyPath: m_fontColor32.rgba
+      value: 4280624421
+      objectReference: {fileID: 0}
+    - target: {fileID: 2747051626797084355, guid: aaa838a2118515d4d858f6b640b63c4e, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
+      objectReference: {fileID: 0}
+    - target: {fileID: 4571839916638100368, guid: aaa838a2118515d4d858f6b640b63c4e, type: 3}
+      propertyPath: m_fontColor32.rgba
+      value: 4280624421
+      objectReference: {fileID: 0}
+    - target: {fileID: 4571839916638100368, guid: aaa838a2118515d4d858f6b640b63c4e, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
+      objectReference: {fileID: 0}
     - target: {fileID: 5367694039523846198, guid: aaa838a2118515d4d858f6b640b63c4e, type: 3}
       propertyPath: m_Name
       value: 01_TitleScreen
+      objectReference: {fileID: 0}
+    - target: {fileID: 5367694039523846198, guid: aaa838a2118515d4d858f6b640b63c4e, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8691326446528074925, guid: aaa838a2118515d4d858f6b640b63c4e, type: 3}
+      propertyPath: m_fontColor32.rgba
+      value: 4284900966
+      objectReference: {fileID: 0}
+    - target: {fileID: 8691326446528074925, guid: aaa838a2118515d4d858f6b640b63c4e, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
+      objectReference: {fileID: 0}
+    - target: {fileID: 8983492923072165676, guid: aaa838a2118515d4d858f6b640b63c4e, type: 3}
+      propertyPath: m_fontColor32.rgba
+      value: 4280624421
+      objectReference: {fileID: 0}
+    - target: {fileID: 8983492923072165676, guid: aaa838a2118515d4d858f6b640b63c4e, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

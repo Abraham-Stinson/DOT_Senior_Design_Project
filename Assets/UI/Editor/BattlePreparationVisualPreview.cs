@@ -132,7 +132,7 @@ namespace PirateGame.UI.Editor
             {
                 key = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI/Art/Design_System/Sprites/UI_Button_Selected.png"),
                 lockIcon = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI/Art/BuildingCards/Common/Card_Lock_Icon.png"),
-                title = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(fonts + "Pirata_One/PirataOne-Regular SDF.asset"),
+                title = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(fonts + "Grenze/Grenze-ExtraBold SDF.asset"),
                 bold = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(fonts + "Nunito/Nunito-Bold SDF.asset"),
                 extra = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(fonts + "Nunito/Nunito-ExtraBold SDF.asset"),
                 card = AssetDatabase.LoadAssetAtPath<BuildingCardView>("Assets/UI/Components/BuildingCardStandard.prefab"),

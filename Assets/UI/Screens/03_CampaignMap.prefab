@@ -445,7 +445,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 476}
-  m_SizeDelta: {x: 440, y: 120}
+  m_SizeDelta: {x: 500, y: 128}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &2582320822982035240
 CanvasRenderer:
@@ -477,8 +477,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: CAMPAIGN
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: eb317007a22365b4dac347dac561a650, type: 2}
-  m_sharedMaterial: {fileID: 8327355555502135648, guid: eb317007a22365b4dac347dac561a650, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 5a92d255562896c4e8116980f2a06aec, type: 2}
+  m_sharedMaterial: {fileID: -8632296191541891720, guid: 5a92d255562896c4e8116980f2a06aec, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -1737,30 +1737,12 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 336246000424805004, guid: eb349c98d2fb66d4b8018bf0b9db905b, type: 3}
       insertIndex: -1
       addedObject: {fileID: 2537559458625320153}
-    - targetCorrespondingSourceObject: {fileID: 4845277293027251297, guid: eb349c98d2fb66d4b8018bf0b9db905b, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 5704749508668139995}
   m_SourcePrefab: {fileID: 100100000, guid: eb349c98d2fb66d4b8018bf0b9db905b, type: 3}
 --- !u!1 &1570132716587907423 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 4845277293027251297, guid: eb349c98d2fb66d4b8018bf0b9db905b, type: 3}
   m_PrefabInstance: {fileID: 6266716437937073470}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &5704749508668139995
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1570132716587907423}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Outline
-  m_EffectColor: {r: 0.09803922, g: 0.21960784, b: 0.29803923, a: 1}
-  m_EffectDistance: {x: 1, y: -1}
-  m_UseGraphicAlpha: 1
 --- !u!114 &4029161698826316993 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 6997938866043863551, guid: eb349c98d2fb66d4b8018bf0b9db905b, type: 3}

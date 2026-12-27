@@ -105,7 +105,7 @@ namespace PirateGame.UI.Editor
                 AssetDatabase.LoadAssetAtPath<Sprite>(pause
                     ? "Assets/UI/Art/Skirmish/Competitive_01_Thumbnail.png"
                     : Kit + "Sprites/MainMenu_Background.png"),tint,
-                Font("Pirata_One/PirataOne-Regular"),Font("Nunito/Nunito-Bold"),Font("Nunito/Nunito-ExtraBold"),
+                Font("Grenze/Grenze-ExtraBold"),Font("Nunito/Nunito-Bold"),Font("Nunito/Nunito-ExtraBold"),
                 AssetDatabase.LoadAssetAtPath<MenuKitButton>(Components + "PrimaryMenuButton.prefab"),
                 Clear,category,scenario == Scenario.MainMenu ? -1 : scenario == Scenario.FocusedValue ? 1 : 0);
             InputSystem.onAfterUpdate += ReadKeyboard;

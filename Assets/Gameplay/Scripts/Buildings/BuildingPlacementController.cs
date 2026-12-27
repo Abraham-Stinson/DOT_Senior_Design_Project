@@ -286,6 +286,15 @@ namespace PirateGame.Gameplay.Buildings
             (!capturedGroundPose.HasValue || capturedGroundPose.Value.IsCurrent);
         internal int SelectedSlot => selectedSlot;
         internal BuildingSlot GetSlot(int index) => ActiveSlots[index];
+        internal int FindShopSlotForBuilding(int building)
+        {
+            var prefab = cardCatalog ? cardCatalog.Get(building)?.prefab : null;
+            if (!prefab) return -1;
+            var shop = ActiveSlots;
+            for (int index = 0; index < shop.Length; index++)
+                if (shop[index]?.prefab == prefab) return index;
+            return -1;
+        }
         internal BuildingSlot SelectedCard => GetSlot(selectedSlot);
         internal int TutorialCarriedCard => isCarrying && carriedSlot != null ? System.Array.IndexOf(ActiveSlots, carriedSlot) : -1;
         internal bool CanAffordTutorialCard(int slot) => GetSlot(slot) is { } card && goldEconomy.GetGold(owner) >= card.cost;

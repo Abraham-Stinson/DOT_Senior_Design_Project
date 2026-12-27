@@ -1,6 +1,6 @@
 # Geliştirme yol haritası
 
-**M4.8 — Skirmish UI tamamlandı.** Local PvP ve Battle vs AI menü ve gameplay arayüz döngüleri kapatıldı. M4.8-F kullanıcı manuel kabulü geçti. Battle Preparation geçici kabul aldı. Nihai görsel ve etkileşim kabulü ilk sürüm öncesi zorunlu **REV-005** kapsamında açık. **M4.10 — Settings UI & Persistence tamamlandı ve manuel kabulü geçti.** M4.9 Multiplayer UI ilk sürüm sonrasına ertelendi. M4.11 Credits UI ve Quit Game penceresi tamamlandı ve manuel kabul edildi. **M4.13-A ve M4.13-B** kullanıcı tarafından kabul edildi. **M4.13 — Enemy AI teknik olarak tamamlandı.** Campaign ve Battle vs AI doğrulandı. Kullanıcı oynanış ve M4.14 balans kabulü açık. REV-004 font seçimi kullanıcı kararını bekliyor. [M4.13-A uygulama planı](Design/M4_13_A_AI_Implementation_Plan.md) · [M4.10 kapanış raporu](QA/M4_10_D_Settings_Final_Acceptance.md) · [M4.8 kapanış raporu](QA/M4_8_G_Skirmish_Final_Acceptance.md) · [M4.12 kapanış kaydı](QA/M4_12_F_Final_Acceptance.md) · [REV-003 kapanış kaydı](QA/REV_003_Final_Acceptance.md) · [M4.7 kapanış kaydı](QA/M4_7_Final_Acceptance.md) · [M4.6 kapanış kaydı](QA/M4_6_Final_Acceptance.md)
+**M4.8 — Skirmish UI tamamlandı.** Local PvP ve Battle vs AI menü ve gameplay arayüz döngüleri kapatıldı. M4.8-F kullanıcı manuel kabulü geçti. Battle Preparation geçici kabul aldı. Nihai görsel ve etkileşim kabulü ilk sürüm öncesi zorunlu **REV-005** kapsamında açık. **M4.10 — Settings UI & Persistence tamamlandı ve manuel kabulü geçti.** M4.9 Multiplayer UI ilk sürüm sonrasına ertelendi. M4.11 Credits UI ve Quit Game penceresi tamamlandı ve manuel kabul edildi. **M4.13-A ve M4.13-B** kullanıcı tarafından kabul edildi. **M4.13 — Enemy AI teknik olarak tamamlandı.** Campaign ve Battle vs AI doğrulandı. Kullanıcı oynanış ve M4.14 balans kabulü açık. Typography R1 için Grenze ExtraBold görsel olarak kabul edildi. Proje genelindeki entegrasyon kullanıcı tarafından manuel kabul edildi. [M4.13-A uygulama planı](Design/M4_13_A_AI_Implementation_Plan.md) · [M4.10 kapanış raporu](QA/M4_10_D_Settings_Final_Acceptance.md) · [M4.8 kapanış raporu](QA/M4_8_G_Skirmish_Final_Acceptance.md) · [M4.12 kapanış kaydı](QA/M4_12_F_Final_Acceptance.md) · [REV-003 kapanış kaydı](QA/REV_003_Final_Acceptance.md) · [M4.7 kapanış kaydı](QA/M4_7_Final_Acceptance.md) · [M4.6 kapanış kaydı](QA/M4_6_Final_Acceptance.md)
 
 | Sıra | Aşama | Durum ve kapsam |
 |---|---|---|
@@ -37,9 +37,9 @@
 | 32 | M4.7-F — Milestone Closure | **Tamamlandı.** M4.7 kapanışı E/F kapsamında kaydedildi. [Kapanış raporu](QA/M4_7_Final_Acceptance.md) |
 | 33 | REV-003 — Campaign Control Improvement | **Tamamlandı.** Uçuş ve bağlamsal kontrol eşdeğerliği, R1 ile birlikte manuel kabulü geçti. [Kapanış raporu](QA/REV_003_Final_Acceptance.md) |
 | 34 | REV-003-R1 — Full Campaign Directional Input Parity | **Tamamlandı.** İlk kabulde bulunan bağlamsal eksikler giderildi ve REV-003 kapsamında kapatıldı. [Teknik rapor](QA/REV_003_R1_Full_Campaign_Directional_Input_Parity.md) |
-| 35 | REV-004-A — Typography Font Comparison | Karşılaştırma tamamlandı. Kullanıcı font seçimi bekleniyor. |
-| 36 | REV-004-B — Global Typography Replacement | Ertelendi. Uygulama kullanıcı font seçimini bekliyor. |
-| 37 | REV-004-C — Final Validation & Acceptance | Ertelendi. Seçilen fontun bütünleşik doğrulaması ve manuel kabulü. |
+| 35 | REV-004-A — Typography Font Comparison | Typography R1 karşılaştırması tamamlandı. Kullanıcı Grenze ExtraBold’u kabul etti. |
+| 36 | REV-004-B — Global Typography Replacement | Grenze ExtraBold başlık entegrasyonu tamamlandı ve manuel kabul edildi. Nunito gövde metinlerinde korunuyor. |
+| 37 | REV-004-C — Final Validation & Acceptance | Typography R1 entegrasyonu manuel kabul edildi. |
 | 38 | M4.8-A/B — Skirmish UI | **Tamamlandı.** Battle Type Selection, Map Selection ve Random Map kullanıcı manuel kabulü geçti. |
 | 39 | M4.12 — Building Card Design | **Tamamlandı.** Envanter, ortak PSD, artwork, kart durumları ve canlı HQ entegrasyonu kabul edildi. [Kapanış raporu](QA/M4_12_F_Final_Acceptance.md) |
 | 40 | M4.8-C–G — Skirmish UI | **M4.8 tamamlandı.** M4.8-C geçici kabulle kapatıldı. M4.8-D–F kullanıcı manuel kabulü geçti. Battle Preparation nihai görsel kabulü REV-005 kapsamında açık. [Kapanış raporu](QA/M4_8_G_Skirmish_Final_Acceptance.md) |
@@ -61,7 +61,7 @@
 | 25 Aralık | **Tamamlandı ve manuel kabul edildi.** Campaign_03 — Stormbreaker bölüm tasarımı ve gameplay referansı, Photoshop Terrain R1 üretimi ve görsel kabulü, Unity terrain ve Campaign entegrasyonu tamamlandı. Kullanıcı haritayı, yerleşimi, Campaign akışını ve AI davranışını manuel oynanışta kabul etti. Otomatik AI rota planlama bulgusu manuel testte tekrar görülmedi ve genel QA için açık. [Teknik QA ve Game View kanıtları](QA/Campaign_03_Terrain_R1_Unity_Integration.md) |
 | 26 Aralık | Card Selection revizyonu ertelendi. Gameplay UI Polish değişiklikleri kullanıcı tarafından geri alındı. |
 | 27 Aralık | **Manuel kabul edildi.** Credits UI ve Quit Game UI tamamlandı. Multiplayer’ı ilk sürüm sonrasına erteleme işlemi tamamlandı. [Game View görüntüleri](Art/Dec27_Remaining_UI) |
-| 28 Aralık | Küçük UI düzenlemeleri, buton hizalamaları, outline temizliği, font kontrolleri ve oyun logosu. |
+| 28 Aralık | Küçük UI düzenlemeleri, buton hizalamaları ve oyun logosu. Typography R1 manuel kabul edildi. UI Outline Cleanup ve UI Polish R2 **manuel kabul bekliyor.** R2 ortak yıldızları, hedef oklarını ve tutorial mağaza kartı yönlendirmesini kapsıyor. [R2 Game View kanıtları](Art/UI_Polish_R2) |
 | 29 Aralık | Campaign hikâyesi ve ilk üç seviyenin diyalogları. |
 | 30 Aralık | Campaign açılış sekansı üretimi ve Unity entegrasyonu. |
 | 31 Aralık | Genel optimizasyon, hata düzeltmeleri, final QA ve Windows x64 teslim build’i. Windows Player’da QUIT ile uygulamadan çıkış doğrulaması açık. |
