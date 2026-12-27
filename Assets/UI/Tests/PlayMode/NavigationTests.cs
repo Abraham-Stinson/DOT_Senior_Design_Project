@@ -87,11 +87,24 @@ namespace PirateGame.UI.Tests
         void Action(Command command, int arg=0) => ui.Execute(command,arg);
         void PageIs(Page p) => Assert.That(ui.Current,Is.EqualTo(p));
         void LabelIs(string key,string value) => Assert.That(ui.View.Item(key).GetComponent<TMP_Text>().text,Is.EqualTo(value));
+        IEnumerator EnableMultiplayerForNetworkTest()
+        {
+            var router = new UnityEditor.SerializedObject(ui);
+            router.FindProperty("multiplayerAvailable").boolValue = true;
+            router.ApplyModifiedPropertiesWithoutUndo();
+            ui.network.enabled = true;
+            yield return null;
+            Action(Command.MainMenu);
+        }
 
         [UnityTest] public IEnumerator MainMenuQuitModalAndSettingsReturn()
         {
             Click("quit"); Assert.IsTrue(ui.QuitOpen);
             Assert.IsFalse(ui.View.Item("campaign").GetComponent<Button>().IsInteractable());
+            AssertSelected("cancel");
+            Click("cancel"); Assert.IsFalse(ui.QuitOpen);
+            AssertSelected("quit");
+            Click("quit");
             yield return KeyDown(Key.Escape); Assert.IsFalse(ui.QuitOpen); yield return Release();
             Click("settings"); PageIs(Page.Settings);
             yield return Release();
@@ -447,6 +460,7 @@ namespace PirateGame.UI.Tests
         {
             GameplayDebugTools.Enabled = true;
             if (!ui.network.Steam.IsReady) Assert.Ignore(ui.network.Steam.LastError);
+            yield return EnableMultiplayerForNetworkTest();
             Click("multiplayer"); Click("create");
             var manager = ui.network.Session.Manager;
             float until = Time.realtimeSinceStartup + 35;
@@ -990,13 +1004,10 @@ namespace PirateGame.UI.Tests
             yield return Release();
             yield return Navigate(Key.Escape, "skirmish");
 
-            yield return Navigate(Key.DownArrow, "multiplayer");
-            yield return KeyDown(Key.Enter);
-            yield return new WaitForSecondsRealtime(.17f);
-            PageIs(Page.Multiplayer);
-            yield return Release();
-            yield return Navigate(Key.Escape, "multiplayer");
-
+            Assert.IsFalse(ui.View.Item("multiplayer").GetComponent<Button>().IsInteractable());
+            LabelIs("multiplayerStatus", "Coming Soon");
+            Action(Command.Multiplayer);
+            PageIs(Page.MainMenu);
             yield return Navigate(Key.DownArrow, "credits");
             yield return KeyDown(Key.Space);
             yield return new WaitForSecondsRealtime(.17f);
@@ -1026,6 +1037,7 @@ namespace PirateGame.UI.Tests
 
         [UnityTest] public IEnumerator LobbyInputConsumesEscapeBeforePageNavigation()
         {
+            yield return EnableMultiplayerForNetworkTest();
             Click("multiplayer");
             var field=ui.View.Item("id").GetComponent<TMP_InputField>();
             field.Select(); field.ActivateInputField();
@@ -1201,10 +1213,17 @@ namespace PirateGame.UI.Tests
         [UnityTest] public IEnumerator SteamUnavailableKeepsOfflineMenusUsable()
         {
             ui.network.Steam.Shutdown();
-            Click("multiplayer");LabelIs("steamState","STEAM OFFLINE");
-            Assert.IsFalse(ui.View.Item("create").GetComponent<Button>().IsInteractable());
-            Assert.IsTrue(ui.View.Item("retry").activeInHierarchy);
-            Click("back"); Click("campaign"); Click("fight"); yield return FinishCampaignIntroduction();
+            Assert.IsFalse(ui.network.Steam.IsReady);
+            Assert.IsFalse(ui.View.Item("multiplayer").GetComponent<Button>().IsInteractable());
+            Action(Command.Multiplayer);
+            PageIs(Page.MainMenu);
+            Click("skirmish"); PageIs(Page.Skirmish);
+            Click("ai"); PageIs(Page.Map);
+            yield return KeyDown(Key.Escape); yield return Release();
+            PageIs(Page.Skirmish);
+            yield return KeyDown(Key.Escape); yield return Release();
+            PageIs(Page.MainMenu);
+            Click("campaign"); Click("fight"); yield return FinishCampaignIntroduction();
             yield return Field(BattleMode.Campaign);
             Assert.IsFalse(ui.network.Steam.IsReady);
             yield return LeaveField();
@@ -1213,6 +1232,7 @@ namespace PirateGame.UI.Tests
         [UnityTest] public IEnumerator LostMembershipClosesOnlinePreviewAndPreservesOfflineNavigation()
         {
             if (!ui.network.Steam.IsReady) Assert.Ignore(ui.network.Steam.LastError);
+            yield return EnableMultiplayerForNetworkTest();
             Click("multiplayer"); Click("create");
             float until=Time.realtimeSinceStartup+30;
             while(ui.Current!=Page.Lobby && Time.realtimeSinceStartup<until) yield return null;
@@ -1228,6 +1248,7 @@ namespace PirateGame.UI.Tests
         [UnityTest] public IEnumerator RealSteamButtonsValidateIdCreateCopyAndLeave()
         {
             if (!ui.network.Steam.IsReady) Assert.Ignore(ui.network.Steam.LastError);
+            yield return EnableMultiplayerForNetworkTest();
             Click("multiplayer");
             var id=ui.View.Item("id").GetComponent<TMP_InputField>();
             id.text="1";Click("join");LabelIs("error","Enter a valid Steam lobby ID.");

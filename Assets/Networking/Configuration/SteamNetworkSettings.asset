@@ -16,4 +16,4 @@ MonoBehaviour:
   gameKey: untitled-pirate-game-m0a
   protocolVersion: 6
   connectionTimeoutSeconds: 25
-  restartThroughSteamInRelease: 1
+  restartThroughSteamInRelease: 0

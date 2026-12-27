@@ -19,6 +19,7 @@ namespace PirateGame.UI
         public ButtonTheme theme;
         public OnlineSessionCoordinator network;
         [SerializeField] private bool showTitleOnBoot;
+        [SerializeField] private bool multiplayerAvailable;
         [SerializeField] private CampaignIntroduction campaignIntroductionPrefab;
         [SerializeField] private LevelObjectiveOverlay levelObjectivePrefab;
         [SerializeField] private GameObject campaignPausePrefab, confirmationDialogPrefab;
@@ -99,6 +100,7 @@ namespace PirateGame.UI
                 foreach (var screen in screens)
                     if (screen.page is Page.Mission or Page.Lobby or Page.Victory or Page.Defeat or Page.Pause)
                         look.StyleMenu(screen.transform);
+            network.enabled = multiplayerAvailable;
             online = new LobbyPresenter(network,room);
             launch.Returned += BattleClosed;
             launch.MatchFinished += ShowMatchResult;
@@ -288,6 +290,7 @@ namespace PirateGame.UI
         }
         void Go(Page page, bool showPage = true)
         {
+            if (!multiplayerAvailable && page is Page.Multiplayer or Page.Lobby) return;
             if (page != Page.Settings) ClearSettings();
             var selected = EventSystem.current?.currentSelectedGameObject;
             if (Current == Page.MainMenu && page != Page.MainMenu && selected && selected.GetComponent<MenuKitButton>())
@@ -342,7 +345,7 @@ namespace PirateGame.UI
             previouslyFocused = editing;
             if (EventSystem.current) EventSystem.current.sendNavigationEvents = UseMenuNavigation && !focusedField;
             ulong id = online.LobbyId;
-            if (id != observedLobby && Current != Page.Title)
+            if (multiplayerAvailable && id != observedLobby && Current != Page.Title)
             {
                 bool lost = observedLobby != 0 && id == 0;
                 observedLobby = id;
@@ -1485,6 +1488,8 @@ namespace PirateGame.UI
                 case Page.MainMenu:
                     var menu = v.Item("menu").GetComponent<CanvasGroup>();
                     menu.interactable = menu.blocksRaycasts = !QuitOpen;
+                    v.Enable("multiplayer", multiplayerAvailable);
+                    v.Show("multiplayerStatus", !multiplayerAvailable);
                     v.Show("quitModal",QuitOpen); break;
                 case Page.Campaign:
                     v.GetComponent<CampaignMapScreen>().Present(progress, CanPrepareCampaignLevel, catalog.stages);

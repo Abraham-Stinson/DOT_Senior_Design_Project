@@ -1,6 +1,6 @@
 # Geliştirme yol haritası
 
-**M4.8 — Skirmish UI tamamlandı.** Local PvP ve Battle vs AI menü ve gameplay arayüz döngüleri kapatıldı. M4.8-F kullanıcı manuel kabulü geçti. Battle Preparation geçici kabul aldı. Nihai görsel ve etkileşim kabulü ilk sürüm öncesi zorunlu **REV-005** kapsamında açık. **M4.10 — Settings UI & Persistence tamamlandı ve manuel kabulü geçti.** M4.9 Multiplayer UI ve M4.11 Credits UI kullanıcı kararıyla ertelendi. **M4.13-A ve M4.13-B** kullanıcı tarafından kabul edildi. **M4.13 — Enemy AI teknik olarak tamamlandı.** Campaign ve Battle vs AI doğrulandı. Kullanıcı oynanış ve M4.14 balans kabulü açık. REV-004 font seçimi kullanıcı kararını bekliyor. [M4.13-A uygulama planı](Design/M4_13_A_AI_Implementation_Plan.md) · [M4.10 kapanış raporu](QA/M4_10_D_Settings_Final_Acceptance.md) · [M4.8 kapanış raporu](QA/M4_8_G_Skirmish_Final_Acceptance.md) · [M4.12 kapanış kaydı](QA/M4_12_F_Final_Acceptance.md) · [REV-003 kapanış kaydı](QA/REV_003_Final_Acceptance.md) · [M4.7 kapanış kaydı](QA/M4_7_Final_Acceptance.md) · [M4.6 kapanış kaydı](QA/M4_6_Final_Acceptance.md)
+**M4.8 — Skirmish UI tamamlandı.** Local PvP ve Battle vs AI menü ve gameplay arayüz döngüleri kapatıldı. M4.8-F kullanıcı manuel kabulü geçti. Battle Preparation geçici kabul aldı. Nihai görsel ve etkileşim kabulü ilk sürüm öncesi zorunlu **REV-005** kapsamında açık. **M4.10 — Settings UI & Persistence tamamlandı ve manuel kabulü geçti.** M4.9 Multiplayer UI ilk sürüm sonrasına ertelendi. M4.11 Credits UI ve Quit Game penceresi tamamlandı ve manuel kabul edildi. **M4.13-A ve M4.13-B** kullanıcı tarafından kabul edildi. **M4.13 — Enemy AI teknik olarak tamamlandı.** Campaign ve Battle vs AI doğrulandı. Kullanıcı oynanış ve M4.14 balans kabulü açık. REV-004 font seçimi kullanıcı kararını bekliyor. [M4.13-A uygulama planı](Design/M4_13_A_AI_Implementation_Plan.md) · [M4.10 kapanış raporu](QA/M4_10_D_Settings_Final_Acceptance.md) · [M4.8 kapanış raporu](QA/M4_8_G_Skirmish_Final_Acceptance.md) · [M4.12 kapanış kaydı](QA/M4_12_F_Final_Acceptance.md) · [REV-003 kapanış kaydı](QA/REV_003_Final_Acceptance.md) · [M4.7 kapanış kaydı](QA/M4_7_Final_Acceptance.md) · [M4.6 kapanış kaydı](QA/M4_6_Final_Acceptance.md)
 
 | Sıra | Aşama | Durum ve kapsam |
 |---|---|---|
@@ -43,9 +43,9 @@
 | 38 | M4.8-A/B — Skirmish UI | **Tamamlandı.** Battle Type Selection, Map Selection ve Random Map kullanıcı manuel kabulü geçti. |
 | 39 | M4.12 — Building Card Design | **Tamamlandı.** Envanter, ortak PSD, artwork, kart durumları ve canlı HQ entegrasyonu kabul edildi. [Kapanış raporu](QA/M4_12_F_Final_Acceptance.md) |
 | 40 | M4.8-C–G — Skirmish UI | **M4.8 tamamlandı.** M4.8-C geçici kabulle kapatıldı. M4.8-D–F kullanıcı manuel kabulü geçti. Battle Preparation nihai görsel kabulü REV-005 kapsamında açık. [Kapanış raporu](QA/M4_8_G_Skirmish_Final_Acceptance.md) |
-| 41 | M4.9 — Multiplayer UI Design | **Kullanıcı kararıyla geçici olarak ertelendi.** Lobby, Multiplayer Pause ve sonuç ekranı, canlı yerel menü ve simülasyon doğrulaması. |
+| 41 | M4.9 — Multiplayer UI Design | **İlk sürüm sonrasına ertelendi.** Ana menüde Multiplayer pasif ve Coming Soon etiketiyle görünür. Lobby, Multiplayer Pause, sonuç ekranı ve iki bilgisayarlı Steam kabulü ilk sürüm sonrasına açık. |
 | 42 | M4.10 — Settings UI & Persistence | **Tamamlandı.** M4.10-A görsel kabulü ile M4.10-B ve C manuel kabulleri kaydedildi. M4.10-D kapanışı tamamlandı. Music ve SFX işitsel kabulü ses assetleri üretimine bağlı açık QA maddesi. [Kapanış raporu](QA/M4_10_D_Settings_Final_Acceptance.md) |
-| 43 | M4.11 — Credits UI | **Kullanıcı kararıyla ertelendi.** Credits ekranının nihai tasarımı. |
+| 43 | M4.11 — Credits UI | **Tamamlandı ve manuel kabul edildi.** Credits UI ve Quit Game UI ilk sürüm kapsamında tamamlandı. |
 | 44 | M4.13 — Enemy AI | **M4.13-A/B kullanıcı kabulü verildi.** **M4.13-C–K teknik olarak tamamlandı.** Kullanıcı oynanış ve balans kabulü açık. [Teknik rapor](QA/M4_13_Enemy_AI_Implementation_And_QA.md) · [Mimari](Design/M4_13_A_Enemy_AI_Architecture.md) · [API envanteri](Design/M4_13_A_Gameplay_Action_API_Audit.md) · [Davranış ve zorluk](Design/M4_13_A_AI_Behavior_Difficulty.md) · [Uygulama planı](Design/M4_13_A_AI_Implementation_Plan.md) |
 | 44A | M4.14-A — UI Visual Identity & Typography Polish | **Arşiv referansı.** VIS-001 ve VIS-002 deneyleri ve ilk UI prototipi reddedildi. M4.14-A-R1 önizlemeleri sonraki Battle Preparation ve ortak UI değerlendirmelerinde kullanılabilir. [Stil ve önizlemeler](Design/M4_14_A_UI_Visual_Identity.md) |
 | 45 | M4.14 — Gameplay Balance | **İlk sürüm sırasının 7. adımında.** Campaign_01 ekonomisi, eğitim sırasında biriken altının Speed ve serbest savaş üzerindeki etkisi, savaş dengesi ve geçici challenge eşikleri. |
@@ -59,14 +59,16 @@
 | 23 Aralık | **Manuel kabul verildi. GF-001 ve VFX-001 ilk teslim kapsamında tamamlandı.** [Campaign_01 final kaydı](Art/VFX_001_First_Release/08_Campaign_01_Game_Feel_Final.mp4) · [Campaign_02 onaylı harita şeması ve ödül akışı](Design/Campaign_02_Level_Design.md) |
 | 24 Aralık | **Tamamlandı ve manuel kabul edildi.** Campaign_02 — Broken Passage (Kırık Geçit) bölüm tasarımı, Terrain R1 artwork’ü, Unity entegrasyonu ve oynanışı kabul edildi. Campaign_01 zaferiyle bölüm erişimi, VS → Dialogue → Objectives akışı, R1 bilgi paneli, REV-002 ve BUG-006 kapatıldı. [Bölüm tasarımı](Design/Campaign_02_Level_Design.md) · [Entegrasyon ve yerleşim doğrulaması](QA/REV_002_Campaign_02_Integration.md) |
 | 25 Aralık | **Tamamlandı ve manuel kabul edildi.** Campaign_03 — Stormbreaker bölüm tasarımı ve gameplay referansı, Photoshop Terrain R1 üretimi ve görsel kabulü, Unity terrain ve Campaign entegrasyonu tamamlandı. Kullanıcı haritayı, yerleşimi, Campaign akışını ve AI davranışını manuel oynanışta kabul etti. Otomatik AI rota planlama bulgusu manuel testte tekrar görülmedi ve genel QA için açık. [Teknik QA ve Game View kanıtları](QA/Campaign_03_Terrain_R1_Unity_Integration.md) |
-| 26 Aralık | Kart seçim ekranının kapsamlı görsel ve işlevsel revizyonu. |
-| 27 Aralık | Gameplay renk canlılığı, HUD, HQ Shop ve göstergelerin revizyonu. |
-| 28 Aralık | Mevcut UI'larda temel düzenlemeler, buton hizalamaları, outline temizliği, font standardizasyonu, oyun logosu ve eksik UI'ların tamamlanması. |
+| 26 Aralık | Card Selection revizyonu ertelendi. Gameplay UI Polish değişiklikleri kullanıcı tarafından geri alındı. |
+| 27 Aralık | **Manuel kabul edildi.** Credits UI ve Quit Game UI tamamlandı. Multiplayer’ı ilk sürüm sonrasına erteleme işlemi tamamlandı. [Game View görüntüleri](Art/Dec27_Remaining_UI) |
+| 28 Aralık | Küçük UI düzenlemeleri, buton hizalamaları, outline temizliği, font kontrolleri ve oyun logosu. |
 | 29 Aralık | Campaign hikâyesi ve ilk üç seviyenin diyalogları. |
-| 30 Aralık | Campaign açılış sekansı ve hikâye entegrasyonu. |
-| 31 Aralık | Genel optimizasyon, hata düzeltmeleri, regresyon testleri ve Windows x64 teslim build’i. |
+| 30 Aralık | Campaign açılış sekansı üretimi ve Unity entegrasyonu. |
+| 31 Aralık | Genel optimizasyon, hata düzeltmeleri, final QA ve Windows x64 teslim build’i. Windows Player’da QUIT ile uygulamadan çıkış doğrulaması açık. |
 
-İlk teslimde üç Campaign seviyesi yer alacak. Kapsamlı UI revizyonu kart seçimi ve gameplay UI ile sınırlı. Mevcut 2D kimlik ve özgün artwork korunacak. **Kritik bina yanma VFX’i açık bir revizyon olarak ertelendi.** SFX, müzik ve daha geniş UI redesign ertelendi. İki bilgisayarlı Steam QA açık.
+İlk teslimde üç Campaign seviyesi yer alacak. Bu teslim için kalan UI kapsamı Credits ve Quit Game ile sınırlı. Mevcut 2D kimlik ve özgün artwork korunacak. **Kritik bina yanma VFX’i açık bir revizyon olarak ertelendi.** SFX, müzik ve kapsamlı UI revizyonu ertelendi. Mevcut Steam ve FishNet altyapısı korundu. İki bilgisayarlı Steam kabul testi ilk sürüm sonrası planında açık.
+
+27 Aralık doğrulama kaydı: Unity derlemesi başarılı, odaklı PlayMode 3/3. Game View yerleşimi 1920×1080 ve 1280×720 çözünürlüklerinde kontrol edildi. QUIT ile Unity Play Mode’dan çıkış doğrulandı.
 
 Önceki UI prototipleri arşiv referansıdır. Mevcut REV ve QA kayıtları kendi durumlarını korur. [Campaign_01 darbe karşılaştırması](Art/GF_001_Terrain_Destruction/01_Campaign_Impact_Comparison.png) · [GF-001 Game View kapanış kaydı](Art/GF_001_Terrain_Destruction/02_Campaign_Game_Feel_Validation.mp4)
 
