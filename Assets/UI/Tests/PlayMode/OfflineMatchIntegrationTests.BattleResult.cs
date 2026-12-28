@@ -47,6 +47,7 @@ namespace PirateGame.UI.Tests
             Assert.IsTrue(match.PlayerHeadquarters.ApplyDamage(19));
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Space, Key.Enter));
             Assert.IsTrue(match.EnemyHeadquarters.ApplyDamage(match.EnemyHeadquarters.CurrentHealth));
+            yield return SkipCampaignVictoryDialogue();
             yield return Until(() => ui.CampaignResult, "Victory automatically opens the accepted Campaign result overlay");
 
             var victory = ui.CampaignResult;
@@ -129,6 +130,7 @@ namespace PirateGame.UI.Tests
             typeof(BattleMatch).GetField("activeGameplaySeconds", Private).SetValue(match, 301m);
             Assert.IsTrue(match.PlayerHeadquarters.ApplyDamage(19));
             Assert.IsTrue(match.EnemyHeadquarters.ApplyDamage(match.EnemyHeadquarters.CurrentHealth));
+            yield return SkipCampaignVictoryDialogue();
             yield return Until(() => ui.CampaignResult && ui.CampaignResult.InputReady, "Second real victory presents the new attempt");
             AssertResultStars(ui.CampaignResult, true, false, false);
             Assert.AreEqual(CampaignChallenge.Victory, launch.Result.Value.EarnedChallenges);

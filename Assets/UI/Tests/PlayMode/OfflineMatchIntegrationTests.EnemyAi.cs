@@ -111,6 +111,7 @@ namespace PirateGame.UI.Tests
             Assert.Positive(brain.CannonShots, brain.LastFailure);
             Assert.IsTrue(minePaid, "Enemy's placed mine paid gold");
             Assert.IsTrue(ui.launch.Result.HasValue, "HQ destruction produced the real Campaign result");
+            if (ui.launch.Result.Value.Won) yield return SkipCampaignVictoryDialogue();
             yield return Until(() => ui.CampaignResult && ui.CampaignResult.InputReady, "Campaign result revealed");
         }
 

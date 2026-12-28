@@ -349,6 +349,7 @@ namespace PirateGame.UI.Tests
             yield return Until(()=>Object.FindFirstObjectByType<TutorialHUD>() is {} hud && !hud.transform.Find("Panel").gameObject.activeSelf,"Tutorial panel closes");
 
             Assert.IsTrue(match.EnemyHeadquarters.ApplyDamage(match.EnemyHeadquarters.CurrentHealth));
+            yield return SkipCampaignVictoryDialogue();
             yield return Until(()=>ui.CampaignResult && ui.CampaignResult.InputReady,"Result after tutorial");
             var metrics=match.Result.Value.CampaignMetrics.Value;
             Assert.That(metrics.ActiveSeconds,Is.GreaterThan(metrics.SpeedSeconds.Value));

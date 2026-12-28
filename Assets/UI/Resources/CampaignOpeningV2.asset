@@ -1,0 +1,117 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dbbe80ac387d436aa4d2c63bb2197d3e, type: 3}
+  m_Name: CampaignOpeningV2
+  m_EditorClassIdentifier: PirateGame.UI::PirateGame.UI.CampaignOpeningStory
+  map: {fileID: 21300000, guid: 9c06e5dc50f1c094c9e06af7ecc82db3, type: 3}
+  route: {fileID: 21300000, guid: 4e019be0fe2d61445822e7e378ebd472, type: 3}
+  mapShip: {fileID: 21300000, guid: d948ddff76eba1e4382da42e5eade3f6, type: 3}
+  sea: {fileID: 21300000, guid: fb9b5cb448ebc874f8fd2cdcf0c315ae, type: 3}
+  blueShip: {fileID: 21300000, guid: 027c5062435a4c0faf07bed77519276a, type: 3}
+  redShip: {fileID: 21300000, guid: 580aa231a35c4f03a0b448d97a81bf75, type: 3}
+  panel: {fileID: 21300000, guid: e42c9635c8a9eed4088c57e6416a830b, type: 3}
+  keycap: {fileID: 21300000, guid: 9fd81fff7baa38542853762d1ca9ed07, type: 3}
+  heading: {fileID: 11400000, guid: 5a92d255562896c4e8116980f2a06aec, type: 2}
+  body: {fileID: 11400000, guid: 2a8d47c30ec8c49409b80a81c22a3f78, type: 2}
+  impactSheet: {fileID: 2800000, guid: 36848e64528a43a9adde1232be9d29fa, type: 3}
+  mapGeometry: {fileID: 11400000, guid: a4234b934d818fa4f96d6174e5213317, type: 2}
+  replayButton: {fileID: 3071582752318136776, guid: a634484ecdd47734db421840f0e7cbe4, type: 3}
+  shots:
+  - title: The Azure Isles
+    narration: 'Among the scattered islands of the Azure Isles lies the kingdom of Windhaven.'
+    seconds: 7
+    mapView: 1
+    cameraFrom: {x: 305, y: 0}
+    cameraTo: {x: 95, y: 0}
+    zoomFrom: 1.06
+    zoomTo: 1.13
+    showBlue: 0
+    showRed: 0
+    blueFrom: {x: 0, y: 0}
+    blueTo: {x: 0, y: 0}
+    redFrom: {x: 0, y: 0}
+    redTo: {x: 0, y: 0}
+    atmosphere: {r: 1, g: 1, b: 1, a: 1}
+    flashes: []
+    audio: {fileID: 0}
+  - title: Years of Peace
+    narration: 'For years, the Blue Fleet protected its shores and kept the sea routes safe.'
+    seconds: 6
+    mapView: 0
+    cameraFrom: {x: 22, y: 0}
+    cameraTo: {x: -30, y: -9}
+    zoomFrom: 1.04
+    zoomTo: 1.09
+    showBlue: 1
+    showRed: 0
+    blueFrom: {x: -280, y: -103}
+    blueTo: {x: 62, y: -99}
+    redFrom: {x: 0, y: 0}
+    redTo: {x: 0, y: 0}
+    atmosphere: {r: 1, g: 1, b: 1, a: 1}
+    flashes: []
+    audio: {fileID: 0}
+  - title: The Crimson Raid
+    narration: 'But one night, the Red Fleet struck without warning.'
+    seconds: 8
+    mapView: 0
+    cameraFrom: {x: -23, y: -4}
+    cameraTo: {x: -54, y: -1}
+    zoomFrom: 1.09
+    zoomTo: 1.16
+    showBlue: 1
+    showRed: 1
+    blueFrom: {x: -375, y: -233}
+    blueTo: {x: -316, y: -226}
+    redFrom: {x: 1130, y: -233}
+    redTo: {x: 225, y: -235}
+    atmosphere: {r: 0.26, g: 0.36, b: 0.57, a: 1}
+    flashes:
+    - 3.25
+    - 4.15
+    - 5.45
+    audio: {fileID: 0}
+  - title: The Royal Mission
+    narration: 'Princess Mira was taken. King Aldric entrusted her rescue to his son, Prince Finn, and the veteran Captain Barnaby.'
+    seconds: 10
+    mapView: 0
+    cameraFrom: {x: -15, y: -10}
+    cameraTo: {x: 42, y: 2}
+    zoomFrom: 1.12
+    zoomTo: 1.04
+    showBlue: 1
+    showRed: 1
+    blueFrom: {x: -316, y: -228}
+    blueTo: {x: -73, y: -222}
+    redFrom: {x: 225, y: -233}
+    redTo: {x: 1430, y: -227}
+    atmosphere: {r: 0.96, g: 0.98, b: 1, a: 1}
+    flashes: []
+    audio: {fileID: 0}
+  - title: The First Voyage
+    narration: 'Following the enemy''s trail, they set sail towards the eastern islands.'
+    seconds: 7
+    mapView: 1
+    cameraFrom: {x: 140, y: 0}
+    cameraTo: {x: -330, y: -15}
+    zoomFrom: 1.15
+    zoomTo: 1.08
+    showBlue: 1
+    showRed: 0
+    blueFrom: {x: 0, y: 0}
+    blueTo: {x: 0, y: 0}
+    voyageArcPixels: {x: 2269, y: 4400}
+    redFrom: {x: 0, y: 0}
+    redTo: {x: 0, y: 0}
+    atmosphere: {r: 1, g: 1, b: 1, a: 1}
+    flashes: []
+    audio: {fileID: 0}

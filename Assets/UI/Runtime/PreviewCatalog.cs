@@ -23,6 +23,8 @@ namespace PirateGame.UI
         public string title, previewCaption;
         public Sprite thumbnail;
         public CampaignDialogueLine[] dialogue;
+        public CampaignDialogueLine[] victoryDialogue;
+        public bool showCampaignCliffhanger;
         public string[] objectives, objectiveLabels;
         public CampaignChallengeRules challenges;
     }

@@ -6,7 +6,7 @@ namespace PirateGame.UI
 {
     public sealed class CampaignIntroduction : MonoBehaviour
     {
-        public enum Phase { Opening, Entering, Holding, VersusExit, Dialogue, Closing, Complete }
+        public enum Phase { Opening, Entering, Holding, VersusExit, Dialogue, Closing, Complete, FinaleHold, FinaleFade, Finale }
 
         [SerializeField] private CinematicLetterbox letterbox;
         [SerializeField] private Image backgroundDimmer;
@@ -31,6 +31,7 @@ namespace PirateGame.UI
         private float lineElapsed;
         private int characterCount;
         private bool versusOnly;
+        private CanvasGroup finale;
         public Phase CurrentPhase { get; private set; }
         public bool LineIsComplete => dialogueLine.maxVisibleCharacters >= characterCount;
         public bool Ready => letterbox && letterbox.Ready && backgroundDimmer && versusScreen && playerGroup &&
@@ -60,6 +61,14 @@ namespace PirateGame.UI
             playerName.text = blueName;
             enemyName.text = redName;
             Begin();
+        }
+
+        public void BeginVictoryDialogue(CampaignDialogueLine firstLine)
+        {
+            versusScreen.gameObject.SetActive(false);
+            SetCurtain(1f);
+            Enter(Phase.Dialogue);
+            ShowDialogue(firstLine);
         }
 
         public void Tick(float deltaTime)
@@ -102,6 +111,13 @@ namespace PirateGame.UI
                     SetCurtain(1f - Mathf.SmoothStep(0f, 1f, elapsed / letterbox.CloseDuration));
                     if (elapsed >= letterbox.CloseDuration) Enter(Phase.Complete);
                     break;
+                case Phase.FinaleHold:
+                    if (elapsed >= 1.25f) Enter(Phase.FinaleFade);
+                    break;
+                case Phase.FinaleFade:
+                    finale.alpha = Mathf.SmoothStep(0f, 1f, elapsed / .3f);
+                    if (elapsed >= .3f) Enter(Phase.Finale);
+                    break;
             }
         }
 
@@ -122,6 +138,35 @@ namespace PirateGame.UI
         }
 
         public void RevealLine() => dialogueLine.maxVisibleCharacters = characterCount;
+
+        public void BeginCliffhanger(bool holdLastLine)
+        {
+            RevealLine();
+            skipHint.gameObject.SetActive(false);
+            var backdrop = new GameObject("Campaign Cliffhanger", typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
+            Stretch((RectTransform)backdrop.transform, transform);
+            backdrop.GetComponent<Image>().color = Color.black;
+            finale = backdrop.GetComponent<CanvasGroup>();
+            finale.alpha = 0f;
+            var label = new GameObject("To Be Continued", typeof(RectTransform), typeof(TextMeshProUGUI))
+                .GetComponent<TextMeshProUGUI>();
+            Stretch(label.rectTransform, backdrop.transform);
+            label.font = versusText.font;
+            label.text = "TO BE CONTINUED";
+            label.alignment = TextAlignmentOptions.Center;
+            label.fontSize = 82f;
+            label.color = dialogueTextColor;
+            label.raycastTarget = false;
+            Enter(holdLastLine ? Phase.FinaleHold : Phase.FinaleFade);
+        }
+
+        private static void Stretch(RectTransform rect, Transform parent)
+        {
+            rect.SetParent(parent, false);
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+        }
 
         public void Close()
         {

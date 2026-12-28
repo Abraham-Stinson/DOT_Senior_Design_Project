@@ -209,6 +209,13 @@ namespace PirateGame.UI.Tests
             yield return Until(() => ui.launch.IsActive, "Release the match after the objective");
         }
 
+        IEnumerator SkipCampaignVictoryDialogue()
+        {
+            yield return Until(() => ui.Current == Page.Dialogue && ui.launch.Result.HasValue,
+                "Campaign victory dialogue");
+            yield return KeyPress(Key.LeftShift);
+        }
+
         static Vector2[] Nodes(BuildingPlacementController placement) =>
             Read<IList>(placement,"nodes").Cast<object>()
                 .Where(n=>!(bool)n.GetType().GetField("Contested").GetValue(n))
@@ -364,6 +371,12 @@ namespace PirateGame.UI.Tests
             Assert.AreEqual(viewport, Camera.main.rect);
             Assert.AreEqual(size, Camera.main.orthographicSize);
             Assert.IsFalse(ui.launch.IsActive);
+            for (int index = 2; index < ui.catalog.dialogue.Length; index++)
+            {
+                yield return KeyPress(Key.Enter);
+                Assert.AreEqual(ui.catalog.dialogue[index].text, line.text);
+                yield return Until(() => intro.LineIsComplete, "Reveal the remaining Campaign lines");
+            }
             InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.Space,Key.Enter));
             yield return Until(() => intro && intro.CurrentPhase == CampaignIntroduction.Phase.Closing,
                 "Advance the fully visible final line once");
@@ -413,6 +426,7 @@ namespace PirateGame.UI.Tests
             var sessionProgress = Read<CampaignPreviewProgress>(ui,"progress");
             Assert.AreEqual(CampaignChallenge.Victory | CampaignChallenge.Survival,
                 sessionProgress.ChallengesFor(1));
+            yield return SkipCampaignVictoryDialogue();
             yield return Until(() => ui.CampaignResult && ui.CampaignResult.InputReady, "Campaign result navigation is ready");
             yield return null;
             yield return KeyPress(Key.DownArrow);

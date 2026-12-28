@@ -70,6 +70,23 @@ MonoBehaviour:
   stages:
   - title: FIRST VOYAGE
     previewCaption: FIRST VOYAGE
+    victoryDialogue:
+    - speakerId: prince
+      speakerDisplayName: Prince Finn
+      text: 'Our first victory! Did we find anything?'
+      side: 0
+    - speakerId: pirate-captain
+      speakerDisplayName: Captain Barnaby
+      text: 'A shore lookout saw their convoy heading through Broken Passage.'
+      side: 1
+    - speakerId: prince
+      speakerDisplayName: Prince Finn
+      text: 'Then that''s where we''re going.'
+      side: 0
+    - speakerId: pirate-captain
+      speakerDisplayName: Captain Barnaby
+      text: 'One victory and you''re already giving orders like an admiral.'
+      side: 1
     objectives:
     - Destroy enemy ship
     - Build a Mining Camp
@@ -85,13 +102,50 @@ MonoBehaviour:
     previewCaption: BROKEN PASSAGE
     thumbnail: {fileID: 21300000, guid: 62c25832b480476da1fee01b1dd077fd, type: 3}
     dialogue:
+    - speakerId: prince
+      speakerDisplayName: Prince Finn
+      text: 'Another blockade? They certainly don''t make things easy.'
+      side: 0
     - speakerId: pirate-captain
-      speakerDisplayName: PIRATE CAPTAIN
-      text: My Shield Tower guards the passage. Your cannon won't get us from there.
+      speakerDisplayName: Captain Barnaby
+      text: 'And look at those towers. They''ve built shields to protect their defences.'
       side: 1
     - speakerId: prince
-      speakerDisplayName: PRINCE
-      text: Then we'll take the high shelf and find another angle.
+      speakerDisplayName: Prince Finn
+      text: 'Can our cannons break through them?'
+      side: 0
+    - speakerId: pirate-captain
+      speakerDisplayName: Captain Barnaby
+      text: 'A good captain knows when to fire and when to find another angle.'
+      side: 1
+    - speakerId: prince
+      speakerDisplayName: Prince Finn
+      text: 'Then let''s find their weakness.'
+      side: 0
+    victoryDialogue:
+    - speakerId: pirate-captain
+      speakerDisplayName: Captain Barnaby
+      text: 'They left their shield designs at the shore battery.'
+      side: 1
+    - speakerId: prince
+      speakerDisplayName: Prince Finn
+      text: 'Can we put them to good use?'
+      side: 0
+    - speakerId: pirate-captain
+      speakerDisplayName: Captain Barnaby
+      text: 'With a little work, we''ll have shields of our own.'
+      side: 1
+    - speakerId: prince
+      speakerDisplayName: Prince Finn
+      text: 'Excellent. What lies beyond the passage?'
+      side: 0
+    - speakerId: pirate-captain
+      speakerDisplayName: Captain Barnaby
+      text: 'Stormbreaker. Their supply ships have been using it as a staging point.'
+      side: 1
+    - speakerId: prince
+      speakerDisplayName: Prince Finn
+      text: 'Someone there must know where the convoy went.'
       side: 0
     objectives:
     - Destroy enemy ship
@@ -109,13 +163,55 @@ MonoBehaviour:
     thumbnail: {fileID: 21300000, guid: 033c332e9f144f62b3040d1c94c4d92d, type: 3}
     dialogue:
     - speakerId: pirate-captain
-      speakerDisplayName: PIRATE CAPTAIN
-      text: My fleet watches both passages. Let's see which one you take.
+      speakerDisplayName: Captain Barnaby
+      text: 'There it is. Stormbreaker.'
       side: 1
     - speakerId: prince
-      speakerDisplayName: PRINCE
-      text: Take the gold below or make for the high shelf. Keep our ship covered.
+      speakerDisplayName: Prince Finn
+      text: 'That''s quite a defence for a simple supply route.'
       side: 0
+    - speakerId: pirate-captain
+      speakerDisplayName: Captain Barnaby
+      text: 'Their convoys report to a military depot beyond that ridge.'
+      side: 1
+    - speakerId: prince
+      speakerDisplayName: Prince Finn
+      text: 'Then we''ll search the depot once their warship is out of the way.'
+      side: 0
+    - speakerId: pirate-captain
+      speakerDisplayName: Captain Barnaby
+      text: 'A sound plan, Your Highness. Let''s put it into action.'
+      side: 1
+    victoryDialogue:
+    - speakerId: prince
+      speakerDisplayName: Prince Finn
+      text: 'Anything about Mira?'
+      side: 0
+    - speakerId: pirate-captain
+      speakerDisplayName: Captain Barnaby
+      text: 'Nothing yet. But... Your Highness, you need to see this.'
+      side: 1
+    - speakerId: prince
+      speakerDisplayName: Prince Finn
+      text: 'Those are our flags. What are they doing here?'
+      side: 0
+    - speakerId: pirate-captain
+      speakerDisplayName: Captain Barnaby
+      text: 'And these are orders to attack the neighbouring kingdoms.'
+      side: 1
+    - speakerId: prince
+      speakerDisplayName: Prince Finn
+      text: 'Who authorised them?'
+      side: 0
+    - speakerId: pirate-captain
+      speakerDisplayName: Captain Barnaby
+      text: 'Your father''s seal is on every one of them.'
+      side: 1
+    - speakerId: prince
+      speakerDisplayName: Prince Finn
+      text: '...That can''t be right.'
+      side: 0
+    showCampaignCliffhanger: 1
     objectives:
     - Destroy Red HQ
     - Win within 7 minutes
@@ -128,11 +224,23 @@ MonoBehaviour:
       speedLimitSeconds: 420
       survivalMinimum: 0.75
   dialogue:
+  - speakerId: prince
+    speakerDisplayName: Prince Finn
+    text: 'Barnaby, is that one of the ships that took Mira?'
+    side: 0
   - speakerId: pirate-captain
-    speakerDisplayName: PIRATE CAPTAIN
-    text: You will not pass this island, Prince!
+    speakerDisplayName: Captain Barnaby
+    text: 'A patrol ship, Your Highness. Our scouts saw the convoy sail farther east.'
     side: 1
   - speakerId: prince
-    speakerDisplayName: PRINCE
-    text: Then we sail together, Captain.
+    speakerDisplayName: Prince Finn
+    text: 'Then why are they blocking our way?'
+    side: 0
+  - speakerId: pirate-captain
+    speakerDisplayName: Captain Barnaby
+    text: 'They don''t want us following it. We''ll have to clear the passage.'
+    side: 1
+  - speakerId: prince
+    speakerDisplayName: Prince Finn
+    text: 'Let''s not keep my sister waiting.'
     side: 0

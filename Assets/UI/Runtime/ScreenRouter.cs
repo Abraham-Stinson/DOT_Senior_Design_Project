@@ -45,6 +45,10 @@ namespace PirateGame.UI
         public ScreenView View => Current == Page.Map && Mode != PreviewMode.Online ? skirmishMapView : screens[(int)Current];
         public PreviewMode Mode { get; private set; }
         public bool QuitOpen { get; private set; }
+        private CampaignOpeningStory openingStory;
+        private CampaignOpeningCinematic openingCinematic;
+        private MenuKitButton replayIntroButton;
+        private bool replayIntroFocus, openingFromReplay;
         public bool SecondJoined => localDevices.Device(1) != null;
         LocalPvpDevices localDevices = new();
         bool localDevicesChanged;
@@ -77,6 +81,8 @@ namespace PirateGame.UI
         private BattleResultOverlay battleResult;
         private CampaignCardReward cardReward;
         private BattleMatchResult pendingRewardResult;
+        private CampaignDialogueLine[] victoryDialogue;
+        private bool victoryCliffhanger, victoryCardReward;
         public BattleResultOverlay CampaignResult => Mode == PreviewMode.Campaign ? battleResult : null;
         public BattleResultOverlay SkirmishResult => Mode is PreviewMode.Local or PreviewMode.AI ? battleResult : null;
         readonly bool[] armyReady = new bool[2], editingArmy = new bool[2];
@@ -93,6 +99,7 @@ namespace PirateGame.UI
         void Awake()
         {
             progress = CampaignPreviewProgress.LoadPlayerProgress();
+            openingStory = Resources.Load<CampaignOpeningStory>("CampaignOpeningV2");
             skirmishSelection = screens[(int)Page.Map].GetComponentInChildren<SkirmishMapSelection>(true);
             skirmishMapView = skirmishSelection.GetComponent<ScreenView>();
             var look = GameplayPresentationTheme.Shared;
@@ -196,6 +203,26 @@ namespace PirateGame.UI
             if (result.CampaignLevel > 0) SelectedLevel = result.CampaignLevel;
             bool showReward = result.Mode == BattleMode.Campaign &&
                 progress.RecordResult(result, ChallengeRules(result.CampaignLevel)) && result.CampaignLevel == 2;
+            var stage = result.Mode == BattleMode.Campaign && result.Won && result.CampaignLevel > 0 &&
+                result.CampaignLevel <= catalog.stages.Length ? catalog.stages[result.CampaignLevel - 1] : null;
+            if (stage?.victoryDialogue is { Length: > 0 } lines && campaignIntroductionPrefab && campaignIntroductionPrefab.Ready)
+            {
+                pendingRewardResult = result;
+                victoryCardReward = showReward;
+                victoryCliffhanger = stage.showCampaignCliffhanger;
+                victoryDialogue = lines;
+                campaignSubmitArmed = false;
+                dialogue = 0;
+                Go(Page.Dialogue, showPage: false);
+                introduction = Instantiate(campaignIntroductionPrefab, GetComponentInParent<Canvas>().rootCanvas.transform, false);
+                introduction.BeginVictoryDialogue(lines[0]);
+                return;
+            }
+            PresentRewardOrResult(result, showReward);
+        }
+
+        void PresentRewardOrResult(BattleMatchResult result, bool showReward)
+        {
             if (showReward && preparationArtwork?.card)
             {
                 pendingRewardResult = result;
@@ -206,6 +233,47 @@ namespace PirateGame.UI
                 return;
             }
             PresentMatchResult(result);
+        }
+
+        void UpdateVictoryDialogue()
+        {
+            var previous = introduction.CurrentPhase;
+            introduction.Tick(Time.unscaledDeltaTime);
+            var phase = introduction.CurrentPhase;
+            if (phase == CampaignIntroduction.Phase.Complete)
+            {
+                ClearCampaignIntroduction();
+                PresentRewardOrResult(pendingRewardResult, victoryCardReward);
+                return;
+            }
+            if (phase != previous || phase is not (CampaignIntroduction.Phase.Dialogue or CampaignIntroduction.Phase.Finale))
+                return;
+
+            var keyboard = Keyboard.current;
+            if (ConfirmKeysReleased(keyboard)) campaignSubmitArmed = true;
+            if (phase == CampaignIntroduction.Phase.Dialogue &&
+                (keyboard?.leftShiftKey.wasPressedThisFrame == true || keyboard?.rightShiftKey.wasPressedThisFrame == true))
+            {
+                EndVictoryDialogue(holdLastLine: false);
+                return;
+            }
+            if (!campaignSubmitArmed || !ConfirmPressed(keyboard)) return;
+            campaignSubmitArmed = false;
+            if (phase == CampaignIntroduction.Phase.Finale)
+            {
+                ClearCampaignIntroduction();
+                PresentRewardOrResult(pendingRewardResult, victoryCardReward);
+            }
+            else if (!introduction.LineIsComplete) introduction.RevealLine();
+            else if (++dialogue < victoryDialogue.Length) introduction.ShowDialogue(victoryDialogue[dialogue]);
+            else EndVictoryDialogue(holdLastLine: true);
+        }
+
+        void EndVictoryDialogue(bool holdLastLine)
+        {
+            campaignSubmitArmed = false;
+            if (victoryCliffhanger) introduction.BeginCliffhanger(holdLastLine);
+            else introduction.Close();
         }
 
         void PresentMatchResult(BattleMatchResult result)
@@ -236,8 +304,10 @@ namespace PirateGame.UI
         bool ViewingResult => launch.Result.HasValue && Current is Page.Victory or Page.Defeat && View.gameObject.activeInHierarchy;
         void OnDestroy()
         {
+            if (openingCinematic != null) Destroy(openingCinematic.Root);
             ClearSettings();
             ClearTutorial();
+            ClearCampaignIntroduction();
             campaignPause?.Dispose();
             ClearBattleResult();
             launch.Returned -= BattleClosed;
@@ -298,6 +368,7 @@ namespace PirateGame.UI
                     if (entry.target == selected) { mainFocus = entry.key; break; }
             if (EventSystem.current) EventSystem.current.SetSelectedGameObject(null);
             Current = page;
+            replayIntroFocus = false;
             var keyboard = Keyboard.current;
             campaignSubmitArmed = page == Page.Campaign && keyboard?.enterKey.isPressed != true && keyboard?.spaceKey.isPressed != true;
             if (EventSystem.current) EventSystem.current.sendNavigationEvents = showPage && UseMenuNavigation;
@@ -337,7 +408,7 @@ namespace PirateGame.UI
         }
         void Update()
         {
-            if (launch.Busy) return;
+            if (launch.Busy || openingCinematic != null) return;
             var field = screens[(int)Page.Multiplayer].Item("id").GetComponent<TMP_InputField>();
             // TMP can consume Escape before our Update. Keep the focus from the previous frame as well.
             bool editing = Current == Page.Multiplayer && field.isFocused;
@@ -365,6 +436,11 @@ namespace PirateGame.UI
         }
         void LateUpdate()
         {
+            if (openingCinematic != null)
+            {
+                TickOpeningCinematic(Time.unscaledDeltaTime);
+                return;
+            }
             if (!launch.IsActive) ClearTutorial();
             if (!launch.IsActive || launch.Result.HasValue || campaignPause is { IsBound: false })
             {
@@ -375,6 +451,11 @@ namespace PirateGame.UI
             {
                 if (launch.Context.Mode == BattleMode.Campaign) UpdateCampaignIntroduction();
                 else UpdateSkirmishIntroduction();
+                return;
+            }
+            if (victoryDialogue != null)
+            {
+                UpdateVictoryDialogue();
                 return;
             }
             if (cardReward)
@@ -556,12 +637,77 @@ namespace PirateGame.UI
             launch.Leave();
         }
 
+        private void EnsureReplayIntroButton(ScreenView view)
+        {
+            if (replayIntroButton || !openingStory || !openingStory.Ready || !openingStory.replayButton) return;
+            var overlay = view.transform.Find("ScreenOverlay");
+            if (!overlay) return;
+            replayIntroButton = Instantiate(openingStory.replayButton, overlay, false);
+            replayIntroButton.name = "Replay Intro";
+            replayIntroButton.SetEmphasized(false);
+            var rect = (RectTransform)replayIntroButton.transform;
+            rect.anchorMin = rect.anchorMax = new Vector2(0, 1);
+            rect.anchoredPosition = new Vector2(165, -110);
+            rect.sizeDelta = new Vector2(246, 56);
+            var label = replayIntroButton.GetComponentInChildren<TMP_Text>();
+            label.text = "Replay Intro";
+            label.fontSize = 26;
+            label.rectTransform.anchorMin = Vector2.zero;
+            label.rectTransform.anchorMax = Vector2.one;
+            label.rectTransform.offsetMin = label.rectTransform.offsetMax = Vector2.zero;
+            replayIntroButton.onClick.AddListener(() => BeginOpeningCinematic(replay: true));
+
+            var hint = CampaignOpeningCinematic.AddKeycap(rect, openingStory, "TAB", new(0, -15), new(54, 27), 18);
+            hint.anchorMin = hint.anchorMax = new Vector2(.5f, 0);
+        }
+
+        private bool BeginOpeningCinematic(bool replay)
+        {
+            if (openingCinematic != null || !openingStory || !openingStory.Ready ||
+                (replay && (Current != Page.Campaign || View.GetComponent<CampaignMapScreen>().IsEntering))) return false;
+            openingFromReplay = replay;
+            openingCinematic = new CampaignOpeningCinematic(GetComponentInParent<Canvas>().rootCanvas.transform, openingStory);
+            if (EventSystem.current)
+            {
+                EventSystem.current.SetSelectedGameObject(null);
+                EventSystem.current.sendNavigationEvents = false;
+            }
+            return true;
+        }
+
+        private void TickOpeningCinematic(float delta)
+        {
+            var keyboard = Keyboard.current;
+            openingCinematic.Tick(delta, keyboard?.escapeKey.isPressed == true);
+            if (openingCinematic.AtMenuTransition && !openingFromReplay)
+            {
+                CampaignOpeningCinematic.RecordSeen();
+                Go(Page.Campaign);
+            }
+            if (!openingCinematic.Complete || !ConfirmKeysReleased(keyboard) ||
+                keyboard?.escapeKey.isPressed == true || keyboard?.tabKey.isPressed == true ||
+                keyboard?.wKey.isPressed == true || keyboard?.aKey.isPressed == true ||
+                keyboard?.sKey.isPressed == true || keyboard?.dKey.isPressed == true ||
+                keyboard?.upArrowKey.isPressed == true || keyboard?.leftArrowKey.isPressed == true ||
+                keyboard?.downArrowKey.isPressed == true || keyboard?.rightArrowKey.isPressed == true) return;
+
+            openingCinematic.Root.SetActive(false);
+            Destroy(openingCinematic.Root);
+            openingCinematic = null;
+            switchedFrame = Time.frameCount;
+            campaignSubmitArmed = false;
+            if (openingFromReplay && replayIntroFocus && replayIntroButton) replayIntroButton.Select();
+        }
+
         void ReadCampaignNavigation(Keyboard keyboard)
         {
             var direction = keyboard == null ? Vector2.zero : new Vector2(
                 Axis(keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed, keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed),
                 Axis(keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed, keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed));
             var map = View.GetComponent<CampaignMapScreen>();
+            if (!map.IsEntering && replayIntroButton && keyboard?.tabKey.wasPressedThisFrame == true)
+                replayIntroFocus = !replayIntroFocus;
+            if (direction != Vector2.zero) replayIntroFocus = false;
             var level = map.StepNavigation(direction, Time.unscaledDeltaTime);
             if (level != null)
             {
@@ -577,7 +723,8 @@ namespace PirateGame.UI
             if (map.IsEntering) return;
 
             var events = EventSystem.current;
-            var focus = View.Item(map.CanFight ? "fight" : "back");
+            var focus = replayIntroFocus && replayIntroButton
+                ? replayIntroButton.gameObject : View.Item(map.CanFight ? "fight" : "back");
             if (events && events.currentSelectedGameObject != focus) events.SetSelectedGameObject(focus);
 
             if (keyboard == null) return;
@@ -586,7 +733,8 @@ namespace PirateGame.UI
             if (campaignSubmitArmed && (keyboard.enterKey.wasPressedThisFrame || keyboard.spaceKey.wasPressedThisFrame))
             {
                 campaignSubmitArmed = false;
-                Execute(Command.Prepare);
+                if (replayIntroFocus) BeginOpeningCinematic(replay: true);
+                else Execute(Command.Prepare);
             }
 
             static int Axis(bool positive, bool negative) => (positive ? 1 : 0) - (negative ? 1 : 0);
@@ -812,6 +960,7 @@ namespace PirateGame.UI
 
         void ClearCampaignIntroduction()
         {
+            victoryDialogue = null;
             if (!introduction) return;
             introduction.gameObject.SetActive(false);
             Destroy(introduction.gameObject);
@@ -839,6 +988,7 @@ namespace PirateGame.UI
 
         public void Execute(Command command, int arg = 0)
         {
+            if (victoryDialogue != null || openingCinematic != null) return;
             if (launch.IntroductionPending)
             {
                 if (command == Command.Advance && campaignSubmitArmed && introduction &&
@@ -869,7 +1019,11 @@ namespace PirateGame.UI
             switch (command)
             {
                 case Command.Start: if (Current == Page.Title) Go(Page.MainMenu); break;
-                case Command.Campaign: Mode = PreviewMode.Campaign; Go(Page.Campaign); break;
+                case Command.Campaign:
+                    Mode = PreviewMode.Campaign;
+                    if (Current != Page.MainMenu || CampaignOpeningCinematic.Seen || !BeginOpeningCinematic(replay: false))
+                        Go(Page.Campaign);
+                    break;
                 case Command.Skirmish: skirmishFocus = "local"; Go(Page.Skirmish); break;
                 case Command.Multiplayer: Go(online.LobbyId == 0 ? Page.Multiplayer : Page.Lobby); break;
                 case Command.Credits: Go(Page.Credits); break;
@@ -1434,6 +1588,7 @@ namespace PirateGame.UI
         }
         public void Back()
         {
+            if (openingCinematic != null) return;
             if (settings != null) { TickSettings(new SettingsMenuView.Input(0,0,false,true,true)); return; }
             if (Current == Page.Campaign && View.GetComponent<CampaignMapScreen>().IsEntering) return;
             if (launch.Busy)
@@ -1493,6 +1648,7 @@ namespace PirateGame.UI
                     v.Show("quitModal",QuitOpen); break;
                 case Page.Campaign:
                     v.GetComponent<CampaignMapScreen>().Present(progress, CanPrepareCampaignLevel, catalog.stages);
+                    EnsureReplayIntroButton(v);
                     break;
                 case Page.Mission:
                     v.Enable("fight",SelectedLevel == 1);
