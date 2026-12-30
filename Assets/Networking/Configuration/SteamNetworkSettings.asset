@@ -17,3 +17,4 @@ MonoBehaviour:
   protocolVersion: 6
   connectionTimeoutSeconds: 25
   restartThroughSteamInRelease: 0
+  offlineRelease: 1

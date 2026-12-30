@@ -46,6 +46,12 @@ namespace PirateGame.Networking
             {
                 if (settings == null || !settings.IsValid)
                     return Fail("Steam Network Settings eksik veya geçersiz.");
+                if (settings.OfflineRelease && !Application.isEditor && !Debug.isDebugBuild)
+                {
+                    Status = LastError = "Steam is disabled in this offline release.";
+                    Changed?.Invoke();
+                    return false;
+                }
                 if (!Packsize.Test()) return Fail("Steamworks.NET veri yapısı boyutları uyumsuz.");
                 if (!SteamAPI.IsSteamRunning())
                     return Fail("Steam açık değil. Steam'i açın, hesabınıza giriş yapın ve Retry Steam'e basın.");

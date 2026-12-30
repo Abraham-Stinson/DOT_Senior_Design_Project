@@ -246,11 +246,11 @@ namespace PirateGame.UI
                 PresentRewardOrResult(pendingRewardResult, victoryCardReward);
                 return;
             }
-            if (phase != previous || phase is not (CampaignIntroduction.Phase.Dialogue or CampaignIntroduction.Phase.Finale))
-                return;
-
             var keyboard = Keyboard.current;
             if (ConfirmKeysReleased(keyboard)) campaignSubmitArmed = true;
+            if (phase != CampaignIntroduction.Phase.Finale &&
+                (phase != CampaignIntroduction.Phase.Dialogue || phase != previous)) return;
+
             if (phase == CampaignIntroduction.Phase.Dialogue &&
                 (keyboard?.leftShiftKey.wasPressedThisFrame == true || keyboard?.rightShiftKey.wasPressedThisFrame == true))
             {

@@ -4,8 +4,10 @@ using System.Linq;
 using NUnit.Framework;
 using PirateGame.Gameplay;
 using PirateGame.Gameplay.Territory;
+using PirateGame.Networking;
 using TMPro;
 using UnityEditor;
+using UnityEditor.Build.Profile;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -60,12 +62,24 @@ namespace PirateGame.UI.Tests
             Assert.IsFalse(AssetDatabase.GetDependencies(path).Any(p=>p.Contains("M1_UI_Reference_v2")));
         }
 
-        [Test] public void AllPagesExistAndTitleSceneIsFirst()
+        [Test] public void AllPagesExistAndWindowsGameplayStartsAtMainMenu()
         {
             var pages=Screens().Select(path=>AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponent<ScreenView>().page).OrderBy(x=>x).ToArray();
             CollectionAssert.AreEqual(Enum.GetValues(typeof(Page)),pages);
-            Assert.AreEqual("Assets/Scenes/MainMenu.unity",EditorBuildSettings.scenes.First(s=>s.enabled).path);
-            Assert.IsTrue(EditorBuildSettings.scenes.Any(s=>s.enabled && s.path=="Assets/Scenes/NetworkTest.unity"));
+            const string profilePath = "Assets/Settings/Build Profiles/Windows_Gameplay.asset";
+            var active = BuildProfile.GetActiveBuildProfile();
+            var profile = AssetDatabase.GetAssetPath(active) == profilePath
+                ? active : AssetDatabase.LoadAssetAtPath<BuildProfile>(profilePath);
+            Assert.IsNotNull(profile);
+            CollectionAssert.AreEqual(new[] {
+                "Assets/Scenes/MainMenu.unity", "Assets/Gameplay/Scenes/Campaign_01.unity",
+                "Assets/Gameplay/Scenes/Campaign_02.unity", "Assets/Gameplay/Scenes/Campaign_03.unity",
+                "Assets/Gameplay/Scenes/Competitive_01.unity"
+            }, profile.scenes.Where(s=>s.enabled).Select(s=>s.path));
+            var steam = AssetDatabase.LoadAssetAtPath<SteamNetworkSettings>(
+                "Assets/Networking/Configuration/SteamNetworkSettings.asset");
+            Assert.IsNotNull(steam);
+            Assert.IsTrue(steam.OfflineRelease, "The first Windows release is offline-only");
         }
 
         [Test] public void CampaignAssetsPreserveMapResolutionPivotAndBorders()
@@ -113,7 +127,7 @@ namespace PirateGame.UI.Tests
                 CheckFace(kit + "/Fonts/Nunito/Nunito-" + weight, "Nunito", weight);
             var title = view.Item("menu").transform.Find("Game Title").GetComponent<TMP_Text>();
             Assert.AreSame(CheckFace(kit + "/Fonts/Grenze/Grenze-ExtraBold", "Grenze", "ExtraBold"), title.font);
-            Assert.AreEqual("UNTITLED PIRATE GAME", title.text);
+            Assert.AreEqual("BOOM & BALLOON", title.text);
             foreach (string key in new[] { "campaign", "skirmish", "multiplayer", "settings", "credits", "quit" })
             {
                 var item = view.Item(key);
@@ -157,7 +171,12 @@ namespace PirateGame.UI.Tests
             var catalog=AssetDatabase.LoadAssetAtPath<PreviewCatalog>("Assets/UI/PreviewCatalog.asset");
             Assert.IsFalse(hand.Add(3,catalog,progress.LastVictory));
             Assert.IsTrue(progress.RecordPreviewWin(2));Assert.IsTrue(hand.Add(3,catalog,progress.LastVictory));
-            Assert.IsFalse(progress.RecordPreviewWin(2));Assert.IsFalse(progress.RecordPreviewWin(3));
+            Assert.IsFalse(progress.RecordPreviewWin(2));
+            Assert.IsTrue(progress.RecordResult(new BattleMatchResult(MatchWinner.Blue, BattleMode.Campaign,
+                TerritoryOwner.Blue, 3, true)));
+            Assert.AreEqual(CampaignChallenge.Victory, progress.ChallengesFor(3));
+            Assert.AreEqual(3, progress.AccessibleLevel);
+            Assert.IsNull(BattleLaunchContext.CampaignScenePath(4));
             Assert.AreEqual(0,new CampaignPreviewProgress().LastVictory);
         }
 

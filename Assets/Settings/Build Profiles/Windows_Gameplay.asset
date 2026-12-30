@@ -23,8 +23,6 @@ MonoBehaviour:
   - m_enabled: 1
     m_path: Assets/Scenes/MainMenu.unity
   - m_enabled: 1
-    m_path: Assets/Gameplay/Scenes/Level_01.unity
-  - m_enabled: 1
     m_path: Assets/Gameplay/Scenes/Campaign_01.unity
   - m_enabled: 1
     m_path: Assets/Gameplay/Scenes/Campaign_02.unity
@@ -42,7 +40,7 @@ MonoBehaviour:
     - rid: 1485724503968841728
       type: {class: WindowsPlatformSettings, ns: UnityEditor.WindowsStandalone, asm: UnityEditor.WindowsStandalone.Extensions}
       data:
-        m_Development: 1
+        m_Development: 0
         m_ConnectProfiler: 0
         m_BuildWithDeepProfilingSupport: 0
         m_AllowDebugging: 0

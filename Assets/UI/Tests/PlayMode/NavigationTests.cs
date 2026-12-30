@@ -589,25 +589,24 @@ namespace PirateGame.UI.Tests
             yield return new WaitForSecondsRealtime(.58f);
             AssertSelected("skirmish");
             yield return Release();
-            yield return Navigate(Key.DownArrow, "multiplayer");
-            yield return Navigate(Key.RightArrow, "multiplayer");
-            yield return Navigate(Key.S, "credits");
+            Assert.IsFalse(multiplayer.GetComponent<Button>().IsInteractable());
+            yield return Navigate(Key.DownArrow, "credits");
             yield return Navigate(Key.DownArrow, "credits");
             yield return Navigate(Key.A, "settings");
             Assert.IsTrue(ui.View.Item("settings").transform.Find("Visual/Surface").GetComponent<Image>().enabled);
             yield return Navigate(Key.LeftArrow, "settings");
-            yield return Navigate(Key.UpArrow, "multiplayer");
+            yield return Navigate(Key.UpArrow, "skirmish");
             yield return Navigate(Key.DownArrow, "credits");
             yield return Navigate(Key.D, "quit");
             yield return Navigate(Key.RightArrow, "quit");
-            yield return Navigate(Key.W, "multiplayer");
-            yield return Navigate(Key.UpArrow, "skirmish");
+            yield return Navigate(Key.W, "skirmish");
+            yield return Navigate(Key.UpArrow, "campaign");
             yield return Navigate(Key.W, "campaign");
             CollectionAssert.AreEqual(positions, Array.ConvertAll(origins, item => ((RectTransform)item.transform).anchoredPosition));
             Assert.That(Array.FindAll(origins, item => item.transform.Find("Visual").localScale.x > 1f), Has.Length.EqualTo(1));
 
             skirmish.GetComponent<Button>().interactable = false;
-            yield return Navigate(Key.DownArrow, "multiplayer");
+            yield return Navigate(Key.DownArrow, "credits");
             skirmish.GetComponent<Button>().interactable = true;
         }
 

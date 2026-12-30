@@ -194,7 +194,12 @@ namespace PirateGame.UI.Tests
             Assert.AreEqual(30,Ship(TerritoryOwner.Red).CurrentHealth);
             Ship(TerritoryOwner.Blue).ApplyDamage(30);
             yield return Until(()=>router.launch.Result.HasValue);
-            router.View.Item("mainMenu").GetComponent<Button>().onClick.Invoke();
+            if (mode == BattleMode.Campaign)
+            {
+                yield return Until(()=>router.CampaignResult && router.CampaignResult.InputReady);
+                router.CampaignResult.MainMenuButton.onClick.Invoke();
+            }
+            else router.View.Item("mainMenu").GetComponent<Button>().onClick.Invoke();
             yield return Until(()=>!router.launch.Busy);
             Assert.AreEqual(Page.MainMenu,router.Current);
             Assert.AreEqual(1,SceneManager.sceneCount);

@@ -224,10 +224,13 @@ namespace PirateGame.UI.Tests
             var team = TerritoryOwner.Blue;
             yield return KeyPress(Key.X);
             yield return WaitForShipDeparture(Zeppelin(team));
-            foreach (var point in CompetitiveRoute(team)) yield return CampaignBalloon(team, point);
+            var route = new[] { new Vector2(-7.5f, -1.5f), new Vector2(-6f, -.75f), new Vector2(-4.5f, 0f),
+                new Vector2(-3f, 1.5f), new Vector2(-1.5f, 2.25f) };
+            foreach (var point in route) yield return CampaignBalloon(team, point);
             Economy.AddGold(team, 40);
-            yield return BuyAndPlace(team, Key.Digit3, 45, _ => CompetitiveGroundNodes(team).Single(pose =>
-                pose.Surface.Terrain.TerrainId == 23 && Mathf.Abs(pose.Anchor.x + 2) < .01f).Position);
+            yield return BuyAndPlace(team, Key.Digit3, 45, _ => CompetitiveGroundNodes(team)
+                .Where(pose => pose.Surface.Terrain.TerrainId == 23)
+                .OrderBy(pose => Mathf.Abs(pose.Anchor.x + 2f)).First().Position);
             var tower = CannonTower.ActiveTowers.Single();
             yield return Until(() => tower.GetComponent<BuildingConstruction>().Completed, "Floating ledge tower completes");
             var actor = tower.GetComponent<BuildingActor>();

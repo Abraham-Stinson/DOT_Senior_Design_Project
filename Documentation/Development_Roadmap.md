@@ -64,7 +64,7 @@
 | 28 Aralık | **Typography R1 ve UI Polish R2 tamamlandı ve manuel kabul edildi.** R2 ortak yıldızları, hedef oklarını ve tutorial mağaza kartı yönlendirmesini kapsıyor. UI Outline Cleanup manuel kabul bekliyor. Oyun logosu ve kalan buton hizalamaları ertelendi. [R2 Game View kanıtları](Art/UI_Polish_R2) |
 | 29 Aralık | **Story Bible V1.0 — The Stolen Crown**, **Campaign Dialogue V1.0** (32 İngilizce replik) ve **Campaign Narrative Integration V1.0** tamamlandı ve manuel kabul edildi. [Game View kanıtları](Art/Campaign_Narrative_V1) |
 | 30 Aralık | **Opening Cinematic — Map-Based Concept V2.0**, **Storyboard V2.0**, **Unity Integration V2.0**, **V2.1 Polish** ve **Red Fleet Waterline Hotfix** tamamlandı ve manuel kabul edildi. [V2.0 arşiv kaydı](Art/Campaign_Opening_V2) · [V2.1 Game View kaydı, Replay Intro ve su hattı görüntüleri](Art/Campaign_Opening_V2_1) |
-| 31 Aralık | **Sıradaki aşama:** Final QA, optimizasyon, hata düzeltmeleri ve ilk sürüm Windows x64 teslim build’i. Windows Player’da ilk izlenme kaydının uygulama yeniden başlatıldıktan sonra korunması ve QUIT ile uygulamadan çıkış doğrulaması açık. |
+| 31 Aralık | **Tamamlandı.** Final QA-03 ve Windows Player QA kapatıldı. Kullanıcı v0.1.0 Windows x64 Offline Release için manuel kabul verdi. İlk sürüm teslim edildi ve ilk geliştirme dönemi kapatıldı. |
 
 **28 Aralık kapanışı.** Açılış sinematiği mevcut oyun assetleriyle Unity’de gerçek zamanlı çalışan, toplam 38 saniyelik beş sahneden oluşur. İlk Campaign girişinde otomatik oynar. Tamamlama veya atlama ilk izlenme durumunu kalıcı olarak kaydeder. Campaign menüsünden Replay Intro ile yeniden izlenebilir. ESC 1,5 saniye basılı tutulduğunda sinematik atlanır. Gemi katmanları ve su temas çizgileri korunur. Son sahnede Blue Fleet gemisi mevcut Campaign rotasını izler ve hareket yönüne döner.
 
@@ -75,6 +75,16 @@
 İlk teslimde üç Campaign seviyesi yer alacak. Bu teslim için kalan UI kapsamı Credits ve Quit Game ile sınırlı. Mevcut 2D kimlik ve özgün artwork korunacak. **Kritik bina yanma VFX’i açık bir revizyon olarak ertelendi.** SFX, müzik ve kapsamlı UI revizyonu ertelendi. Mevcut Steam ve FishNet altyapısı korundu. İki bilgisayarlı Steam kabul testi ilk sürüm sonrası planında açık.
 
 27 Aralık doğrulama kaydı: Unity derlemesi başarılı, odaklı PlayMode 3/3. Game View yerleşimi 1920×1080 ve 1280×720 çözünürlüklerinde kontrol edildi. QUIT ile Unity Play Mode’dan çıkış doğrulandı.
+
+**Final QA-01 koşusu tamamlandı.** Odaklı kapsamda 40 kontrolün 31’i geçti, 9’u başarısız oldu. Başarısızlıklardan yedisi test beklentisi veya prefab yolu ile ilgili. Credits rol metni ve Stormbreaker finalindeki ilk onay girdisi QA-03 için açık. Güncel Windows Player yeniden başlatma, ekran modu ve QUIT kontrolleri Final Windows QA’ya bırakıldı. [Final QA-01 raporu](QA/Final_QA_01.md)
+
+**Final QA-02 koşusu tamamlandı.** 78 kontrolde 76 PASS ve 2 FAIL. İki eski test beklentisi izole kopyadaki odaklı teyitte 2/2 geçti. Yeni oyuncu hatası doğrulanmadı. Stormbreaker Red AI rota hatası bu örneklemede tekrarlanmadı ve açık kaydı korundu. QA-01 bulguları ve iki test beklentisi QA-03’e aktarıldı. [Final QA-02 raporu](QA/Final_QA_02.md)
+
+**Final QA-03 tamamlandı.** Credits rolü kullanıcı kararıyla korundu. Dialogue komutları alt panelde hizalandı ve Stormbreaker finali yeni Enter veya Space girdisiyle ilerliyor. Sekiz test kaydı güncellendi. EditMode 3/3 ve PlayMode 9/9 sonuçları korunur. Son hizalama ve çevrimdışı profil kontrolleri ayrıca geçti. [Final QA-03 raporu](QA/Final_QA_03.md)
+
+**Windows Player QA ve v0.1.0 manuel kabulü tamamlandı.** İzole Windows QA Player’da sinematik ve ayarlar yeniden başlatmada korundu, Campaign_01–03 ve Competitive_01 açıldı, Quit uygulamayı kapattı. Kullanıcının dağıtım paketine verdiği manuel kabul ayrı olarak kaydedildi. İlk çevrimdışı Windows x64 sürümü teslim edildi ve doğrulanmış ZIP kalıcı arşive alındı. Kapanışta yeni build veya test koşusu yapılmadı. [Final Windows QA ve arşiv kaydı](QA/Final_Windows_QA.md)
+
+**Sonraki geliştirme dönemi.** Multiplayer ve Campaign_04–10 sonraki döneme bırakıldı. Burst AOT derleyicisinin LLVM modül doğrulama hatası teknik borç olarak açık. Burst AOT yalnızca v0.1.0 Release ve izole QA build süreçlerinde kapatıldı. İki bilgisayarlı Steam kabulü, fiziksel gamepad kabulü, Stormbreaker Red AI rota bulgusu, Campaign Replay zaman aşımı ve BUG-004 geçici görsel kabulü açık kalır. Önceki ertelenmiş revizyonlar ve QA kayıtları korunur.
 
 Önceki UI prototipleri arşiv referansıdır. Mevcut REV ve QA kayıtları kendi durumlarını korur. [Campaign_01 darbe karşılaştırması](Art/GF_001_Terrain_Destruction/01_Campaign_Impact_Comparison.png) · [GF-001 Game View kapanış kaydı](Art/GF_001_Terrain_Destruction/02_Campaign_Game_Feel_Validation.mp4)
 

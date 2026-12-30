@@ -13,7 +13,7 @@ namespace PirateGame.UI
         [SerializeField] private RectTransform versusScreen, playerGroup, enemyGroup;
         [SerializeField] private TMP_Text versusText, dialogueSpeaker, dialogueLine;
         [SerializeField] private TMP_Text playerName, enemyName;
-        [SerializeField] private CanvasGroup versusGroup, dialogueContainer, skipHint;
+        [SerializeField] private CanvasGroup versusGroup, dialogueContainer, commandHints;
         [SerializeField, Range(0f, 1f)] private float backgroundDimAlpha = .60f;
         [SerializeField, Min(.01f)] private float versusEntranceDuration = .45f;
         [SerializeField, Min(.01f)] private float versusTextFadeDuration = .20f;
@@ -35,7 +35,7 @@ namespace PirateGame.UI
         public Phase CurrentPhase { get; private set; }
         public bool LineIsComplete => dialogueLine.maxVisibleCharacters >= characterCount;
         public bool Ready => letterbox && letterbox.Ready && backgroundDimmer && versusScreen && playerGroup &&
-            enemyGroup && versusText && versusGroup && dialogueSpeaker && dialogueLine && dialogueContainer && skipHint;
+            enemyGroup && versusText && versusGroup && dialogueSpeaker && dialogueLine && dialogueContainer && commandHints;
 
         public void Begin()
         {
@@ -45,7 +45,7 @@ namespace PirateGame.UI
             versusScreen.gameObject.SetActive(true);
             versusGroup.alpha = 1f;
             dialogueContainer.gameObject.SetActive(false);
-            skipHint.gameObject.SetActive(false);
+            commandHints.gameObject.SetActive(false);
             elapsed = 0f;
             CurrentPhase = Phase.Opening;
             PositionFleets(0f);
@@ -99,7 +99,7 @@ namespace PirateGame.UI
                     }
                     break;
                 case Phase.Dialogue:
-                    dialogueContainer.alpha = skipHint.alpha = Mathf.SmoothStep(0f, 1f, elapsed / dialogueFadeDuration);
+                    dialogueContainer.alpha = commandHints.alpha = Mathf.SmoothStep(0f, 1f, elapsed / dialogueFadeDuration);
                     if (!LineIsComplete)
                     {
                         lineElapsed += deltaTime;
@@ -127,9 +127,9 @@ namespace PirateGame.UI
             dialogueSpeaker.color = speakerNameColor;
             dialogueLine.color = dialogueTextColor;
             dialogueLine.text = line.text;
-            dialogueContainer.alpha = skipHint.alpha = Mathf.SmoothStep(0f, 1f, elapsed / dialogueFadeDuration);
+            dialogueContainer.alpha = commandHints.alpha = Mathf.SmoothStep(0f, 1f, elapsed / dialogueFadeDuration);
             dialogueContainer.gameObject.SetActive(true);
-            skipHint.gameObject.SetActive(true);
+            commandHints.gameObject.SetActive(true);
             dialogueLine.maxVisibleCharacters = int.MaxValue;
             dialogueLine.ForceMeshUpdate();
             characterCount = dialogueLine.textInfo.characterCount;
@@ -142,7 +142,7 @@ namespace PirateGame.UI
         public void BeginCliffhanger(bool holdLastLine)
         {
             RevealLine();
-            skipHint.gameObject.SetActive(false);
+            commandHints.gameObject.SetActive(false);
             var backdrop = new GameObject("Campaign Cliffhanger", typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
             Stretch((RectTransform)backdrop.transform, transform);
             backdrop.GetComponent<Image>().color = Color.black;
@@ -173,7 +173,7 @@ namespace PirateGame.UI
             if (CurrentPhase != Phase.Dialogue) return;
             RevealLine();
             dialogueContainer.gameObject.SetActive(false);
-            skipHint.gameObject.SetActive(false);
+            commandHints.gameObject.SetActive(false);
             Enter(Phase.Closing);
         }
 

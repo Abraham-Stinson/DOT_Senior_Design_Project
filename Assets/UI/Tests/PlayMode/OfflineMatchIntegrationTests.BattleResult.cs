@@ -19,6 +19,71 @@ namespace PirateGame.UI.Tests
 {
     public partial class OfflineMatchIntegrationTests
     {
+        [UnityTest] public IEnumerator StormbreakerFinaleAcceptsFirstFreshConfirm(
+            [Values(Key.Enter, Key.Space)] Key confirm)
+        {
+            yield return WinCampaignChapterForFinalQa(3);
+            var intro = Object.FindFirstObjectByType<CampaignIntroduction>();
+            for (int i = 0; i < ui.catalog.stages[2].victoryDialogue.Length; i++)
+            {
+                intro.RevealLine();
+                if (i + 1 < ui.catalog.stages[2].victoryDialogue.Length)
+                    yield return KeyPress(confirm);
+            }
+
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(confirm));
+            if (confirm == Key.Enter)
+            {
+                yield return Until(() => intro.CurrentPhase == CampaignIntroduction.Phase.FinaleHold,
+                    "Last dialogue confirm starts the finale hold");
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            }
+            yield return Until(() => intro.CurrentPhase == CampaignIntroduction.Phase.Finale,
+                "Finale becomes visible without using the last dialogue confirm");
+            Assert.IsFalse(ui.CampaignResult);
+            if (confirm == Key.Space)
+            {
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                yield return null;
+                yield return null;
+            }
+            yield return KeyPress(confirm);
+            yield return Until(() => ui.CampaignResult && ui.Current == Page.Victory,
+                "First fresh confirm opens Victory");
+            Assert.IsFalse(GameObject.Find("Campaign Card Reward"));
+        }
+
+        [UnityTest] public IEnumerator BrokenPassageStillShowsItsFirstWinRewardAfterDialogue()
+        {
+            yield return WinCampaignChapterForFinalQa(2);
+            Assert.AreEqual(3, ui.UnlockedLevel);
+            Assert.IsFalse(GameObject.Find("Campaign Card Reward"));
+            yield return KeyPress(Key.RightShift);
+            yield return Until(() => GameObject.Find("Campaign Card Reward"), "Shield Tower reward after dialogue");
+            yield return KeyPress(Key.Enter);
+            yield return Until(() => ui.CampaignResult && ui.Current == Page.Victory, "Victory follows the card reward");
+        }
+
+        private IEnumerator WinCampaignChapterForFinalQa(int chapter)
+        {
+            var progress = Read<CampaignPreviewProgress>(ui, "progress");
+            for (int level = 1; level < chapter; level++) Assert.IsTrue(progress.RecordPreviewWin(level));
+            Click("campaign");
+            var map = ui.View.GetComponent<CampaignMapScreen>();
+            Read<CampaignRouteMotion>(map, "motion").MoveToEntryDistance(
+                map.Geometry.Levels[chapter - 1].arc_distance_px, 360f);
+            map.StepNavigation(Vector2.zero, .1f);
+            yield return Until(() => map.CanFight, "Chapter Fight is available");
+            yield return KeyPress(Key.Enter);
+            yield return ReachTutorialObjective();
+            yield return ContinuePastObjective(Key.Enter);
+            Assert.AreEqual(chapter, ui.launch.Context.CampaignLevelId);
+            var match = Object.FindFirstObjectByType<BattleMatch>();
+            Assert.IsTrue(match.EnemyHeadquarters.ApplyDamage(match.EnemyHeadquarters.CurrentHealth));
+            yield return Until(() => ui.Current == Page.Dialogue && ui.launch.Result.HasValue, "Post-battle dialogue");
+            Assert.IsTrue(progress.IsCompleted(chapter));
+        }
+
         [UnityTest] public IEnumerator CampaignBattleResultUsesSnapshotAndReplaysCleanly()
         {
             Read<CampaignPreviewProgress>(ui, "progress").CompleteTutorial(1);

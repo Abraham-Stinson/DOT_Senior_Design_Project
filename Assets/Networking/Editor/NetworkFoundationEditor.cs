@@ -188,7 +188,7 @@ namespace PirateGame.Networking.Editor
         {
             var settings = AssetDatabase.LoadAssetAtPath<SteamNetworkSettings>(NetworkFoundationEditor.SettingsPath);
             if (settings == null || !settings.IsValid) throw new BuildFailedException("Steam settings missing or invalid.");
-            if (settings.AppId == 480 && (report.summary.options & BuildOptions.Development) == 0)
+            if (!settings.OfflineRelease && settings.AppId == 480 && (report.summary.options & BuildOptions.Development) == 0)
                 throw new BuildFailedException("App ID 480 yalnızca Development Build için kullanılabilir. Yayın öncesi gerçek App ID girin.");
         }
         public void OnPostprocessBuild(BuildReport report)

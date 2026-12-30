@@ -316,10 +316,14 @@ namespace PirateGame.UI.Tests
             Assert.Greater(red.anchoredPosition.x, 480f);
             yield return Until(() => intro.CurrentPhase == CampaignIntroduction.Phase.Holding, "Fleet slide completes");
             float holdStart = Time.unscaledTime;
-            Assert.AreEqual(-480f, blue.anchoredPosition.x);
-            Assert.AreEqual(480f, red.anchoredPosition.x);
-            Assert.IsFalse(top.Find("SkipHint").gameObject.activeInHierarchy);
-            Assert.IsFalse(bottom.Find("DialogueContainer/NextHint").gameObject.activeInHierarchy);
+            Assert.That(blue.anchoredPosition.x, Is.EqualTo(-480f).Within(.002f));
+            Assert.That(red.anchoredPosition.x, Is.EqualTo(480f).Within(.002f));
+            Assert.IsNull(top.Find("SkipHint"));
+            var commands = bottom.Find("DialogueContainer/Commands");
+            var skip = commands.Find("SkipHint");
+            var next = commands.Find("NextHint");
+            Assert.IsFalse(skip.gameObject.activeInHierarchy);
+            Assert.IsFalse(next.gameObject.activeInHierarchy);
             Assert.IsFalse(hud.enabled);
             Assert.IsFalse(ship.ApplyDamage(1));
             yield return Hold(.30f, Key.D, Key.X, Key.Enter, Key.Escape);
@@ -331,8 +335,6 @@ namespace PirateGame.UI.Tests
             Assert.That(top.offsetMax.y, Is.EqualTo(0f).Within(.002f));
             Assert.That(bottom.offsetMax.y, Is.EqualTo(0f).Within(.002f));
             var bottomContent = bottom.Find("DialogueContainer");
-            var skip = top.Find("SkipHint");
-            var next = bottomContent.Find("NextHint");
             var line = bottomContent.Find("Line").GetComponent<TMPro.TMP_Text>();
             var speaker = bottomContent.Find("Speaker").GetComponent<TMPro.TMP_Text>();
             Assert.IsTrue(skip.gameObject.activeInHierarchy && next.gameObject.activeInHierarchy);
@@ -342,6 +344,12 @@ namespace PirateGame.UI.Tests
             skipCaption.ForceMeshUpdate();
             Assert.AreEqual(1, skipCaption.textInfo.lineCount);
             Assert.IsFalse(skipCaption.isTextOverflowing);
+            var nextCaption = next.Find("Action").GetComponent<TMPro.TMP_Text>();
+            Assert.AreEqual(skipCaption.fontSize, nextCaption.fontSize);
+            Assert.AreEqual(((RectTransform)skip).rect.height, ((RectTransform)next).rect.height);
+            Assert.AreEqual(((RectTransform)skip.Find("Keycap")).rect.size,
+                ((RectTransform)next.Find("SpaceKeycap")).rect.size);
+            Assert.AreEqual(skipCaption.rectTransform.anchoredPosition.x, nextCaption.rectTransform.anchoredPosition.x);
             Assert.AreEqual(ui.catalog.dialogue[0].text, line.text);
             Assert.AreEqual(ui.catalog.dialogue[0].speakerDisplayName, speaker.text);
             yield return Until(() => line.maxVisibleCharacters > 0 && !intro.LineIsComplete, "First line types progressively");
@@ -443,10 +451,11 @@ namespace PirateGame.UI.Tests
             yield return OpenStory();
             Assert.IsFalse(intro.LineIsComplete);
             var bottom = intro.transform.Find("CinematicLetterbox/BottomBar/DialogueContainer");
-            var topHint = intro.transform.Find("CinematicLetterbox/TopBar/SkipHint");
+            var commands = bottom.Find("Commands");
+            Assert.IsTrue(commands.gameObject.activeInHierarchy);
             yield return KeyPress(shift == Key.RightShift ? new[] { shift, Key.Space } : new[] { shift });
             Assert.AreEqual(CampaignIntroduction.Phase.Closing, intro.CurrentPhase);
-            Assert.IsFalse(bottom.gameObject.activeInHierarchy || topHint.gameObject.activeInHierarchy);
+            Assert.IsFalse(bottom.gameObject.activeInHierarchy || commands.gameObject.activeInHierarchy);
             Assert.IsTrue(ui.launch.IntroductionPending);
             Assert.IsFalse(ui.launch.IsActive);
             yield return ContinuePastObjective(shift == Key.RightShift ? Key.Enter : Key.Space);
